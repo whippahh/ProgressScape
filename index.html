@@ -41,8 +41,8 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 .lp-hero::before { content:""; position:absolute; inset:0;
   background: radial-gradient(ellipse at 50% -10%, var(--tint-1) 0%, transparent 60%); opacity:.5; }
 .lp-hero-inner { position:relative; z-index:1; max-width:820px; margin:0 auto; }
-.lp-eyebrow { font-family:'Cinzel',serif; font-size:.66rem; letter-spacing:.26em;
-  text-transform:uppercase; color:var(--gold-dark); margin-bottom:1rem; }
+.lp-eyebrow { font-family:'Cinzel',serif; font-size:0.7rem; letter-spacing:.26em;
+  text-transform:uppercase; color:var(--gold); margin-bottom:1rem; }
 .lp-hero h1 { font-family:'Cinzel',serif; font-weight:700; color:var(--gold);
   font-size:clamp(1.9rem,4.6vw,2.9rem); line-height:1.12; letter-spacing:.03em; }
 .lp-hero h1 em { font-style:normal; color:var(--gold-light); }
@@ -51,7 +51,7 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 .lp-rule { display:flex; align-items:center; justify-content:center; gap:.9rem;
   margin:1.6rem auto 1.4rem; max-width:440px; }
 .lp-rule i { flex:1; height:1px; background:linear-gradient(90deg,transparent,var(--gold-dark),transparent); }
-.lp-rule b { color:var(--gold-dark); font-size:.68rem; }
+.lp-rule b { color:var(--gold); font-size:0.7rem; }
 .lp-cta { display:flex; gap:.55rem; justify-content:center; flex-wrap:wrap; margin-bottom:1rem; }
 .lp-btn { background:linear-gradient(180deg,var(--gold) 0%,var(--gold-dark) 100%);
   border:1px solid var(--gold-dark); border-radius:3px; color:var(--stone);
@@ -68,7 +68,7 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
   padding:.72rem 1.5rem; box-shadow:0 1px 10px rgba(0,0,0,.18); position:relative; }
 .lp-notice-inner { max-width:1320px; margin:0 auto; display:flex; align-items:center;
   gap:.7rem; font-size:.88rem; font-weight:600; color:var(--stone); }
-.lp-notice-tag { font-family:'Cinzel',serif; font-size:.64rem; letter-spacing:.1em;
+.lp-notice-tag { font-family:'Cinzel',serif; font-size:0.7rem; letter-spacing:.1em;
   text-transform:uppercase; background:var(--stone); color:var(--gold-light);
   padding:.24rem .6rem; border-radius:3px; font-weight:700; flex-shrink:0;
   box-shadow:0 0 0 1px var(--gold-light) inset; }
@@ -80,7 +80,7 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 .lp-devnote-wrap { max-width:860px; margin:1.8rem auto 0; padding:0 1.5rem; }
 .lp-devnote { background:var(--stone-mid); border:1px solid var(--stone-light);
   border-left:3px solid var(--gold); border-radius:4px; padding:1.3rem 1.6rem; }
-.lp-devnote-eyebrow { font-family:'Cinzel',serif; font-size:.66rem; font-weight:700;
+.lp-devnote-eyebrow { font-family:'Cinzel',serif; font-size:0.7rem; font-weight:700;
   letter-spacing:.12em; text-transform:uppercase; color:var(--gold-light); }
 .lp-devnote p { font-size:.92rem; line-height:1.65; color:var(--text-light); margin:.7rem 0 0; }
 .lp-devnote-sign { color:var(--text-muted); font-size:.85rem; font-style:italic; margin-top:1.1rem !important; }
@@ -107,15 +107,15 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 .lp-tile h3 { font-family:'Cinzel',serif; font-size:.95rem; font-weight:700;
   color:var(--gold-light); letter-spacing:.03em; }
 .lp-tile p { font-size:.85rem; line-height:1.5; color:var(--text-muted); }
-.lp-tile-meta { margin-top:.65rem; font-family:'Cinzel',serif; font-size:.64rem;
-  letter-spacing:.09em; color:var(--stone-lighter); text-transform:uppercase; }
+.lp-tile-meta { margin-top:.65rem; font-family:'Cinzel',serif; font-size:0.7rem;
+  letter-spacing:.09em; color:var(--text-muted); text-transform:uppercase; }
 .lp-tile-wide { grid-column:1 / -1; border-color:var(--gold-dark); }
 
 .lp-steps { display:grid; grid-template-columns:repeat(3,1fr); gap:.9rem; }
 .lp-step { background:var(--stone-mid); border:1px solid var(--stone-light);
   border-left:3px solid var(--gold-dark); border-radius:3px; padding:.95rem 1rem; }
-.lp-step-n { font-family:'Cinzel',serif; font-size:.62rem; letter-spacing:.14em;
-  color:var(--gold-dark); text-transform:uppercase; margin-bottom:.35rem; }
+.lp-step-n { font-family:'Cinzel',serif; font-size:0.7rem; letter-spacing:.14em;
+  color:var(--gold); text-transform:uppercase; margin-bottom:.35rem; }
 .lp-step h4 { font-family:'Cinzel',serif; font-size:.88rem; color:var(--gold-light);
   font-weight:700; margin-bottom:.3rem; }
 .lp-step p { font-size:.82rem; color:var(--text-muted); line-height:1.5; }
@@ -126,15 +126,18 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 .lp-card-head { padding:.62rem .85rem; background:var(--stone); border-bottom:1px solid var(--gold-dark);
   font-family:'Cinzel',serif; font-size:.74rem; font-weight:600; color:var(--gold);
   letter-spacing:.08em; text-transform:uppercase; display:flex; justify-content:space-between; }
-.lp-card-head span { font-family:'Source Sans 3',sans-serif; font-size:.68rem;
+.lp-card-head span { font-family:'Source Sans 3',sans-serif; font-size:0.7rem;
   color:var(--text-muted); text-transform:none; letter-spacing:0; }
 .lp-card-body { padding:.85rem; }
 .lp-log { padding:.6rem 0; border-bottom:1px solid var(--stone-light); }
 .lp-log:last-child { border-bottom:none; padding-bottom:0; }
 .lp-log:first-child { padding-top:0; }
-.lp-log-date { font-family:'Cinzel',serif; font-size:.63rem; letter-spacing:.08em;
-  color:var(--stone-lighter); text-transform:uppercase; }
-.lp-log-badge { display:inline-block; font-family:'Cinzel',serif; font-size:.58rem;
+.lp-log a { color:var(--gold-light); }
+.lp-log-older { padding-top:.6rem; }
+.lp-log-older summary { cursor:pointer; font-size:.84rem; color:var(--gold-light); }
+.lp-log-date { font-family:'Cinzel',serif; font-size:0.7rem; letter-spacing:.08em;
+  color:var(--text-muted); text-transform:uppercase; }
+.lp-log-badge { display:inline-block; font-family:'Cinzel',serif; font-size:0.7rem;
   letter-spacing:.06em; padding:.1rem .4rem; border-radius:2px; margin-left:.4rem;
   text-transform:uppercase; font-weight:700; }
 .lp-log-badge.new { background:var(--tint-2); color:var(--success-1); border:1px solid var(--success-3); }
@@ -145,7 +148,7 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 .lp-ministat { background:var(--stone); border:1px solid var(--stone-light);
   border-radius:3px; padding:.55rem; text-align:center; }
 .lp-ministat b { display:block; font-family:'Cinzel',serif; font-size:1.05rem; color:var(--gold); }
-.lp-ministat small { font-size:.65rem; color:var(--text-muted); letter-spacing:.04em; text-transform:uppercase; }
+.lp-ministat small { font-size:0.7rem; color:var(--text-muted); letter-spacing:.04em; text-transform:uppercase; }
 
 .lp-foot { border-top:1px solid var(--stone-light); padding:1.7rem 1.5rem; text-align:center;
   font-size:.78rem; color:var(--text-muted); line-height:1.7; }
@@ -169,7 +172,7 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 .lp-faq-q { width:100%; background:none; border:none; text-align:left; cursor:pointer;
   padding:.8rem 0; display:flex; align-items:center; gap:.6rem; color:var(--gold-light);
   font-family:'Cinzel',serif; font-size:.88rem; font-weight:700; }
-.lp-faq-icon { color:var(--gold-dark); font-size:.62rem; transition:transform .18s; }
+.lp-faq-icon { color:var(--gold); font-size:0.7rem; transition:transform .18s; }
 .lp-faq-icon.open { transform:rotate(90deg); }
 .lp-faq-a { display:none; padding:0 0 .9rem 1.2rem; font-size:.88rem; line-height:1.65; color:var(--text-muted); }
 .lp-faq-a.open { display:block; }
@@ -255,7 +258,7 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 <div class="lp-notice">
   <div class="lp-notice-inner">
     <span class="lp-notice-tag">Notice</span>
-    <span>Plugin update is live! Restart RuneLite to update it, log in, then open your Collection Log in-game and click <b>Sync Collection Log</b>. Quests, diaries, KC and combat tasks come across automatically.</span>
+    <span>The ProgressScape RuneLite plugin is live on the Plugin Hub. Install it, hit sync, then look yourself up here — quests, diaries, KC and combat tasks come across automatically.</span>
   </div>
 </div>
 
@@ -263,8 +266,9 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
   <div class="lp-devnote">
     <span class="lp-devnote-eyebrow">A note from the dev</span>
     <p>Hey! Thanks for stopping by ProgressScape. I hope you are finding it helpful.</p>
-    <p>The RuneLite plugin is live on the Plugin Hub now, so instead of ticking everything off by hand, you can install it, hit sync, and look yourself up here. It's still early though, and I'm finding rough edges as more people try it.</p>
-    <p><b>Update 9 Oct 2026:</b> The plugin update is now live on the Plugin Hub. It fixes the Sync Collection Log button getting stuck on "Syncing...", combat achievements showing as missing when you'd already done them, and the plugin re-syncing every time you hopped worlds. If you tried it before and it didn't work, restart RuneLite to pick up the update and give it another go.</p>
+    <p>This is the biggest update so far. The site can now tell you what to go for next, show how you compare with players at your stage, and keep a history of your progress. There's also a page for groups, and one for anyone coming back after a break.</p>
+    <p>I also went back through what the plugin has been syncing and fixed a lot that wasn't ticking off properly: some Recipe for Disaster quests, raid and Wilderness boss KC, and a bunch of collection log items. Look yourself up again and they should fill in.</p>
+    <p>There's a plugin update to go with it, for Karamja diaries, individual diary tasks and exact XP. It has to be approved on the Plugin Hub first, so give it a little while to show up. I'm also taking some time off over Christmas, so I might be a bit slower to reply. Have a good one!</p>
     <p class="lp-devnote-sign">If you spot anything else broken: a CA that looks wrong, a boss not tracking, etc then <a href="https://discord.gg/P4Gnn9jmGe" target="_blank" rel="noopener noreferrer">Discord</a> is the fastest way to reach me, the link is at the top of the front page. I really appreciate the feedback as it helps me improve the planner for everyone.</p>
       <p class="lp-devnote-sign" style="margin-top:.4rem !important">Whippahh</p>
   </div>
@@ -307,6 +311,20 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
       <a class="lp-tile" href="compare.html">
         <div class="lp-tile-top"><span>🤝</span><h3>Compare</h3></div>
         <p>Up to six accounts side by side.</p>
+      </a>
+      <a class="lp-tile" href="bank.html">
+        <div class="lp-tile-top"><span>🏦</span><h3>Bank Sorter</h3></div>
+        <p>Paste your bank and see what to keep, sell, alch, combine or store, and where it all goes.</p>
+        <div class="lp-tile-meta">Works with RuneLite</div>
+      </a>
+      <a class="lp-tile" href="group.html">
+        <div class="lp-tile-top"><span>👥</span><h3>Group</h3></div>
+        <p>What your group can do together, and what's waiting on one person.</p>
+        <div class="lp-tile-meta">2 to 5 players</div>
+      </a>
+      <a class="lp-tile" href="welcome-back.html">
+        <div class="lp-tile-top"><span>👋</span><h3>Welcome Back</h3></div>
+        <p>Been away? See every quest and boss added since you last played.</p>
       </a>
     </div>
 
@@ -358,6 +376,7 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 </div>
 
 <script src="data.js"></script>
+<script src="ironman_data.js"></script>
 <script src="boss_data.js"></script>
 <script src="ca_data.js"></script>
 <script src="clog_data.js"></script>
@@ -371,7 +390,8 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
   var set = function (id, v) { var e = document.getElementById(id); if (e) e.textContent = v; };
   try {
     if (typeof SPINE_DATA !== 'undefined') {
-      set('st-spine', fmt(SPINE_DATA.length)); set('st-spine2', fmt(SPINE_DATA.length));
+      var ne = SPINE_DATA.filter(function (e) { return !e.ironOnly; }).length;   // same total the normal list shows
+      set('st-spine', fmt(ne)); set('st-spine2', fmt(ne));
     }
     if (typeof BOSS_DATA !== 'undefined') {
       var b = Object.keys(BOSS_DATA).length;
@@ -393,18 +413,29 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 
 /* Changelog — edit this array by hand. */
 var LP_CHANGELOG = [
-  { date:'9 Oct 2026',  type:'fix',  text:'Plugin update is live: the Sync Collection Log button works again, combat achievements read correctly, and syncing happens once per login instead of every world hop. Restart RuneLite to update, then open your Collection Log and click Sync.' },
-  { date:'20 Sep 2026', type:'fix',  text:'Combat Achievements were reading the wrong data, so tasks you had finished showed as missing.' },
+  { date:'23 Dec 2026', type:'new',  text:'<strong>Next unlock:</strong> the Progression page now shows which quest or skill goal opens up the most for you.' },
+  { date:'23 Dec 2026', type:'new',  text:'<strong>Players like you:</strong> see how many players at your stage have finished each entry, and how you compare on My Stats.' },
+  { date:'23 Dec 2026', type:'new',  text:'<strong>Progress history:</strong> XP gains, graphs, a timeline and a monthly recap card you can share. It starts from your next sync or lookup.' },
+  { date:'23 Dec 2026', type:'new',  text:'<strong>Two new pages:</strong> <a href="group.html">Group</a> shows what you and your friends can do together, and <a href="welcome-back.html">Welcome Back</a> shows what was added while you were away.' },
+  { date:'23 Dec 2026', type:'new',  text:'The newest quests and bosses are in, quest and diary entries have fuller details, and the Ironman order has been reworked.' },
+  { date:'23 Dec 2026', type:'fix',  text:'Recipe for Disaster quests, raid and Wilderness boss KC, and some collection log items now sync properly. Look yourself up again to fill them in.' },
+  { date:'23 Dec 2026', type:'fix',  text:'Looking up a different player no longer mixes their progress into yours. The site asks first and keeps yours saved.' },
+  { date:'20 Sep 2026', type:'fix',  text:'Combat Achievements were reading the wrong data, so tasks you had finished showed as missing. Fixed — update the plugin from the Plugin Hub.' },
   { date:'20 Sep 2026', type:'fix',  text:'Collection log and boss pages now tick each other off properly, including progress that arrives from the plugin. Anything already out of step repairs itself next time you load the site.' },
   { date:'20 Sep 2026', type:'fix',  text:'Light mode: completed rows, Combat Achievement descriptions and a few badges were too pale to read against their background.' },
   { date:'13 Sep 2026', type:'new',  text:'Your RSN now sticks between visits, and pages that rely on lookup data refresh themselves in the background.' },
   { date:'13 Sep 2026', type:'new',  text:'The ProgressScape RuneLite plugin is live on the Plugin Hub — install it, hit sync, then look yourself up here.' },
   { date:'2 Aug 2026',  type:'new',  text:'New home page, plus light and dark mode across the whole site.' }
 ];
-document.getElementById('lp-changelog').innerHTML = LP_CHANGELOG.map(function(c){
+var lpLogHtml = function(list) { return list.map(function(c){
   return '<div class="lp-log"><span class="lp-log-date">' + c.date + '</span>' +
          '<span class="lp-log-badge ' + c.type + '">' + c.type + '</span><p>' + c.text + '</p></div>';
-}).join('');
+}).join(''); };
+// The latest update shows in full; everything older folds away
+var lpNewest = LP_CHANGELOG.filter(function(c){ return c.date === LP_CHANGELOG[0].date; });
+var lpOlder  = LP_CHANGELOG.slice(lpNewest.length);
+document.getElementById('lp-changelog').innerHTML = lpLogHtml(lpNewest) +
+  (lpOlder.length ? '<details class="lp-log-older"><summary>Older updates</summary>' + lpLogHtml(lpOlder) + '</details>' : '');
 
 var LP_HELP = [
   { q:'What is ProgressScape?', a:"A progression tracker for OSRS. Everything in one list so you're not keeping it in your head or in a spreadsheet." },

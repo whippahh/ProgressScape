@@ -67,14 +67,14 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 
     <h2>Group Comparison</h2>
     <p style="color:var(--text-muted);font-size:0.9rem;margin-bottom:1.25rem;font-family:'Source Sans 3',sans-serif;font-style:italic">
-      Compare skill levels, unlockable content, and boss KC across up to 6 players.
+      Compare levels, boss KC, quests, diaries and collection logs across up to 6 players.
     </p>
 
     <div id="cmp-slots" class="cmp-slots"></div>
 
     <div style="margin-bottom:1.5rem;display:flex;gap:0.6rem;flex-wrap:wrap;align-items:center">
       <button class="btn btn-ghost cmp-add-slot-btn" id="cmp-add-btn" onclick="addCompareSlot()">+ Add Player</button>
-      <button class="btn btn-ghost" style="color:#e07070;border-color:rgba(224,112,112,0.3)" onclick="clearAllCompareSlots()">Clear All</button>
+      <button class="btn btn-ghost" style="color:var(--danger-3);border-color:var(--danger-7)" onclick="clearAllCompareSlots()">Clear All</button>
     </div>
 
     <div id="compare-results"></div>
@@ -87,10 +87,12 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 <button id="back-to-top" class="back-to-top" onclick="scrollToTop()" title="Back to top">&#9650;</button>
 
 <script src="data.js"></script>
+<script src="ironman_data.js"></script>
 <script src="boss_data.js"></script>
 <script src="clog_data.js"></script>
 <script src="ca_data.js"></script>
 <script src="shared.js"></script>
+<script src="insights.js"></script>
 <script>
 // Compare page init
 (function() {

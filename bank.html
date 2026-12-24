@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OSRS Bank Sorter — Tidy Your Bank Tabs | ProgressScape</title>
+<meta name="description" content="Paste your Old School RuneScape bank and get it sorted into tabs, with what to keep, sell, alch, drop, combine or store in your house, and why.">
+<link rel="canonical" href="https://progressscape.net/bank.html">
+
+<meta property="og:type"         content="website">
+<meta property="og:url"          content="https://progressscape.net/bank.html">
+<meta property="og:title"        content="OSRS Bank Sorter">
+<meta property="og:description"  content="Paste your Old School RuneScape bank and get it sorted into tabs, with what to keep, sell, alch, drop, combine or store in your house, and why.">
+<meta property="og:image"        content="https://progressscape.net/og-image.png">
+<meta property="og:image:width"  content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt"    content="ProgressScape — OSRS Progression Tracker">
+<meta property="og:site_name"    content="ProgressScape">
+<meta property="og:locale"       content="en_GB">
+<meta name="twitter:card"        content="summary_large_image">
+<meta name="twitter:title"       content="OSRS Bank Sorter">
+<meta name="twitter:description" content="Paste your Old School RuneScape bank and get it sorted into tabs, with what to keep, sell, alch, drop, combine or store in your house, and why.">
+<meta name="twitter:image"       content="https://progressscape.net/og-image.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=MedievalSharp&family=Cinzel:wght@400;600;700&family=Source+Sans+3:wght@300;400;600&family=VT323&display=swap" rel="stylesheet">
+<script>
+(function(){try{var t=localStorage.getItem('ps_theme');
+if(!t)t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
+document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
+</script>
+<meta name="color-scheme" content="dark light">
+<link rel="stylesheet" href="shared.css">
+<!-- Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-8YXGC1W0GW"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-8YXGC1W0GW');
+</script>
+<style>
+/* ===== BANK SORTER (page-scoped; not in shared.css by design) =====
+   The bank panel copies the look of the in-game bank, so it keeps its own fixed colours in
+   both themes. Everything around it uses the site's colours. */
+.bk-page { max-width:1240px; margin:0 auto; padding:1.25rem 1.25rem 4rem; }
+.bk-crumb { font-size:.82rem; margin-bottom:.4rem; } .bk-crumb a { color:var(--text-muted); text-decoration:none; } .bk-crumb a:hover { color:var(--gold); }
+.bk-cols { display:grid; grid-template-columns:minmax(0,520px) minmax(0,1fr); gap:1.1rem; align-items:start; }
+.bk-side { display:grid; gap:.9rem; min-width:0; }
+.bk-card { background:var(--stone-mid); border:1px solid var(--stone-lighter); border-radius:4px; padding:1rem 1.15rem; min-width:0; }
+.bk-card > h2, .bk-card > summary { font-family:'Cinzel',serif; font-size:.95rem; font-weight:700; color:var(--gold); margin:0 0 .7rem; letter-spacing:.03em; }
+.bk-card > summary { cursor:pointer; margin:0; } .bk-card[open] > summary { margin-bottom:.7rem; }
+.bk-card p, .bk-card ol { font-size:.92rem; line-height:1.5; color:var(--text-light); margin:0 0 .7rem; } .bk-card ol { padding-left:1.2rem; }
+.bk-card .ps-note { color:var(--text-muted); font-size:.85rem; }
+.bk-card textarea, .bk-card input[type=number], .bk-card select { background:var(--stone); color:var(--text-light); border:1px solid var(--stone-lighter); border-radius:3px; padding:.45rem .6rem; font:16px 'Source Sans 3',sans-serif; max-width:100%; }
+.bk-card textarea { width:100%; min-height:84px; box-sizing:border-box; resize:vertical; }
+.bk-card input[type=number] { width:8.5rem; }
+.bk-acts { display:flex; gap:.5rem; flex-wrap:wrap; align-items:center; } .bk-acts a { color:var(--gold); font-size:.9rem; padding:.4rem; }
+.bk-acts label.btn { cursor:pointer; } #bk-file { position:absolute; opacity:0; width:1px; height:1px; } #bk-file:focus-visible + label { outline:2px solid var(--gold); }
+#bk-msg { font-size:.9rem; color:var(--text-light); margin:.6rem 0 0; } #bk-msg:empty, #bk-xmsg:empty, #bk-pot:empty { display:none; }
+.bk-page :focus-visible { outline:2px solid var(--gold); outline-offset:1px; }
+body.bk-empty .bk-bank, body.bk-empty .bk-needs { display:none; } body.bk-empty .bk-cols { grid-template-columns:minmax(0,760px); }
+
+/* The bank */
+.bk-bank { --s:min(56px,calc((min(100vw,560px) - 74px)/8)); --edge:#2a2318; --hi:#5d5240; --slot:#4a4032; --org:#ff981f; --yel:#ffff00;
+  font-family:'VT323',monospace; color:#e8dcc0; background:#3e3529; border:3px solid var(--edge); box-shadow:inset 0 0 0 2px var(--hi); padding:8px; width:calc(var(--s)*8 + 46px); max-width:100%; box-sizing:border-box; justify-self:center; position:sticky; top:76px; scroll-margin-top:76px; }
+.bk-top { display:flex; align-items:center; gap:8px; padding:2px 4px 6px; }
+#bk-cnt { color:var(--org); font-size:16px; line-height:.9; text-align:center; min-width:34px; } #bk-cnt b { display:block; font-weight:400; border-top:1px solid var(--org); }
+#bk-ttl { flex:1; text-align:center; color:var(--org); font-size:24px; text-shadow:1px 1px 0 #000; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding-right:34px; }
+#bk-tabs { display:flex; gap:3px; padding:0 2px; }
+.bk-tab { flex:1 1 0; min-width:0; height:calc(var(--s)*.84); min-height:38px; border:2px solid var(--edge); border-bottom-width:0; border-radius:6px 6px 0 0; background:#3a3125; display:grid; place-items:center; padding:0; cursor:pointer; overflow:hidden; }
+.bk-tab.on { background:var(--slot); box-shadow:inset 0 0 0 1px #a08c60; }
+.bk-tab span { font:14px/.85 'VT323',monospace; color:var(--org); text-align:center; text-shadow:1px 1px 0 #000; } .bk-tab.out span { color:#ff8a75; }
+.bk-tab .bk-im { max-width:80%; max-height:80%; } .bk-tab .bk-tx { background:none; box-shadow:none; }
+.bk-tab.drop { box-shadow:inset 0 0 0 2px var(--yel); }
+#bk-well { background:var(--slot); border:2px solid var(--edge); height:min(62vh,560px); overflow-y:auto; padding:4px 2px 10px 6px; scrollbar-color:#8a7553 #2c251b; scrollbar-width:thin; position:relative; }
+#bk-grid { display:grid; grid-template-columns:repeat(8,var(--s)); }
+.bk-hd { grid-column:1/-1; display:flex; align-items:center; gap:6px; color:var(--org); font-size:17px; line-height:1.1; margin:8px 0 2px; text-shadow:1px 1px 0 #000; }
+.bk-hd::before, .bk-hd::after { content:""; height:1px; background:#8a7553; flex:1; } .bk-hd::before { flex:0 0 8px; }
+.bk-hd i { font-style:normal; color:#d3c3a2; font-size:15px; } .bk-hd.big { font-size:20px; color:#ffc46b; margin-top:14px; }
+.bk-it { width:var(--s); height:var(--s); position:relative; display:grid; place-items:center; cursor:pointer; border:0; border-radius:3px; background:none; padding:0; color:inherit; font:inherit; touch-action:pan-y; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+.bk-it:hover { background:#ffffff14; } .bk-it.sel { background:#ffffff26; box-shadow:inset 0 0 0 1px var(--org); }
+.bk-it.done .bk-im, .bk-it.done .bk-tx, .bk-it.done .bk-q { opacity:.3; } .bk-it.done::after { content:"✓"; position:absolute; right:3px; bottom:0; color:#00ff80; font-size:20px; line-height:1; text-shadow:1px 1px 0 #000; }
+.bk-it.ov::before { content:""; position:absolute; right:3px; top:3px; width:7px; height:7px; border-radius:50%; background:#5fb4ff; }
+.bk-im { max-width:calc(var(--s)*.78); max-height:calc(var(--s)*.7); filter:drop-shadow(1px 1px 0 #0008); -webkit-user-drag:none; }
+.bk-tx { width:calc(var(--s) - 4px); height:calc(var(--s) - 6px); border-radius:4px; display:grid; place-items:end center; padding:2px; box-sizing:border-box; font-size:13px; line-height:.82; text-align:center; color:#f3e7cc; text-shadow:1px 1px 0 #000; overflow:hidden; overflow-wrap:anywhere; background:#6a5a44; }
+.bk-q { position:absolute; left:2px; top:0; font-size:16px; line-height:1; text-shadow:1px 1px 0 #000; pointer-events:none; color:var(--yel); } .bk-q.k { color:#fff; } .bk-q.m { color:#00ff80; }
+.bk-bar { display:flex; gap:4px; padding-top:6px; flex-wrap:wrap; }
+.bk-bar button { background:#5b1d12; border:2px solid var(--edge); color:#f0e6d0; font:17px 'VT323',monospace; padding:3px 9px; min-height:38px; cursor:pointer; } .bk-bar button[aria-pressed=true] { background:#8a2a16; color:var(--yel); }
+#bk-q { flex:1; min-width:110px; background:#2c251b; border:2px solid var(--edge); color:var(--yel); font:18px 'VT323',monospace; padding:3px 8px; min-height:38px; box-sizing:border-box; } #bk-q::placeholder { color:#bba98a; }
+.bk-none { grid-column:1/-1; color:#d3c3a2; padding:30px 8px; text-align:center; font-size:19px; }
+.bk-ghost { position:fixed; z-index:500; pointer-events:none; width:44px; height:44px; display:grid; place-items:center; opacity:.9; transform:translate(-50%,-60%); --s:52px; }
+#bk-tip { position:fixed; z-index:400; pointer-events:none; background:#000e; border:1px solid #5d5240; padding:6px 9px; max-width:290px; font:17px/1.1 'VT323',monospace; color:#ddd; display:none; } #bk-tip b, #bk-tip i { display:block; font-weight:400; font-style:normal; color:#ff981f; } #bk-tip i { color:#bfe3a8; }
+
+/* Side cards */
+#bk-info { position:relative; } .bk-nm { font-family:'Cinzel',serif; font-size:1.1rem; font-weight:700; color:var(--gold-light); padding-right:2rem; }
+.bk-dest { font-size:.92rem; font-weight:600; color:var(--success-1); margin:.2rem 0 .4rem; } .bk-val { font-size:.86rem; color:var(--text-muted); margin-bottom:.7rem; } #bk-info p { margin-bottom:.4rem; }
+.bk-x { position:absolute; right:.4rem; top:.4rem; width:40px; height:40px; background:none; border:0; color:var(--text-muted); font-size:1rem; cursor:pointer; }
+.bk-prog { height:12px; background:var(--stone); border:1px solid var(--stone-lighter); border-radius:3px; overflow:hidden; } #bk-pbar { height:100%; background:var(--gold); width:0; transition:width .3s; }
+#bk-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(105px,1fr)); gap:.6rem; margin:.8rem 0; } #bk-stats b { display:block; font-family:'Cinzel',serif; font-size:1.25rem; color:var(--gold-light); } #bk-stats span { font-size:.82rem; color:var(--text-muted); }
+.bk-row { display:flex; width:100%; justify-content:space-between; gap:.6rem; background:none; border:0; border-top:1px solid var(--stone-light); color:var(--text-light); font:.95rem 'Source Sans 3',sans-serif; padding:.5rem .2rem; cursor:pointer; text-align:left; } .bk-row b { font-weight:600; } .bk-row:hover b { color:var(--gold); } .bk-row span { color:var(--text-muted); font-variant-numeric:tabular-nums; }
+.bk-set { border-top:1px solid var(--stone-light); padding:.6rem 0; } .bk-set:first-of-type { border-top:0; padding-top:0; } .bk-set > summary { cursor:pointer; font-weight:600; color:var(--text-light); font-size:.95rem; padding:.2rem 0; }
+.bk-opt { display:flex; gap:.6rem; align-items:flex-start; padding:.4rem 0; font-size:.93rem; color:var(--text-light); } .bk-opt input { width:20px; height:20px; accent-color:var(--gold); flex:none; margin:1px 0 0; } .bk-opt label { cursor:pointer; } .bk-opt small { display:block; color:var(--text-muted); font-size:.84rem; }
+.bk-inl { display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; padding:.35rem 0; font-size:.93rem; color:var(--text-light); }
+#bk-export { display:flex; gap:.4rem; flex-wrap:wrap; } #bk-export .btn { font-size:.76rem; padding:.45rem .7rem; }
+@media (max-width:900px) {
+  .bk-page { padding:1rem .6rem 5rem; }
+  .bk-cols { grid-template-columns:minmax(0,1fr); }
+  .bk-bank { position:static; }
+  .bk-tab span { font-size:12px; }
+  #bk-well { height:min(56vh,480px); }
+  #bk-info:not(.on) { display:none; }
+  #bk-info.on { position:fixed; left:0; right:0; bottom:0; z-index:350; border-radius:12px 12px 0 0; border-color:var(--gold-dark); box-shadow:0 -10px 30px var(--shade-4); max-height:55vh; overflow-y:auto; padding-bottom:calc(1rem + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion:reduce) { #bk-pbar { transition:none; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <a href="index.html" title="Home"><img src="./ProgressionScape_Logo_v1.png" alt="ProgressScape" class="site-title-img"></a>
+        <nav>
+      <a href="progression.html" class="nav-btn">Progression</a>
+      <a href="stats.html"  class="nav-btn">My Stats</a>
+      <a href="bosses.html" class="nav-btn">Bosses</a>
+      <a href="combat.html" class="nav-btn">Combat Tasks</a>
+      <a href="clog.html"   class="nav-btn">Collection Log</a>
+      <a href="planner.html" class="nav-btn">Custom Path</a>
+      <a href="compare.html" class="nav-btn">Compare</a>
+    </nav>
+    <div class="header-right">
+      <button id="ironman-toggle-btn" class="ironman-toggle-btn" onclick="toggleIronman()" title="Ironman Mode: OFF">
+        <img class="im-icon" src="https://oldschool.runescape.wiki/images/Ironman_chat_badge.png" alt="Ironman" style="width:16px;height:16px;object-fit:contain;image-rendering:pixelated;vertical-align:middle;margin-right:2px;"> Ironman
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="page active">
+  <div class="bk-page">
+    <div class="bk-crumb"><a href="tools.html">← Tools</a></div>
+    <h1 class="ps-h1">Bank Sorter</h1>
+    <p class="ps-lead">Every item gets a place and a reason: keep it, sell it, alch it, combine it or store it. Your bank stays in this browser.</p>
+
+    <div class="bk-cols">
+      <section class="bk-bank" id="bk-main" aria-label="Your bank">
+        <div class="bk-top"><div id="bk-cnt"></div><div id="bk-ttl" aria-live="polite"></div></div>
+        <div id="bk-tabs" role="group" aria-label="Bank tabs"></div>
+        <div id="bk-well"><div id="bk-grid"></div></div>
+        <div class="bk-bar">
+          <input id="bk-q" type="search" placeholder="Search items…" aria-label="Search items">
+          <button type="button" id="bk-tick" aria-pressed="false" title="Tap items to tick them off">Tick off</button>
+          <button type="button" id="bk-hide" aria-pressed="false">Hide done</button>
+          <button type="button" id="bk-secs" aria-pressed="true">Sections</button>
+        </div>
+      </section>
+
+      <div class="bk-side">
+        <details class="bk-card" id="bk-import" open>
+          <summary>Import your bank</summary>
+          <ol>
+            <li>In RuneLite, install <strong>Bank Memory</strong> from the Plugin Hub and open your bank once.</li>
+            <li>In its side panel, right-click the item list and pick <strong>Copy item data to clipboard</strong>.</li>
+            <li>Paste it here.</li>
+          </ol>
+          <p class="ps-note">No RuneLite? Type one item per line instead, like <em>Shark x 200</em>.</p>
+          <textarea id="bk-paste" aria-label="Your bank" placeholder="Paste here"></textarea>
+          <div class="bk-acts" style="margin-top:.6rem">
+            <button type="button" class="btn" id="bk-apply">Sort my bank</button>
+            <input type="file" id="bk-file" accept=".csv,.tsv,.txt"><label class="btn btn-ghost" for="bk-file">Load a file</label>
+            <button type="button" class="btn btn-ghost" id="bk-sample">Try a sample bank</button>
+          </div>
+        </details>
+        <div class="bk-acts" style="margin-top:-.4rem"><p id="bk-msg" role="status"></p><button type="button" class="btn btn-ghost" id="bk-undo" hidden>Undo import</button></div>
+
+        <div class="bk-card bk-needs" id="bk-info"></div>
+
+        <div class="bk-card bk-needs">
+          <h2>Progress</h2>
+          <div class="bk-prog"><div id="bk-pbar"></div></div>
+          <div id="bk-stats"></div>
+          <div id="bk-rows"></div>
+          <p class="ps-note" id="bk-pot" style="margin:.8rem 0 0"></p>
+          <p class="ps-note" id="bk-price" style="margin:.5rem 0 0"></p>
+          <p class="ps-note" id="bk-saveerr" style="margin:.5rem 0 0" hidden>Your browser has no room to save this bank, so it will be gone when you close the page.</p>
+          <div class="bk-acts" style="margin-top:.7rem"><button type="button" class="btn btn-ghost" id="bk-untick">Clear ticks</button></div>
+        </div>
+
+        <div class="bk-card bk-needs">
+          <h2>Use it in RuneLite</h2>
+          <p>Copy a tab, then in your bank right-click the <strong>+</strong> under RuneLite's Bank Tags and pick <strong>Import tag tab</strong>. The items show up in this order.</p>
+          <div id="bk-export"></div>
+          <p class="ps-note" id="bk-xmsg" role="status" style="margin:.6rem 0 0"></p>
+        </div>
+
+        <div class="bk-card bk-needs" id="bk-settings">
+          <h2>Settings</h2>
+          <details class="bk-set" open><summary>Layout</summary>
+            <div class="bk-inl"><label for="bk-s-layout">Tabs</label><select id="bk-s-layout"><option value="style">By combat style</option><option value="rows">Best gear first, as setups</option><option value="activity">By activity</option><option value="minimal">Fewer tabs (5)</option></select></div>
+            <div class="bk-inl"><label for="bk-s-sort">Order</label><select id="bk-s-sort"><option value="slot">Equipment slot, then name</option><option value="value">Value</option><option value="name">Name</option><option value="qty">Quantity</option></select></div>
+            <div class="bk-inl"><label for="bk-s-spare">Spare tabs</label><input id="bk-s-spare" type="number" min="0" max="4" style="width:5rem"><span class="ps-note" id="bk-sparenote" style="margin:0"></span></div>
+          </details>
+          <details class="bk-set" open><summary>Storage you've built</summary>
+            <div class="bk-inl"><button type="button" class="btn btn-ghost" id="bk-allpoh">I have it all in my house</button></div>
+            <div class="bk-opt"><input type="checkbox" id="bk-s-armour_case"><label for="bk-s-armour_case">Armour case<small>Oak and teak hold fewer sets than mahogany.</small></label></div>
+            <div class="bk-opt"><input type="checkbox" id="bk-s-cape_rack"><label for="bk-s-cape_rack">Cape rack</label></div>
+            <div class="bk-opt"><input type="checkbox" id="bk-s-magic_wardrobe"><label for="bk-s-magic_wardrobe">Magic wardrobe<small>Lower tiers hold fewer sets.</small></label></div>
+            <div class="bk-opt"><input type="checkbox" id="bk-s-toy_box"><label for="bk-s-toy_box">Toy box</label></div>
+            <div class="bk-opt"><input type="checkbox" id="bk-s-fancy_dress"><label for="bk-s-fancy_dress">Fancy dress box<small>Oak holds 2 costumes, teak 4, mahogany all.</small></label></div>
+            <div class="bk-inl"><label for="bk-s-treasure_chest">Treasure chest</label><select id="bk-s-treasure_chest"><option value="0">Not built</option><option value="1">Oak (beginner, easy)</option><option value="2">Teak (+ medium)</option><option value="3">Mahogany (all)</option></select></div>
+            <div class="bk-opt"><input type="checkbox" id="bk-s-bookcase"><label for="bk-s-bookcase">Bookcase</label></div>
+            <div class="bk-opt"><input type="checkbox" id="bk-s-menagerie"><label for="bk-s-menagerie">Menagerie</label></div>
+            <div class="bk-opt"><input type="checkbox" id="bk-s-seed_vault"><label for="bk-s-seed_vault">Farming Guild seed vault</label></div>
+            <div class="bk-opt"><input type="checkbox" id="bk-s-leprechaun"><label for="bk-s-leprechaun">Tool leprechaun</label></div>
+            <div class="bk-opt"><input type="checkbox" id="bk-s-storeUsed"><label for="bk-s-storeUsed">Store gear I wear too<small>Off: your best gear, Graceful and the like stay in the bank.</small></label></div>
+          </details>
+          <details class="bk-set"><summary>Tidying up</summary>
+            <div class="bk-opt"><input type="checkbox" id="bk-s-combine"><label for="bk-s-combine">Combine part-used potions and jewellery</label></div>
+            <div class="bk-opt"><input type="checkbox" id="bk-s-superseded"><label for="bk-s-superseded">Clear out things you have a better version of<small>Weaker potions, tools, defenders and diary rewards.</small></label></div>
+            <div class="bk-opt"><input type="checkbox" id="bk-s-outArmour"><label for="bk-s-outArmour">Clear out outclassed armour<small>Goes by stats, not levels. If you can't wear the better piece yet, choose Keep on the old one.</small></label></div>
+            <div class="bk-opt"><input type="checkbox" id="bk-s-outWeapons"><label for="bk-s-outWeapons">Clear out outclassed weapons<small>Same weapon type only. Special attack and Slayer weapons are never flagged.</small></label></div>
+            <div class="bk-opt"><input type="checkbox" id="bk-s-budget"><label for="bk-s-budget">Keep a second-best set</label></div>
+            <div class="bk-opt"><input type="checkbox" id="bk-s-quest"><label for="bk-s-quest">Pull out quest items to check</label></div>
+            <div class="bk-opt"><input type="checkbox" id="bk-s-dropReclaim"><label for="bk-s-dropReclaim">Drop items you can get back</label></div>
+            <div class="bk-opt"><input type="checkbox" id="bk-s-junk"><label for="bk-s-junk">Clear out cheap clutter<small>Things like cabbages, empty pots and burnt food.</small></label></div>
+          </details>
+          <details class="bk-set"><summary>Selling and alching</summary>
+            <div class="bk-opt"><input type="checkbox" id="bk-s-alchBetter"><label for="bk-s-alchBetter">Alch when it beats the GE<small>High alch minus a nature rune, against the GE price after 2% tax.</small></label></div>
+            <div class="bk-opt"><input type="checkbox" id="bk-s-sellMats"><label for="bk-s-sellMats">Sell skilling materials<small>Logs, ores, herbs, seeds and so on.</small></label></div>
+            <div class="bk-inl"><label for="bk-s-reviewGp">Ask me first above</label><input id="bk-s-reviewGp" type="number" min="0" step="1000000"> gp</div>
+            <div class="bk-opt"><input type="checkbox" id="bk-s-junkDrop"><label for="bk-s-junkDrop">Drop cheap stacks instead of selling them</label></div>
+            <div class="bk-inl"><label for="bk-s-junkGp">Cheap means under</label><input id="bk-s-junkGp" type="number" min="0" step="100"> gp</div>
+            <div class="bk-inl"><label for="bk-s-never">Never sell or drop</label></div>
+            <textarea id="bk-s-never" placeholder="One item name per line"></textarea>
+          </details>
+          <div class="bk-acts" style="margin-top:.6rem"><button type="button" class="btn btn-ghost" id="bk-reset">Default settings</button></div>
+        </div>
+      </div>
+    </div>
+    <p class="ps-note" style="margin-top:1.2rem">Item data from the <a href="https://oldschool.runescape.wiki/" target="_blank" rel="noopener" style="color:var(--gold)">Old School RuneScape Wiki</a>, December 2026. Check anything valuable before you sell or drop it.</p>
+  </div>
+</div>
+<div id="bk-tip"></div>
+
+<button id="back-to-top" class="back-to-top" onclick="scrollToTop()" title="Back to top">&#9650;</button>
+
+<script src="data.js"></script>
+<script src="ironman_data.js"></script>
+<script src="shared.js"></script>
+<script src="bank_data.js"></script>
+<script src="bank.js"></script>
+
+</body>
+</html>

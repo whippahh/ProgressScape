@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OSRS Tools — ProgressScape</title>
+<meta name="description" content="Free Old School RuneScape tools from ProgressScape: sort your bank and see what to keep, sell, alch or store.">
+<link rel="canonical" href="https://progressscape.net/tools.html">
+
+<meta property="og:type"         content="website">
+<meta property="og:url"          content="https://progressscape.net/tools.html">
+<meta property="og:title"        content="OSRS Tools">
+<meta property="og:description"  content="Free Old School RuneScape tools from ProgressScape: sort your bank and see what to keep, sell, alch or store.">
+<meta property="og:image"        content="https://progressscape.net/og-image.png">
+<meta property="og:image:width"  content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt"    content="ProgressScape — OSRS Progression Tracker">
+<meta property="og:site_name"    content="ProgressScape">
+<meta property="og:locale"       content="en_GB">
+<meta name="twitter:card"        content="summary_large_image">
+<meta name="twitter:title"       content="OSRS Tools">
+<meta name="twitter:description" content="Free Old School RuneScape tools from ProgressScape: sort your bank and see what to keep, sell, alch or store.">
+<meta name="twitter:image"       content="https://progressscape.net/og-image.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=MedievalSharp&family=Cinzel:wght@400;600;700&family=Source+Sans+3:wght@300;400;600&display=swap" rel="stylesheet">
+<script>
+(function(){try{var t=localStorage.getItem('ps_theme');
+if(!t)t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
+document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
+</script>
+<meta name="color-scheme" content="dark light">
+<link rel="stylesheet" href="shared.css">
+<!-- Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-8YXGC1W0GW"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-8YXGC1W0GW');
+</script>
+<style>
+/* Tools page (page-scoped) */
+.tl-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:.9rem; }
+.tl-card { display:block; background:var(--stone-mid); border:1px solid var(--stone-lighter); border-left:3px solid var(--gold-dark); border-radius:4px; padding:1.1rem 1.2rem; text-decoration:none; transition:border-color .18s, transform .18s; }
+.tl-card:hover, .tl-card:focus-visible { border-color:var(--gold); transform:translateY(-2px); }
+.tl-card h2 { font-family:'Cinzel',serif; font-size:1rem; font-weight:700; color:var(--gold-light); margin:0 0 .4rem; display:flex; align-items:center; gap:.55rem; }
+.tl-card h2 img { width:26px; height:26px; object-fit:contain; image-rendering:pixelated; }
+.tl-card p { font-size:.9rem; line-height:1.5; color:var(--text-muted); margin:0; }
+@media (prefers-reduced-motion:reduce) { .tl-card { transition:none; } .tl-card:hover { transform:none; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <a href="index.html" title="Home"><img src="./ProgressionScape_Logo_v1.png" alt="ProgressScape" class="site-title-img"></a>
+        <nav>
+      <a href="progression.html" class="nav-btn">Progression</a>
+      <a href="stats.html"  class="nav-btn">My Stats</a>
+      <a href="bosses.html" class="nav-btn">Bosses</a>
+      <a href="combat.html" class="nav-btn">Combat Tasks</a>
+      <a href="clog.html"   class="nav-btn">Collection Log</a>
+      <a href="planner.html" class="nav-btn">Custom Path</a>
+      <a href="compare.html" class="nav-btn">Compare</a>
+    </nav>
+    <div class="header-right">
+      <button id="ironman-toggle-btn" class="ironman-toggle-btn" onclick="toggleIronman()" title="Ironman Mode: OFF">
+        <img class="im-icon" src="https://oldschool.runescape.wiki/images/Ironman_chat_badge.png" alt="Ironman" style="width:16px;height:16px;object-fit:contain;image-rendering:pixelated;vertical-align:middle;margin-right:2px;"> Ironman
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="page active">
+  <div class="stats-page">
+    <h1 class="ps-h1">Tools</h1>
+    <p class="ps-lead">Small tools for one job each. They work without an account or the plugin.</p>
+    <div class="tl-grid">
+      <a class="tl-card" href="bank.html">
+        <h2><img src="https://oldschool.runescape.wiki/images/Coins_10000.png" alt="">Bank Sorter</h2>
+        <p>Paste your bank and get a tidy layout, plus what to sell, alch, drop, combine or put in your house. Copy the result into RuneLite.</p>
+      </a>
+      <!-- Drop Calculator: remove these comment marks when drops.html goes live
+      <a class="tl-card" href="drops.html">
+        <h2><img src="https://oldschool.runescape.wiki/images/Collection_log.png" alt="">Drop Calculator</h2>
+        <p>Your odds of a drop at your kill count, and how dry or lucky you are.</p>
+      </a>
+      -->
+    </div>
+  </div>
+</div>
+
+<button id="back-to-top" class="back-to-top" onclick="scrollToTop()" title="Back to top">&#9650;</button>
+
+<script src="data.js"></script>
+<script src="ironman_data.js"></script>
+<script src="shared.js"></script>
+
+</body>
+</html>

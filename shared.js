@@ -8,15 +8,97 @@
 // ============================================================
 // TIER DEFINITIONS
 // ============================================================
+// Each tier ENDS at a fixed entry, given by its permanent ID (item.order).
+// Inserting new content anywhere never pushes entries into the wrong tier.
+// Ironman order uses the same anchors unless a tier sets ironEndId.
+// The last tier takes the rest.
 const TIERS = [
-  { id: 'early',  label: 'Early Game Content',  minOrder: 1,   maxOrder: 148 },
-  { id: 'mid',    label: 'Mid Game Content',     minOrder: 149, maxOrder: 278 },
-  { id: 'late',   label: 'Late Game Content',    minOrder: 279, maxOrder: 396 },
-  { id: 'end',    label: 'End Game Content',     minOrder: 397, maxOrder: Infinity },
+  { id: 'early',  label: 'Early Game Content',  endId: 148 },   // Dragon Slayer I
+  { id: 'mid',    label: 'Mid Game Content',    endId: 278 },   // TzTok-Jad
+  // Ironman: the quest cape comes only 6 entries after Jad in the Ironman guide, so the
+  // Ironman late tier ends at the same content instead - Armadyl Armour Set, the entry
+  // right before Base 70 / Hard diaries, exactly where the normal late tier ends.
+  { id: 'late',   label: 'Late Game Content',   endId: 396, ironEndId: 394 },   // Quest point cape! (Ironman: Armadyl Armour Set)
+  { id: 'end',    label: 'End Game Content',    endId: null },  // ... Collection log completion
 ];
 
+// Position range [from, to] of every tier within a list (normal or Ironman order).
+function psTierRanges(list) {
+  list = list || getActiveData();
+  var iron = !!list._iron;                        // set on the Ironman list by getActiveData
+  var ranges = {}, start = 1;
+  TIERS.forEach(function(t) {
+    var end = list.length;
+    var endId = (iron && t.ironEndId !== undefined) ? t.ironEndId : t.endId;
+    if (endId != null) {
+      // The Ironman list can hold an entry twice (a 'start' marker and the real
+      // completion) - the tier ends at the completion, i.e. the last occurrence.
+      var idx = -1;
+      list.forEach(function(e, i) { if (e.order === endId) idx = i; });
+      if (idx === -1) {
+        console.warn('[ProgressScape] Tier anchor ID ' + endId + ' (' + t.id + ') is not in the list - tier left empty.');
+        end = start - 1;
+      } else {
+        end = idx + 1;
+      }
+    }
+    ranges[t.id] = [start, end];
+    start = Math.max(start, end + 1);
+  });
+  return ranges;
+}
+
+function psInTier(item, tier, ranges) {
+  var r = ranges[tier.id], p = item._pos;
+  return p >= r[0] && p <= r[1];
+}
+
+function getTierForItem(item, list) {
+  list = list || getActiveData();
+  var ranges = psTierRanges(list);
+  var entry = list.find(function(e) { return e.order === item.order; }) || item;
+  return TIERS.find(function(t) { return psInTier(entry, t, ranges); }) || TIERS[TIERS.length - 1];
+}
+
 function getTierForOrder(order) {
-  return TIERS.find(t => order >= t.minOrder && order <= t.maxOrder) || TIERS[TIERS.length - 1];
+  return getTierForItem({ order: order });
+}
+
+// Quest point cape requires every quest. Rebuilt on load so new quests are
+// always included without editing data.js.
+function psSyncQuestCapeReqs() {
+  if (typeof SPINE_DATA === 'undefined') return;
+  var cape = SPINE_DATA.find(function(d) { return d.order === 396; }) ||
+             SPINE_DATA.find(function(d) { return /quest point cape/i.test(d.name); });
+  if (!cape) return;
+  var quests = SPINE_DATA.filter(function(d) { return d.type === 'Quest' && d !== cape; });
+  cape.questPrereqs = quests.map(function(d) { return d.name; }).join('; ');
+  var qp = quests.reduce(function(s, d) { return s + (d.qp || 0); }, 0);
+  cape.skillReqs = 'All quests completed (' + qp + ' Quest Points)';
+}
+psSyncQuestCapeReqs();
+
+// Quest totals the way the game counts them: Recipe for Disaster is ONE quest, done when all ten
+// parts are. The parts stay as separate entries in the list because they're done at different stages.
+// Part numbers follow the wiki (100.1 to 100.10).
+var PS_RFD_PARTS = ["Another Cook's Quest", 'Freeing the Mountain Dwarf', 'Freeing the Goblin generals', 'Freeing Pirate Pete', 'Freeing the Lumbridge Guide',
+  'Freeing Evil Dave', 'Freeing King Awowogei', 'Freeing Sir Amik Varze', 'Freeing Skrach Uglogwee', 'Defeating the Culinaromancer'];
+function psRfdPart(item) {        // 1-10, or 0 if it isn't part of Recipe for Disaster
+  return item.name.indexOf('Recipe for Disaster/') === 0 ? PS_RFD_PARTS.indexOf(item.name.slice(20)) + 1 : 0;
+}
+function psRfdTag(item) {
+  var n = psRfdPart(item);
+  return n ? '<span class="ps-part" title="Recipe for Disaster counts as one quest, finished in ten parts">Part ' + n + ' of 10</span>' : '';
+}
+function psQuestCount(done) {
+  var out = { done: 0, total: 0 }, parts = 0, got = 0;
+  SPINE_DATA.forEach(function(e) {
+    if (e.type !== 'Quest') return;
+    if (psRfdPart(e)) { parts++; if (done.has(e.order)) got++; return; }
+    out.total++; if (done.has(e.order)) out.done++;
+  });
+  if (parts) { out.total++; if (got === parts) out.done++; }
+  return out;
 }
 
 // ============================================================
@@ -119,7 +201,7 @@ function init() {
   fetchGEPrices(); // non-blocking — fires and forgets, page works fine if it fails
   buildBossDropLookup();
   psPrefillRsnInputs(); // restores last-looked-up RSN into any lookup box on this page
-  psAutoSyncRSN(); // non-blocking — throttled background refresh, see PS_AUTO_SYNC_INTERVAL_MS
+  if (!psRunPendingLookup()) psAutoSyncRSN(); // non-blocking — throttled background refresh, see PS_AUTO_SYNC_INTERVAL_MS
 }
 
 // ============================================================
@@ -521,6 +603,7 @@ function saveToStorage() {
   localStorage.setItem('osrs_spine_completed', JSON.stringify([...completedSet]));
   localStorage.setItem('osrs_spine_notes', JSON.stringify(userNotes));
   localStorage.setItem('osrs_spine_kc', JSON.stringify(bossKC));
+  if (typeof psInsightsRefresh === 'function') psInsightsRefresh();   // unlocks, rarity, tier moments
   localStorage.setItem('osrs_spine_drops', JSON.stringify(obtainedDrops));
   localStorage.setItem('osrs_spine_spinhistory', JSON.stringify(spinHistory));
   localStorage.setItem('osrs_spine_ironman', JSON.stringify(ironmanMode));
@@ -563,6 +646,7 @@ function toggleIronman() {
   saveToStorage();
   autoDetectOpenTier();
   renderTable();
+  updateProgress();   // the total changes: Ironman-only entries count only in Ironman mode
 }
 
 // ---------------------------------------------------------------
@@ -603,9 +687,20 @@ function assignPositions(arr) {
   return arr;
 }
 
+// Entries with ironOnly: true (e.g. Anti-dragon Shield) only exist in Ironman mode.
+function psInMode(item) { return !item.ironOnly || ironmanMode; }
+var _psNormalList = null;
+function psNormalList() {
+  if (!_psNormalList || _psNormalList._n !== SPINE_DATA.length) {
+    _psNormalList = SPINE_DATA.filter(function(e) { return !e.ironOnly; });
+    _psNormalList._n = SPINE_DATA.length;
+  }
+  return _psNormalList;
+}
+
 function getActiveData() {
-  if (!ironmanMode) return assignPositions(SPINE_DATA);
-  if (typeof IRONMAN_DATA === 'undefined' || !IRONMAN_DATA || !IRONMAN_DATA.length) return SPINE_DATA;
+  if (!ironmanMode) return assignPositions(psNormalList());
+  if (typeof IRONMAN_DATA === 'undefined' || !IRONMAN_DATA || !IRONMAN_DATA.length) return assignPositions(psNormalList());
   // Build ordered list using IRONMAN_DATA
   const nameToSpine = {};
   SPINE_DATA.forEach(e => { nameToSpine[e.name] = e; });
@@ -629,6 +724,7 @@ function getActiveData() {
     });
   });
   assignPositions(result);
+  result._iron = true;
   if (unmatched.length && !getActiveData._warnedUnmatched) {
     getActiveData._warnedUnmatched = true;
     console.warn('[ProgressScape] ' + unmatched.length +
@@ -645,12 +741,10 @@ function autoDetectOpenTier() {
   if (openTiers.size > 0) return;
 
   const data = getActiveData();
+  const ranges = psTierRanges(data);
   // Find first tier that isn't 100% complete
   for (const tier of TIERS) {
-    const tierItems = data.filter(item => {
-      const order = item._pos || item.order;
-      return order >= tier.minOrder && order <= tier.maxOrder;
-    });
+    const tierItems = data.filter(item => psInTier(item, tier, ranges));
     if (tierItems.length === 0) continue;
     const allDone = tierItems.every(item => completedSet.has(SPINE_DATA.find(s=>s.name===item.name)?.order || item.order));
     if (!allDone) {
@@ -754,6 +848,25 @@ function meetsReqs(item) {
   return true;
 }
 
+// Long prerequisite lists (e.g. Quest point cape = every quest): incomplete
+// first, a done count, the first few shown and the rest behind "Show more".
+function psPrereqDone(p) {
+  var f = SPINE_DATA.find(function(d) { return d.name.toLowerCase() === p.toLowerCase(); });
+  return !!(f && completedSet.has(f.order));
+}
+function psPrereqOrder(names) {
+  if (names.length <= 8) return names;
+  return names.filter(function(p) { return !psPrereqDone(p); }).concat(names.filter(psPrereqDone));
+}
+function psLongList(names, items) {
+  if (items.length <= 8) return items.join('');
+  var done = names.filter(psPrereqDone).length;
+  return '<div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:0.35rem">' + done + ' / ' + names.length + ' complete</div>' +
+    items.slice(0, 6).join('') +
+    '<details><summary style="cursor:pointer;font-size:0.8rem;color:var(--gold);margin-top:0.2rem">Show ' + (items.length - 6) + ' more</summary>' +
+    items.slice(6).join('') + '</details>';
+}
+
 function isAutoAchievable(item) {
   if (item.type !== 'Activity/Goal') return false;
   // Base tasks now use explicit per-skill reqs — detect by name and use meetsReqs
@@ -840,14 +953,19 @@ async function psSupabaseGet(path) {
 // RSN matching is case-insensitive and treats underscores as spaces, because
 // RuneScape display names and typed input differ on both.
 async function fetchPluginData(rsn) {
-  const name = String(rsn || '').trim().replace(/_/g, ' ');
+  // Spaces, underscores and hyphens are interchangeable in OSRS names. In ilike "_" matches any
+  // one character, so this finds the stored spelling whichever the person typed.
+  const name = String(rsn || '').trim().replace(/[ _-]/g, '_').replace(/%/g, '');
   if (!name) return null;
   const enc = encodeURIComponent(name);
 
-  const player = await psSupabaseGet('players?username=ilike.' + enc + '&select=*&limit=1');
+  const found = await psSupabaseList('players?username=ilike.' + enc + '&select=*&limit=5');
+  // the wildcard can also match a different name ("a1b" for "a b"), so compare properly
+  const same = (found || []).filter(p => psNameKey(p.username) === psNameKey(rsn));
+  const player = same.find(p => p.username.toLowerCase() === String(rsn).trim().toLowerCase()) || same[0];
   if (!player) return null;
 
-  const clog = await psSupabaseGet('collection_log?username=ilike.' + enc + '&select=log_data&limit=1');
+  const clog = await psSupabaseGet('collection_log?username=eq.' + encodeURIComponent(player.username) + '&select=log_data&limit=1');
 
   return {
     accountType: player.account_type || 'NORMAL',
@@ -856,45 +974,164 @@ async function fetchPluginData(rsn) {
     diaries: player.diaries || {},
     caCompleted: Array.isArray(player.ca_completed) ? player.ca_completed : [],
     clog: (clog && clog.log_data) ? clog.log_data : null,
+    xp: (player.xp && typeof player.xp === 'object') ? player.xp : null,
     syncedAt: player.updated_at || player.created_at || null
   };
 }
 
+// ── Plugin / hiscores name matching ──────────────────────────────────────
+// Every place that turns hiscores or plugin names into our entries goes through these, so
+// a naming difference is fixed once. (Checked against every name real players have synced.)
+function psNorm(s) { return String(s).toLowerCase().replace(/[^a-z0-9]/g, ''); }
+
+// Names RuneLite uses for quests that differ from ours
+var PS_QUEST_ALIAS = {
+  'Recipe for Disaster - Wartface & Bentnoze': 'Recipe for Disaster/Freeing the Goblin generals',
+  'Recipe for Disaster - Mountain Dwarf':      'Recipe for Disaster/Freeing the Mountain Dwarf',
+  'Recipe for Disaster - Evil Dave':           'Recipe for Disaster/Freeing Evil Dave',
+  'Recipe for Disaster - Pirate Pete':         'Recipe for Disaster/Freeing Pirate Pete',
+  'Recipe for Disaster - Lumbridge Guide':     'Recipe for Disaster/Freeing the Lumbridge Guide',
+  'Recipe for Disaster - Skrach Uglogwee':     'Recipe for Disaster/Freeing Skrach Uglogwee',
+  'Recipe for Disaster - Sir Amik Varze':      'Recipe for Disaster/Freeing Sir Amik Varze',
+  'Recipe for Disaster - King Awowogei':       'Recipe for Disaster/Freeing King Awowogei',
+  'Recipe for Disaster - Culinaromancer':      'Recipe for Disaster/Defeating the Culinaromancer',
+  'Into the Tombs':                            'Into the Tombs  (miniquest)',
+  'Mage Arena I':                              'Mage Arena'
+};
+
+// Hiscores name -> [our boss entry, 'a' | 'b' | 'sum']. 'b' is the second boss of a paired
+// card (Spindel, Artio, Calvar'ion); 'sum' adds several hiscores rows into one entry.
+var PS_KC_ALIAS = {
+  'Venenatis': ['Venenatis and Spindel', 'a'],  'Spindel':    ['Venenatis and Spindel', 'b'],
+  'Callisto':  ['Callisto and Artio', 'a'],     'Artio':      ['Callisto and Artio', 'b'],
+  "Vet'ion":   ["Vet'ion and Calvar'ion", 'a'], "Calvar'ion": ["Vet'ion and Calvar'ion", 'b'],
+  'Dagannoth Rex': ['Dagannoth Kings', 'sum'], 'Dagannoth Prime': ['Dagannoth Kings', 'sum'], 'Dagannoth Supreme': ['Dagannoth Kings', 'sum'],
+  'Nightmare': ["The Nightmare and Phosani's Nightmare", 'sum'], "Phosani's Nightmare": ["The Nightmare and Phosani's Nightmare", 'sum'],
+  'Tombs of Amascut': ['Tombs of Amascut', 'sum'], 'Tombs of Amascut: Expert Mode': ['Tombs of Amascut', 'sum'],
+  'Chambers of Xeric: Challenge Mode': ['Challenge Mode Chambers of Xeric', 'a'],
+  'Theatre of Blood: Hard Mode':       ['Hard Mode Theatre of Blood', 'a'],
+  'Lunar Chests':    ['Moons of Peril', 'a'],
+  'Barrows Chests':  ['Barrows', 'a'],
+  'Mimic':           ['The Mimic', 'a'],
+  'The Royal Titans': ['Royal Titans', 'a']
+};
+// list: { 'Zulrah': 500, ... }  ->  { <order>: kc, '<order>_b': kc }
+function psKcFromNames(list) {
+  if (!psKcFromNames._m) {
+    var m = {}, al = {};
+    SPINE_DATA.forEach(function(e) { if (e.type === 'Boss' || e.entryType === 'boss') m[psNorm(e.name)] = e.order; });
+    Object.keys(PS_KC_ALIAS).forEach(function(k) { al[psNorm(k)] = PS_KC_ALIAS[k]; });
+    psKcFromNames._m = m; psKcFromNames._al = al;
+  }
+  var out = {};
+  Object.keys(list || {}).forEach(function(name) {
+    var kc = +list[name];
+    if (!(kc >= 1)) return;
+    var n = psNorm(name), a = psKcFromNames._al[n];
+    var order = psKcFromNames._m[a ? psNorm(a[0]) : n];
+    if (order === undefined) return;
+    var key = a && a[1] === 'b' ? order + '_b' : order;
+    out[key] = a && a[1] === 'sum' ? (out[key] || 0) + kc : Math.max(out[key] || 0, kc);
+  });
+  return out;
+}
+function psKcFromActivities(activities) {
+  var o = {};
+  (activities || []).forEach(function(a) { if (a.score > 0) o[a.name] = a.score; });
+  return psKcFromNames(o);
+}
+
+// Collection log: names the plugin captured -> our slot names (lowercase set).
+// Exact name first; then, when only ONE of our slots shares the name before the brackets
+// ("Crawling hand" -> "Crawling hand (item)"), that slot. Slots that share an in-game name
+// (chompy hats, ancient pages, decorative armour...) need the item id newer plugins send.
+var PS_CLOG_ALIAS = { 'dragon sword': 'dragon shortsword' };
+function psClogMatch(names, ids) {
+  var bare = function(s) { return String(s).toLowerCase().replace(/\s*\([^)]*\)\s*$/, '').trim(); };
+  var exact = {}, byBase = {}, idSet = {}, got = {}, bases = {};
+  CLOG_DATA.forEach(function(it) {
+    var k = it.name.toLowerCase();
+    exact[psNorm(k)] = k;
+    (byBase[bare(k)] = byBase[bare(k)] || {})[k] = true;
+  });
+  (names || []).forEach(function(raw) {
+    var n = String(raw).replace(/ \(Members\)$/, '').toLowerCase();   // suffix added on free-to-play worlds
+    n = PS_CLOG_ALIAS[n] || n;
+    if (exact[psNorm(n)]) { got[exact[psNorm(n)]] = true; return; }
+    bases[bare(n)] = true;
+    var c = byBase[bare(n)] ? Object.keys(byBase[bare(n)]) : [];
+    if (c.length === 1) got[c[0]] = true;
+  });
+  (ids || []).forEach(function(i) { idSet[i] = true; });
+  if (ids && ids.length) CLOG_DATA.forEach(function(it) {
+    if (idSet[it.id] && bases[bare(it.name)]) got[it.name.toLowerCase()] = true;
+  });
+  return got;
+}
+
+// The entries a plugin snapshot says are finished, without changing anything (used by the Group page).
+// Same naming and Karamja rules as psApplyPluginData.
+function psPluginDone(pluginData) {
+  const byName = {}, out = [];
+  SPINE_DATA.forEach(e => { byName[psNorm(e.name)] = e.order; });
+  const add = n => { const o = byName[psNorm(n)]; if (o !== undefined) out.push(o); };
+  Object.entries(pluginData.quests || {}).forEach(([q, st]) => { if (st === 'FINISHED') add(PS_QUEST_ALIAS[q] || q); });
+  Object.entries(pluginData.diaries || {}).forEach(([region, t]) => {
+    if (!t || typeof t !== 'object') return;
+    ['easy', 'medium', 'hard', 'elite'].forEach(tier => {
+      const old = region === 'Karamja' && !t.tasks && tier !== 'elite';
+      if ((old ? t.elite : t[tier]) === true) add(tier + ' ' + region + ' Diary');
+    });
+  });
+  return out;
+}
+
 // Applies a plugin snapshot to the in-memory state. Returns a summary of what
 // was matched so the status line can be specific about it.
-function psApplyPluginData(pluginData, spineNameMap, bossKC) {
+function psApplyPluginData(pluginData, bossKC) {
   const norm = s => String(s).toLowerCase().replace(/[^a-z0-9]/g, '');
   const byName = {};
   SPINE_DATA.forEach(e => { byName[norm(e.name)] = e.order; });
   const stat = { kc: 0, quests: 0, diaries: 0, ca: 0, clog: 0 };
 
   // Boss kill counts — these beat the hiscores, which only cover ranked bosses
-  Object.entries(pluginData.kc || {}).forEach(([bossName, kc]) => {
-    if (!kc || kc < 1) return;
-    const n = norm(bossName);
-    if (spineNameMap[n] !== undefined) { bossKC[spineNameMap[n]] = kc; stat.kc++; return; }
-    for (const [spineName, order] of Object.entries(spineNameMap)) {
-      if (n.includes(spineName) || spineName.includes(n)) { bossKC[order] = kc; stat.kc++; break; }
-    }
-  });
+  const pkc = psKcFromNames(pluginData.kc);
+  Object.keys(pkc).forEach(k => { bossKC[k] = Math.max(bossKC[k] || 0, pkc[k]); stat.kc++; });
 
   // Quests — the hiscores cannot see these at all
   Object.entries(pluginData.quests || {}).forEach(([questName, state]) => {
     if (state !== 'FINISHED') return;
-    const order = byName[norm(questName)];
+    const order = byName[norm(PS_QUEST_ALIAS[questName] || questName)];
     if (order !== undefined && !completedSet.has(order)) { completedSet.add(order); stat.quests++; }
   });
+  if (stat.quests) stat.quests = psQuestCount(new Set(psPluginDone(pluginData))).done;
 
   // Diaries — plugin gives region + tier; spine names them "Easy Ardougne Diary"
+  // Newer plugins also send tiers.tasks = { easy: '0110…', … }: one character per task in
+  // OSRS Wiki task order. Kept aside until the diary card has loaded diary_data.js (psDMergePlugin).
+  const dPending = {};
   Object.entries(pluginData.diaries || {}).forEach(([region, tiers]) => {
     if (!tiers || typeof tiers !== 'object') return;
     ['easy', 'medium', 'hard', 'elite'].forEach(tier => {
-      if (!tiers[tier]) return;
       const label = tier.charAt(0).toUpperCase() + tier.slice(1) + ' ' + region + ' Diary';
       const order = byName[norm(label)];
+      const bits = tiers.tasks && tiers.tasks[tier];
+      if (order !== undefined && typeof bits === 'string' && /^[01]+$/.test(bits)) dPending[order] = bits;
+      // Plugin versions before per-task sync read the Karamja Easy/Medium/Hard tiers from the wrong
+      // place, so their answer is ignored - except that Elite done means the other three are done.
+      const oldKaramja = region === 'Karamja' && !tiers.tasks && tier !== 'elite';
+      const done = oldKaramja ? tiers.elite === true : tiers[tier] === true;
+      if (region === 'Karamja' && tiers.tasks && !done && order !== undefined && completedSet.has(order)) {
+        completedSet.delete(order);   // clears a wrong tick left by an older plugin version
+      }
+      if (!done) return;
       if (order !== undefined && !completedSet.has(order)) { completedSet.add(order); stat.diaries++; }
     });
   });
+  if (Object.keys(dPending).length) {
+    try { localStorage.setItem('osrs_spine_diarytasks_plugin', JSON.stringify(dPending)); } catch (e) {}
+    if (typeof psDMergePlugin === 'function') psDMergePlugin();
+  }
 
   // Combat achievements — caCompleted is an object keyed by task id
   if (typeof CA_DATA !== 'undefined' && typeof caCompleted !== 'undefined'
@@ -918,13 +1155,14 @@ function psApplyPluginData(pluginData, spineNameMap, bossKC) {
   // clogObtained is an object keyed by lowercase item name.
   if (pluginData.clog && typeof CLOG_DATA !== 'undefined'
       && typeof clogObtained !== 'undefined') {
-    const obtained = new Set();
-    Object.values(pluginData.clog).forEach(items => {
-      if (Array.isArray(items)) items.forEach(i => obtained.add(norm(i)));
+    const names = [];
+    Object.entries(pluginData.clog).forEach(([cat, items]) => {
+      if (cat !== 'ids' && Array.isArray(items)) names.push(...items);
     });
+    const got = psClogMatch(names, pluginData.clog.ids);
     CLOG_DATA.forEach(item => {
       const key = item.name.toLowerCase();
-      if (obtained.has(norm(item.name)) && !clogObtained[key]) {
+      if (got[key] && !clogObtained[key]) {
         clogObtained[key] = true; stat.clog++;
         // clogObtained and the boss page's obtainedDrops are two separate
         // structures that only stay in sync when something calls
@@ -996,6 +1234,104 @@ async function lookupRSNFromStats() {
   await lookupRSN('rsn-input-stats', 'lookup-status-stats', 'lookup-status-stats-inner');
 }
 
+// ── Switching between players ────────────────────────────────────────────
+// Everything on this device belongs to one player: the last one looked up. Looking up a
+// different name asks first. Switching puts the current player's progress aside under
+// 'ps_player_<name>' and loads the other player's (or starts clean), so nothing gets mixed.
+var PS_PLAYER_PREFIX = 'ps_player_';
+var PS_PENDING_LOOKUP = 'ps_pending_lookup';
+
+function psStashKeys() {
+  var out = [];
+  for (var i = 0; i < localStorage.length; i++) {
+    var k = localStorage.key(i);
+    if (k && k.indexOf(PS_PLAYER_PREFIX) === 0) out.push(k);
+  }
+  return out;
+}
+
+// Returns 'switch' | 'rename' | 'cancel'
+function psAskSwitch(from, to) {
+  return new Promise(function(resolve) {
+    var saved = null;
+    try { saved = localStorage.getItem(PS_PLAYER_PREFIX + psNameKey(to)); } catch (e) {}
+    var o = document.createElement('div');
+    o.className = 'planner-modal-overlay open ps-switch';
+    o.innerHTML = '<div class="planner-modal" role="dialog" aria-modal="true" aria-labelledby="ps-switch-t">' +
+      '<div class="planner-modal-header"><span class="planner-modal-title" id="ps-switch-t">Switch to ' + _psEsc(to) + '?</span></div>' +
+      '<div class="planner-modal-body"><p>This device is showing <strong>' + _psEsc(from) + '</strong>\'s progress.</p>' +
+      '<p>Switching keeps ' + _psEsc(from) + '\'s progress saved here and ' +
+      (saved ? 'brings back the progress saved for ' : 'starts fresh for ') + _psEsc(to) + '. Look up ' + _psEsc(from) + ' again to switch back.</p>' +
+      '<div class="ps-switch-btns"><button class="btn" data-a="switch">Switch to ' + _psEsc(to) + '</button>' +
+      '<button class="btn btn-ghost" data-a="cancel">Cancel</button></div>' +
+      '<button class="ps-switch-link" data-a="rename">Same account, I changed my name</button>' +
+      '<p class="ps-switch-tip">Only want a look? Use <a href="compare.html">Compare</a>.</p></div></div>';
+    var prev = document.activeElement;
+    function done(a) {
+      document.removeEventListener('keydown', key, true);
+      o.remove();
+      if (prev && prev.focus) prev.focus();
+      resolve(a);
+    }
+    function key(e) {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); done('cancel'); }
+      if (e.key === 'Tab') {   // keep focus inside the dialog
+        var f = o.querySelectorAll('button, a'), first = f[0], last = f[f.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
+    }
+    o.addEventListener('click', function(e) {
+      if (e.target === o) return done('cancel');
+      var b = e.target.closest('[data-a]');
+      if (b) done(b.dataset.a);
+    });
+    document.addEventListener('keydown', key, true);
+    document.body.appendChild(o);
+    o.querySelector('[data-a="switch"]').focus();
+  });
+}
+
+// Puts the current player's data aside, loads the other player's and reloads the page, which
+// then looks them up. Returns false, with nothing changed, if the browser has no room to save.
+function psSwitchPlayer(from, to) {
+  var cur = {}, fromKey = PS_PLAYER_PREFIX + psNameKey(from), toKey = PS_PLAYER_PREFIX + psNameKey(to), next = null;
+  PS_DATA_KEYS.forEach(function(k) { var v = localStorage.getItem(k); if (v !== null) cur[k] = v; });
+  try {
+    next = JSON.parse(localStorage.getItem(toKey) || 'null');
+  } catch (e) { next = null; }
+  try { localStorage.setItem(fromKey, JSON.stringify({ name: from, data: cur })); }
+  catch (e) { return false; }
+  PS_DATA_KEYS.forEach(function(k) { localStorage.removeItem(k); });
+  try {
+    if (next && next.data) Object.keys(next.data).forEach(function(k) {
+      if (PS_DATA_KEYS.indexOf(k) >= 0) localStorage.setItem(k, next.data[k]);
+    });
+    localStorage.setItem(PS_RSN_STORAGE_KEY, to);
+    localStorage.setItem(PS_LAST_SYNC_KEY, '0');
+  } catch (e) {   // ran out of room half way: put everything back as it was
+    PS_DATA_KEYS.forEach(function(k) { localStorage.removeItem(k); });
+    localStorage.removeItem(fromKey);
+    Object.keys(cur).forEach(function(k) { localStorage.setItem(k, cur[k]); });
+    return false;
+  }
+  localStorage.removeItem(toKey);
+  try { sessionStorage.setItem(PS_PENDING_LOOKUP, to); } catch (e) {}
+  psTrack('switch_player', { restored: next ? 'yes' : 'no' });
+  location.reload();
+  return true;
+}
+
+// After a switch the reloaded page looks the new player up, with its normal status message.
+function psRunPendingLookup() {
+  var rsn = '';
+  try { rsn = sessionStorage.getItem(PS_PENDING_LOOKUP) || ''; sessionStorage.removeItem(PS_PENDING_LOOKUP); } catch (e) {}
+  if (!rsn) return false;
+  var st = document.getElementById('rsn-input-stats') ? '-stats' : '';
+  lookupRSN('rsn-input' + st, 'lookup-status' + st, 'lookup-status' + st + '-inner', { rsn: rsn }).catch(function() {});
+  return true;
+}
+
 async function lookupRSN(inputId, statusDivId, statusInnerId, opts) {
   opts = opts || {};
   inputId = inputId || 'rsn-input';
@@ -1024,7 +1360,31 @@ async function lookupRSN(inputId, statusDivId, statusInnerId, opts) {
         if (parsed && (parsed.skills || parsed.activities)) data = parsed;
       }
     } catch { /* falls through to error below */ }
-    if (!data) throw new Error('Player not found');
+    // Not on the hiscores (new or unranked accounts): carry on if the plugin has synced them
+    const pluginData = await fetchPluginData(rsn);
+    if (!data && !pluginData) throw new Error('Player not found');
+
+    // A different player from the one saved on this device: ask before touching anything
+    const current = psGetLastRsn();
+    if (!opts.silent && current && psNameKey(current) !== psNameKey(rsn)) {
+      const answer = await psAskSwitch(current, rsn);
+      if (answer === 'switch') {
+        if (psSwitchPlayer(current, rsn)) return;   // the page is reloading
+        if (statusInner) {
+          statusInner.className = 'status-inner error';
+          statusInner.textContent = '✗ Not enough browser storage to keep both players. Nothing was changed.';
+        }
+        return;
+      }
+      if (answer !== 'rename') {
+        if (inputEl) inputEl.value = current;
+        if (statusInner) statusInner.textContent = `Still showing ${current}`;
+        return;
+      }
+    }
+    if (!current) { try { localStorage.removeItem('ps_tiers_seen'); } catch (e) {} }   // first lookup: what's already done isn't news
+    const onHiscores = !!data;
+    if (!data) data = { skills: [], activities: [] };
     const skillMap = {
       'Attack':'attack','Defence':'defence','Strength':'strength','Hitpoints':'hitpoints',
       'Ranged':'ranged','Prayer':'prayer','Magic':'magic','Cooking':'cooking',
@@ -1039,35 +1399,25 @@ async function lookupRSN(inputId, statusDivId, statusInnerId, opts) {
       const key = skillMap[s.name];
       if (key && s.level > 0) newStats[key] = Math.max(1, s.level);
     });
-    playerStats = newStats;
-    const spineNameMap = {};
-    SPINE_DATA.forEach(item => {
-      if (item.entryType === 'boss' || item.type === 'Boss') {
-        const norm = item.name.toLowerCase().replace(/[^a-z0-9]/g, '');
-        spineNameMap[norm] = item.order;
-      }
-    });
+    // Off the hiscores there are no levels to read: keep what's saved for the same player
+    if (onHiscores || psNameKey(rsn) !== psNameKey(psGetLastRsn())) {
+      playerStats = newStats;
+      psSetXPFromHiscores(data);
+    }
     let kcUpdated = 0;
-    (data.activities || []).forEach(activity => {
-      const kc = activity.score;
-      if (!kc || kc < 1) return;
-      const norm = activity.name.toLowerCase().replace(/[^a-z0-9]/g, '');
-      if (spineNameMap[norm] !== undefined) { bossKC[spineNameMap[norm]] = kc; kcUpdated++; return; }
-      for (const [spineName, order] of Object.entries(spineNameMap)) {
-        if (norm.includes(spineName) || spineName.includes(norm)) { bossKC[order] = kc; kcUpdated++; break; }
-      }
-    });
+    const hkc = psKcFromActivities(data.activities);
+    Object.keys(hkc).forEach(k => { bossKC[k] = hkc[k]; kcUpdated++; });
 
     // ── Step 2: ProgressScape plugin override (if available) ───
     // Runs concurrently with the render prep above; fails silently
     // if the plugin isn't installed or the user doesn't have it.
     let pluginSource = false;
     let pluginStat = null;
-    const pluginData = await fetchPluginData(rsn);
     if (pluginData) {
-      pluginStat = psApplyPluginData(pluginData, spineNameMap, bossKC);
+      pluginStat = psApplyPluginData(pluginData, bossKC);
       if (pluginStat.kc) kcUpdated = pluginStat.kc;
       pluginSource = true;
+      if (pluginData.xp) psSetXPFromPlugin(pluginData.xp);   // exact XP for every skill
       // Ironman route follows the account type the plugin reports
       if (pluginData.accountType && pluginData.accountType !== 'NORMAL'
           && typeof ironmanMode !== 'undefined' && !ironmanMode) {
@@ -1077,6 +1427,7 @@ async function lookupRSN(inputId, statusDivId, statusInnerId, opts) {
     }
 
     // ── Step 3: Finalise & render ───────────────────────────────
+    if (pluginSource) recalcQPFromCompleted();   // quest points follow the synced quests
     saveToStorage();
     syncSkillsGridFromStats();
     SPINE_DATA.forEach(item => {
@@ -1113,7 +1464,12 @@ async function lookupRSN(inputId, statusDivId, statusInnerId, opts) {
     renderClogMain();
     renderCaPage();
     renderBossTracker();
+    renderPlanner();
     psSaveLastRsn(rsn);
+    psSnapshotHiscores(rsn);     // daily history snapshot for hiscores-only players (server decides)
+    psRenderSkillXP();
+    if (typeof psInsightsRefresh === 'function') psInsightsRefresh();
+    if (document.getElementById('ps-history')) psRenderHistory('ps-history', rsn);
     if (statusInner) {
       statusInner.className = 'status-inner success';
       if (pluginSource) {
@@ -1206,11 +1562,9 @@ function renderTable() {
     ? `<tr><td colspan="10" style="text-align:center;padding:2rem;color:var(--text-muted);font-family:'IM Fell English',serif;font-style:italic">No items match the current filters.</td></tr>`
     : `<tr><td colspan="10" style="text-align:center;padding:2rem;color:var(--text-muted)">No items found.</td></tr>`;
 
+  const tierRanges = psTierRanges(data);
   for (const tier of TIERS) {
-    const tierItems = filteredData.filter(item => {
-      const ord = item._pos || item.order;
-      return ord >= tier.minOrder && ord <= tier.maxOrder;
-    });
+    const tierItems = filteredData.filter(item => psInTier(item, tier, tierRanges));
     if (tierItems.length === 0) continue;
     const tierDone = tierItems.filter(item => completedSet.has(item.order)).length;
     const tierTotal = tierItems.length;
@@ -1222,6 +1576,7 @@ function renderTable() {
   }
 
   tbody.innerHTML = html || noResultsMsg;
+  if (typeof psRareRows === 'function') psRareRows();
   updateHeaderHeight();
   updateTierFloat();
 }
@@ -1263,7 +1618,14 @@ function buildRowHtml(item) {
     }).join('<br>');
   }
 
-  const prereqHtml = item.questPrereqs
+  const _rowPre = item.questPrereqs ? item.questPrereqs.split(';').map(p => p.trim()).filter(Boolean) : [];
+  const prereqHtml = _rowPre.length > 4
+    ? (() => {
+        const left = _rowPre.filter(p => !psPrereqDone(p));
+        return left.slice(0, 2).map(p => `<span class="req-unmet" style="font-size:0.78rem">${p}</span>`).join('<br>') +
+          `${left.length ? '<br>' : ''}<span style="font-size:0.72rem;color:var(--text-muted)">${left.length > 2 ? '+' + (left.length - 2) + ' more · ' : ''}${_rowPre.length - left.length}/${_rowPre.length} done</span>`;
+      })()
+    : item.questPrereqs
     ? item.questPrereqs.split(';').map(p => p.trim()).filter(Boolean)
         .map(p => {
           const found = SPINE_DATA.find(d => d.name.toLowerCase() === p.toLowerCase());
@@ -1325,14 +1687,14 @@ function buildRowHtml(item) {
       ${checkCell}
     </td>
     <td>${displayOrder}</td>
-    <td class="td-name">${item.source ? `<a href="${item.source}" target="_blank" onclick="event.stopPropagation()">${item.name}</a>` : item.name}${imBadge}${userNotes[item.order] ? '<span class="note-indicator" title="Has notes">📝</span>' : ''}${mobileDetailHtml}</td>
+    <td class="td-name">${item.source ? `<a href="${item.source}" target="_blank" onclick="event.stopPropagation()">${item.name}</a>` : item.name}${psRfdTag(item)}${imBadge}${userNotes[item.order] ? '<span class="note-indicator" title="Has notes">📝</span>' : ''}${planAddBtn('spine', item.order, 'path-add-row')}${mobileDetailHtml}</td>
     <td><span class="type-badge badge-${psTypeClass(item.type)}">${TYPE_ICONS[item.type] ? `<img src="${TYPE_ICONS[item.type]}" alt="" style="width:12px;height:12px;object-fit:contain;vertical-align:middle;margin-right:3px;opacity:0.85">` : ''} ${item.type}</span>${tierHtml}</td>
     <td class="skill-req">${reqHtml}</td>
     <td class="skill-req">${prereqHtml}</td>
     <td class="qp-badge">${item.qp > 0 ? item.qp : ''}</td>
     <td class="location-cell">${item.location}</td>
     <td class="info-cell">${item.info.length > 100 ? item.info.substring(0,100)+'…' : item.info}</td>
-    <td class="drops-cell">${(item.notableDrops && item.notableDrops.length) ? item.notableDrops.slice(0,3).map(d => `<span style="font-size:0.75rem;color:var(--text-muted)">${d[0]}<span style="color:var(--stone-lighter)"> ${d[1]}</span></span>`).join('<br>') : ''}</td>
+    <td class="drops-cell">${(item.notableDrops && item.notableDrops.length) ? item.notableDrops.slice(0,3).map(d => `<span style="font-size:0.75rem;color:var(--text-muted)">${d[0]}<span style="color:var(--text-muted)"> ${d[1]}</span></span>`).join('<br>') : ''}</td>
   </tr>`;
 }
 
@@ -1392,10 +1754,8 @@ function markTierDone(tierId, e) {
   var data = getActiveData();
 
   // Start with all items in this tier
-  var tierItems = data.filter(function(item) {
-    var ord = item._pos || item.order;
-    return ord >= tier.minOrder && ord <= tier.maxOrder;
-  });
+  var ranges = psTierRanges(data);
+  var tierItems = data.filter(function(item) { return psInTier(item, tier, ranges); });
 
   // Apply active type filters — only mark what's currently visible
   var typeFilters = ['Quest','Boss','Activity/Goal','Unlock','Miniquest','Diary'].filter(function(t) { return activeFilters.has(t); });
@@ -1439,8 +1799,9 @@ function markTierDone(tierId, e) {
 function updateProgress() {
   const progDone = document.getElementById('prog-done');
   if (!progDone) return;
-  const done = completedSet.size;
-  const total = SPINE_DATA.length;
+  const inMode = SPINE_DATA.filter(psInMode);
+  const done = inMode.filter(i => completedSet.has(i.order)).length;
+  const total = inMode.length;
   const pct = Math.round((done / total) * 100);
   progDone.textContent = done;
   document.getElementById('prog-total').textContent = total;
@@ -1471,15 +1832,639 @@ function clearProgress() {
 // ============================================================
 // DETAIL MODAL
 // ============================================================
+// ── Lazy-loaded wiki data: the big files load the first time a card of that kind opens ──
+var PS_LAZY = { quest: ['Quests/quest_data.js', 'QUEST_DATA'], diary: ['Diaries/diary_data.js', 'DIARY_DATA'], boss: ['Bosses/boss_wiki.js', 'BOSS_WIKI'] };
+var _psLazy = {};
+function psLazy(kind, cb) {
+  var d = PS_LAZY[kind];
+  if (typeof window[d[1]] !== 'undefined' || _psLazy[kind] === 'failed') return cb();
+  if (_psLazy[kind]) { _psLazy[kind].push(cb); return; }
+  _psLazy[kind] = [cb];
+  var s = document.createElement('script');
+  function fin() { var cbs = _psLazy[kind]; _psLazy[kind] = typeof window[d[1]] !== 'undefined' ? 'ok' : 'failed'; cbs.forEach(function(f) { f(); }); }
+  s.onload = fin; s.onerror = fin; s.src = d[0];
+  document.head.appendChild(s);
+}
+function psLazyKind(item) {
+  return (item.type === 'Quest' || item.type === 'Miniquest') ? 'quest' : item.type === 'Diary' ? 'diary' :
+         (item.type === 'Boss' || item.entryType === 'boss') ? 'boss' : null;
+}
+// ── QUEST CARD (data from the OSRS Wiki, see quest_data.js) ─────────────
+function _qe(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function psWikiUrl(title) { return 'https://oldschool.runescape.wiki/w/' + encodeURIComponent(String(title).replace(/ /g, '_')).replace(/%2F/g, '/'); }
+function psSkillIcon(name) {
+  var s = SKILLS.find(function(x) { return x.name.toLowerCase() === String(name).toLowerCase(); });
+  return s ? s.icon : '';
+}
+function psQuestTab(id) {
+  document.querySelectorAll('#detail-body .detail-tab').forEach(function(b) { b.classList.toggle('active', b.dataset.qtab === id); });
+  document.querySelectorAll('#detail-body .detail-tab-panel').forEach(function(p) { p.classList.toggle('active', p.dataset.tab === id); });
+}
+function psQuestTagsHtml(q) {
+  var t = [];
+  if (q.difficulty) t.push(q.difficulty);
+  if (q.length) t.push(q.length);
+  if (q.members === false) t.push('Free to play');
+  return t.map(function(x) { return ' <span class="detail-tag">' + _qe(x) + '</span>'; }).join('');
+}
+function psQuestLinksHtml(item) {
+  var q = (typeof QUEST_DATA !== 'undefined' && (item.type === 'Quest' || item.type === 'Miniquest')) ? QUEST_DATA[item.name] : null;
+  if (!q) return '';
+  return '<a href="' + psWikiUrl(q.wiki || item.name) + '" target="_blank" rel="noopener" style="text-decoration:none"><button class="detail-action-btn detail-action-ghost">Wiki guide ↗</button></a>' +
+    (q.quickGuide ? '<a href="' + psWikiUrl((q.wiki || item.name) + '/Quick guide') + '" target="_blank" rel="noopener" style="text-decoration:none"><button class="detail-action-btn detail-action-ghost">Quick guide ↗</button></a>' : '');
+}
+// Item tick boxes: saved per quest in localStorage ('osrs_spine_questitems'), keyed by quest order
+// then item text, so they survive reloads and are wiped by "Clear all data" (key is in PS_DATA_KEYS).
+var _qTicks = null;
+function psQTicks() {
+  if (_qTicks) return _qTicks;
+  try { _qTicks = JSON.parse(localStorage.getItem('osrs_spine_questitems') || '{}') || {}; } catch (e) { _qTicks = {}; }
+  return _qTicks;
+}
+// List entries are either a string or {t: text, sub: [nested lines]} (wiki nested bullets).
+function psQTxt(x) { return typeof x === 'string' ? x : x.t; }
+function psQSubs(x) {
+  return (typeof x === 'object' && x.sub && x.sub.length) ? '<div class="qsubs">' + x.sub.map(function(z) { return '<div class="qsub">' + _qe(z) + '</div>'; }).join('') + '</div>' : '';
+}
+function psQTickCount(item, q) {
+  var a = psQTicks()[item.order] || [];
+  return (q.items || []).filter(function(t) { return a.indexOf(psQTxt(t)) >= 0; }).length;
+}
+function psQTickToggle(order, idx) {
+  var item = SPINE_DATA.find(function(d) { return d.order === order; });
+  var q = item && QUEST_DATA[item.name];
+  if (!q || !q.items[idx]) return;
+  var t = psQTicks(), txt = psQTxt(q.items[idx]), a = t[order] || [], i = a.indexOf(txt);
+  if (i >= 0) a.splice(i, 1); else a.push(txt);
+  if (a.length) t[order] = a; else delete t[order];
+  try { localStorage.setItem('osrs_spine_questitems', JSON.stringify(t)); } catch (e) {}
+  var rows = document.querySelectorAll('#qitems .qtick');
+  if (rows[idx]) rows[idx].classList.toggle('on', i < 0);
+  var c = document.getElementById('qitems-count');
+  if (c) c.textContent = psQTickCount(item, q) + ' of ' + q.items.length + ' ticked';
+}
+// Long lists: show the first few rows, tuck the rest behind a toggle that sits at the END of the list
+// (so it reads "Show N more" while collapsed and "Show less" at the bottom once open).
+// Only hides rows when that removes 2 or more.
+function psQMore(rows, noun) {
+  var LIMIT = 5;
+  if (rows.length <= LIMIT + 1) return rows.join('');
+  var rest = rows.length - LIMIT;
+  return rows.slice(0, LIMIT).join('') + '<div class="qhid">' + rows.slice(LIMIT).join('') + '</div>' +
+    '<button type="button" class="qmore-btn" data-n="' + rest + '" data-noun="' + noun + '" onclick="psQToggleMore(this)">▾ Show ' + rest + ' more ' + noun + '</button>';
+}
+function psQToggleMore(btn) {
+  var hid = btn.previousElementSibling;
+  var open = hid.classList.toggle('open');
+  btn.textContent = open ? '▴ Show less' : '▾ Show ' + btn.dataset.n + ' more ' + btn.dataset.noun;
+}
+function psQuestItemsHtml(item, q) {
+  var a = psQTicks()[item.order] || [];
+  var rows = q.items.map(function(x, i) {
+    return '<div class="qtick' + (a.indexOf(psQTxt(x)) >= 0 ? ' on' : '') + '" onclick="psQTickToggle(' + item.order + ',' + i + ')"><span class="qbx"></span><span>' + _qe(psQTxt(x)) + psQSubs(x) + '</span></div>';
+  });
+  return '<div class="qitems-count" id="qitems-count">' + psQTickCount(item, q) + ' of ' + q.items.length + ' ticked</div>' +
+    '<div class="qlist" id="qitems">' + psQMore(rows, 'items') + '</div>';
+}
+function psReqRowHtml(label, have, need, boostable) {
+  var ok = have >= need;
+  return '<div class="qreq ' + (ok ? 'ok' : 'no') + '"><span class="qreq-mark">' + (ok ? '✓' : '✗') + '</span>' +
+    '<span class="qreq-name">' + _qe(label) + ' ' + need + (boostable === false ? ' <small>(unboostable)</small>' : boostable ? ' <small>(boostable)</small>' : '') + '</span>' +
+    '<span class="qreq-have">you: ' + have + '</span></div>';
+}
+function psPreqRowHtml(name, found) {
+  var done = !!(found && completedSet.has(found.order));
+  return '<div class="qreq ' + (done ? 'ok' : 'todo') + (found ? ' qprereq' : '') + '"' +
+    (found ? ' onclick="closeDetailBtn(); setTimeout(function(){openDetail(' + found.order + ')},50)"' : '') + '>' +
+    '<span class="qreq-mark">' + (done ? '✓' : '○') + '</span><span class="qreq-name">' + _qe(name) + '</span></div>';
+}
+function psQuestCardHtml(item, q) {
+  function row(l, v) { return '<div class="detail-row"><div class="detail-row-label">' + l + '</div><div class="detail-row-val">' + v + '</div></div>'; }
+  function list(a, cls, noun) {
+    var rows = a.map(function(x) { return '<div>' + _qe(psQTxt(x)) + psQSubs(x) + '</div>'; });
+    return '<div class="qlist ' + (cls || '') + '">' + (noun ? psQMore(rows, noun) : rows.join('')) + '</div>';
+  }
+  var ov = '', ifx = '', rw = '';
+
+  // Overview
+  if (item.location) ov += row('Location', _qe(item.location));
+  if (q.start) ov += row('Start', _qe(q.start));
+  var chips = [];
+  function chip(label, have, need, flag) { chips.push(psReqRowHtml(label, have, need, flag)); }
+  (q.skills || []).forEach(function(s) { chip(s.skill, playerStats[s.skill.toLowerCase()] || 1, s.level, s.boostable); });
+  if (q.qpReq) chip('Quest Points', playerQP, q.qpReq, null);
+  if (q.combatReq) chip('Combat Level', getCombatLevel(), q.combatReq, null);
+  if (chips.length) ov += row('Skill Reqs', chips.join(''));
+  var pre = (q.prereq || []).map(function(p) {
+    return psPreqRowHtml(p, SPINE_DATA.find(function(d) { return d.name.toLowerCase() === p.toLowerCase(); }));
+  });
+  (q.prereqStarted || []).forEach(function(p) { pre.push('<div class="qreq todo"><span class="qreq-mark">○</span><span class="qreq-name">' + _qe(p) + ' <small>(started)</small></span></div>'); });
+  if (pre.length) ov += row('Quest Prereqs', pre.join(''));
+  if (q.otherReq && q.otherReq.length) ov += row('Also needs', list(q.otherReq, 'qplain'));
+  if (item.info) ov += row('Notes', '<span style="font-family:\'IM Fell English\',serif;font-style:italic">' + item.info + '</span>');
+  ov += row('My Notes', '<textarea id="user-note-ta" class="user-note-ta" placeholder="Add your own notes…" onblur="saveNote(' + item.order + ', this.value)" onclick="event.stopPropagation()">' + (userNotes[item.order] || '') + '</textarea>');
+
+  // Items & fights
+  if (q.items && q.items.length) ifx += row('Items needed', psQuestItemsHtml(item, q));
+  if (q.kills && q.kills.length) ifx += row('Enemies to defeat', list(q.kills, 'qkills', 'enemies'));
+  if (q.ironman) ifx += row('Ironman', '<div class="qnote">' + _qe(q.ironman) + '</div>');
+  if (q.recommended && q.recommended.length) ifx += row('Recommended', list(q.recommended, 'qplain', 'suggestions'));
+
+  // Rewards
+  var qp = q.qp != null ? q.qp : item.qp;
+  if (qp) rw += row('Quest points', '<span class="qp-badge">' + qp + ' QP</span>');
+  if (q.xp && q.xp.length) rw += row('Experience', '<div class="qxlist">' + q.xp.map(function(x) {
+    var ic = psSkillIcon(x.skill);
+    return (ic ? '<img src="' + ic + '" alt="" onerror="this.style.visibility=\'hidden\'">' : '<span></span>') + '<span>' + _qe(x.skill) + '</span><span class="qx-n">' + x.xp.toLocaleString('en-US') + '</span>';
+  }).join('') + '</div>');
+  if (q.rewards && q.rewards.length) rw += row('Also unlocks', list(q.rewards, 'qplain', 'unlocks'));
+
+  var empty = '<div class="qempty">Nothing listed on the wiki for this quest.</div>';
+  var tabs = [['ov', 'Overview', ov], ['if', 'Items & fights', ifx || empty], ['rw', 'Rewards', rw || empty]];
+  return '<div class="detail-tabs">' + tabs.map(function(t, i) {
+    return '<button class="detail-tab' + (i === 0 ? ' active' : '') + '" data-qtab="' + t[0] + '" onclick="psQuestTab(\'' + t[0] + '\')">' + t[1] + '</button>';
+  }).join('') + '</div>' + tabs.map(function(t, i) {
+    return '<div class="detail-tab-panel' + (i === 0 ? ' active' : '') + '" data-tab="' + t[0] + '">' + t[2] + '</div>';
+  }).join('');
+}
+
+// ── DIARY CARD (data from the OSRS Wiki, see diary_data.js) ─────────────
+// Task ticks: saved per diary in localStorage ('osrs_spine_diarytasks'), keyed by the
+// diary's permanent ID (item.order) then the task text, so a reordered wiki list keeps ticks.
+// A diary marked complete shows every task ticked. The plugin fills these in: its task
+// list (in OSRS Wiki order) waits in 'osrs_spine_diarytasks_plugin' until diary_data.js is
+// loaded, then replaces the ticks for each diary it covers - the game is the source of truth.
+var _dTicks = null;
+function psDTicks() {
+  if (!_dTicks) {
+    try { _dTicks = JSON.parse(localStorage.getItem('osrs_spine_diarytasks') || '{}') || {}; } catch (e) { _dTicks = {}; }
+  }
+  psDMergePlugin();
+  return _dTicks;
+}
+function psDMergePlugin() {
+  if (typeof DIARY_DATA === 'undefined' || typeof SPINE_DATA === 'undefined') return;
+  var p = null;
+  try { p = JSON.parse(localStorage.getItem('osrs_spine_diarytasks_plugin') || 'null'); } catch (e) {}
+  if (!p) return;
+  if (!_dTicks) {
+    try { _dTicks = JSON.parse(localStorage.getItem('osrs_spine_diarytasks') || '{}') || {}; } catch (e) { _dTicks = {}; }
+  }
+  Object.keys(p).forEach(function(order) {
+    var item = SPINE_DATA.find(function(x) { return String(x.order) === order; });
+    var d = item && DIARY_DATA[item.name];
+    // skip if the wiki's task list has changed length since the plugin's list was made
+    if (!d || p[order].length !== d.tasks.length) return;
+    var done = d.tasks.filter(function(t, i) { return p[order].charAt(i) === '1'; }).map(function(t) { return t.t; });
+    if (done.length) _dTicks[order] = done; else delete _dTicks[order];
+  });
+  try {
+    localStorage.setItem('osrs_spine_diarytasks', JSON.stringify(_dTicks));
+    localStorage.removeItem('osrs_spine_diarytasks_plugin');
+  } catch (e) {}
+}
+function psDDone(item, d) {
+  if (completedSet.has(item.order)) return d.tasks.length;
+  var a = psDTicks()[item.order] || [];
+  return d.tasks.filter(function(t) { return a.indexOf(t.t) >= 0; }).length;
+}
+function psDTickToggle(order, idx) {
+  var item = SPINE_DATA.find(function(x) { return x.order === order; });
+  var d = item && DIARY_DATA[item.name];
+  if (!d || completedSet.has(order)) return;
+  var t = psDTicks(), a = t[order] || [], txt = d.tasks[idx].t, i = a.indexOf(txt);
+  if (i >= 0) a.splice(i, 1); else a.push(txt);
+  if (a.length) t[order] = a; else delete t[order];
+  try { localStorage.setItem('osrs_spine_diarytasks', JSON.stringify(t)); } catch (e) {}
+  var row = document.querySelector('#dtasks .dtask[data-i="' + idx + '"]');
+  if (row) row.classList.toggle('on', i < 0);
+  psDProgress(item, d);
+}
+function psDProgress(item, d) {
+  var n = psDDone(item, d), tot = d.tasks.length, el = document.getElementById('dprog');
+  if (!el) return;
+  el.innerHTML = '<div class="dprog-txt">' + n + ' of ' + tot + ' tasks done' +
+    (n === tot && !completedSet.has(item.order) ? ' <span class="dprog-ready">· all done, mark the diary complete below</span>' : '') +
+    '</div><div class="dprog-bar"><div style="width:' + Math.round(n / tot * 100) + '%"></div></div>';
+  var tab = document.querySelector('#detail-body .detail-tab[data-qtab="dt"]');
+  if (tab) tab.textContent = 'Tasks (' + n + '/' + tot + ')';
+}
+function psDiaryReqLine(t) {
+  var bits = [];
+  (t.skills || []).forEach(function(s) {
+    var have = playerStats[s.skill.toLowerCase()] || 1;
+    bits.push('<span class="' + (have >= s.level ? 'dr-ok' : 'dr-no') + '">' + _qe(s.skill) + ' ' + s.level +
+      (s.boostable === false ? ' <small>(unboostable)</small>' : '') + '</span>');
+  });
+  (t.quests || []).forEach(function(q) {
+    var f = SPINE_DATA.find(function(x) { return x.name.toLowerCase() === q.toLowerCase(); });
+    var ok = f && completedSet.has(f.order);
+    bits.push('<span class="' + (ok ? 'dr-ok' : 'dr-no') + '">' + _qe(q) + '</span>');
+  });
+  (t.started || []).forEach(function(q) { bits.push('<span>Started ' + _qe(q) + '</span>'); });
+  // anything else the wiki lists (items, other conditions) that is not a skill or quest line
+  (t.req || []).forEach(function(r) {
+    var txt = psQTxt(r);
+    if (/^(completion of|started)\b/i.test(txt)) return;
+    if ((t.skills || []).length && /^[A-Z][a-z]+ \d+( and [A-Z][a-z]+ \d+)*[,.]?$/.test(txt.replace(/, /g, ' and '))) return;
+    bits.push('<span class="dr-item">' + _qe(txt) + '</span>');
+  });
+  return bits.length ? '<div class="dtask-req">' + bits.join('<span class="dr-sep"> · </span>') + '</div>' : '';
+}
+function psDiaryCardHtml(item, d) {
+  function row(l, v) { return '<div class="detail-row"><div class="detail-row-label">' + l + '</div><div class="detail-row-val">' + v + '</div></div>'; }
+  var locked = completedSet.has(item.order), ticked = psDTicks()[item.order] || [];
+  var tasks = '<div id="dprog"></div>' + (locked ? '<div class="dprog-locked">Marked complete - every task counts as done.</div>' : '') +
+    '<div class="qlist" id="dtasks">' + d.tasks.map(function(t, i) {
+      var on = locked || ticked.indexOf(t.t) >= 0;
+      return '<div class="qtick dtask' + (on ? ' on' : '') + (locked ? ' locked' : '') + '" data-i="' + i + '" onclick="psDTickToggle(' + item.order + ',' + i + ')">' +
+        '<span class="qbx"></span><span class="dtask-body"><span class="dtask-t">' + _qe(t.t) + '</span>' + psDiaryReqLine(t) +
+        (t.note ? '<span class="dtask-note">' + _qe(t.note) + '</span>' : '') + '</span></div>';
+    }).join('') + '</div>';
+
+  var rq = '';
+  var sk = (d.skills || []).map(function(s) { return psReqRowHtml(s.skill, playerStats[s.skill.toLowerCase()] || 1, s.level, s.boostable === false ? false : null); });
+  if (sk.length) rq += row('Skill Reqs', sk.join(''));
+  var qs = (d.quests || []).map(function(q) { return psPreqRowHtml(q, SPINE_DATA.find(function(x) { return x.name.toLowerCase() === q.toLowerCase(); })); });
+  (d.started || []).forEach(function(q) { qs.push('<div class="qreq todo"><span class="qreq-mark">○</span><span class="qreq-name">' + _qe(q) + ' <small>(started)</small></span></div>'); });
+  if (qs.length) rq += row('Quest Prereqs', qs.join(''));
+  if (!rq) rq = '<div class="qempty">No skill or quest requirements.</div>';
+
+  var rw = '<div class="qlist">' + (d.rewards || []).map(function(x) { return '<div>' + _qe(psQTxt(x)) + psQSubs(x) + '</div>'; }).join('') + '</div>';
+  var tabs = [['dt', 'Tasks (' + psDDone(item, d) + '/' + d.tasks.length + ')', tasks], ['dr', 'Requirements', rq], ['dw', 'Rewards', rw]];
+  return '<div class="detail-tabs">' + tabs.map(function(t, i) {
+    return '<button class="detail-tab' + (i === 0 ? ' active' : '') + '" data-qtab="' + t[0] + '" onclick="psQuestTab(\'' + t[0] + '\')">' + t[1] + '</button>';
+  }).join('') + '</div>' + tabs.map(function(t, i) {
+    return '<div class="detail-tab-panel' + (i === 0 ? ' active' : '') + '" data-tab="' + t[0] + '">' + t[2] + '</div>';
+  }).join('');
+}
+
+// ── BOSS CARD (wiki data: boss_wiki.js, your data: boss_data.js) ───────
+// Collection-log ticks use the same keys as the site's drop ticks (order-itemName),
+// combat-task ticks are keyed by the game's own task id.
+var PS_WIMG = 'https://oldschool.runescape.wiki/images/';
+var PS_ICON = {
+  combat: 'Combat_icon.png', hitpoints: 'Hitpoints_icon.png', slayer: 'Slayer_icon.png', kph: 'Attack_icon.png',
+  stab: 'White_dagger.png', slash: 'White_scimitar.png', crush: 'White_warhammer.png',
+  magic: 'Magic_defence_icon.png', ranged: 'Ranged_defence_icon.png',
+  Magic: 'Magic_icon.png', Ranged: 'Ranged_icon.png', Melee: 'Attack_icon.png', Typeless: 'Hitpoints_icon.png',
+  Slash: 'White_scimitar.png', Stab: 'White_dagger.png', Crush: 'White_warhammer.png', Dragonfire: 'Fire_rune.png',
+  Fire: 'Fire_rune.png', Water: 'Water_rune.png', Earth: 'Earth_rune.png', Air: 'Air_rune.png',
+  players: 'Multicombat.png', pet: 'Pet_shop_icon.png'
+};
+function psIco(k, cls) { return PS_ICON[k] ? '<img class="' + (cls || 'bico') + '" src="' + PS_WIMG + PS_ICON[k] + '" alt="" onerror="this.style.display=\'none\'">' : ''; }
+function psBTicks() { return obtainedDrops; }
+function psBCaDone(gid) { var t = getCaByGameId(gid); return !!(t && caCompleted[t.id]); }
+function psBossRerender(tab) {
+  var item = SPINE_DATA.find(function(x) { return x.order === currentDetailOrder; });
+  if (!item || typeof BOSS_WIKI === 'undefined' || !BOSS_WIKI[item.name]) return;
+  var body = document.getElementById('detail-body'), p = body.querySelector('.detail-tab-panel.active');
+  var st = p ? p.scrollTop : 0, same = body.querySelector('.detail-tab.active') && body.querySelector('.detail-tab.active').dataset.qtab === tab;
+  body.innerHTML = psBossCardHtml(item, BOSS_WIKI[item.name], bossFor(item) || {}, bossKC[item.order] || 0, tab);
+  if (same) { var q = body.querySelector('.detail-tab-panel.active'); if (q) q.scrollTop = st; }
+}
+function psSetKC(order, v) { updateKC(order, v); psBossRerender('bo'); }
+function psSetKCB(order, v) {
+  bossKC[order + '_b'] = Math.max(0, parseInt(v) || 0);
+  saveToStorage();
+  psBossRerender('bo');
+}
+function psBPart(btn, i) {
+  var card = btn.closest('.detail-tab-panel') || document;
+  card.querySelectorAll('.bpsw-b').forEach(function(b, j) { b.classList.toggle('on', j === i); });
+  card.querySelectorAll('.bpart').forEach(function(p) { p.hidden = +p.dataset.p !== i; });
+}
+// Items whose wiki picture isn't simply <name>.png (stack sizes, colours, capital letters)
+var PS_ITEM_ICON = {
+  "Abyssal pearls": "Abyssal_pearls_5", "Acorn": "Acorn_5", "Adamant arrow": "Adamant_arrow_5",
+  "Adamant arrow(p++)": "Adamant_arrow(p++)_5", "Adamant bolts(unf)": "Adamant_bolts(unf)_5", "Alchemical Hydra": "Ikkle_Hydra_(serpentine)_chathead",
+  "Alchemist labcoat": "Alchemist_labcoat_(apron_off)", "Alchemist pants": "Alchemist_pants_(apron_off)", "Alchemist's amulet": "Alchemist's_amulet_(uncharged)",
+  "Ancient essence": "Ancient_essence_500", "Atlatl dart": "Atlatl_dart_5", "Attas seed": "Attas_seed_5",
+  "Avantoe seed": "Avantoe_seed_5", "Baby mole": "Baby_Mole", "Blood moon chestplate": "Blood_Moon_chestplate",
+  "Blood moon helm": "Blood_Moon_helm", "Blood moon tassets": "Blood_Moon_tassets", "Blue moon chestplate": "Blue_Moon_chestplate",
+  "Blue moon helm": "Blue_Moon_helm", "Blue moon spear": "Blue_Moon_spear", "Blue moon tassets": "Blue_Moon_tassets",
+  "Bolt rack": "Bolt_rack_5", "Bones to Peaches": "Bones_to_peaches", "Breach of the scarab": "Breach_of_the_Scarab",
+  "Brimstone key": "Brimstone_key_1", "Bronze arrow": "Bronze_arrow_5", "Cabbage seed": "Cabbage_seed_5",
+  "Cactus seed": "Cactus_seed_5", "Cadantine seed": "Cadantine_seed_5", "Calquat tree seed": "Calquat_tree_seed_5",
+  "Celastrus seed": "Celastrus_seed_5", "Claws of callisto": "Claws_of_Callisto", "Coins": "Coins_10000",
+  "Cow slippers": "Cow_slippers_(1)", "Crystal shard": "Crystal_shard_5", "Deadman's cape": "Deadman's_cape_(cosmetic)",
+  "Deadman's chest": "Deadman's_chest_(cosmetic)", "Deadman's legs": "Deadman's_legs_(cosmetic)", "Diamond bolt tips": "Diamond_bolt_tips_5",
+  "Diamond bolts (e)": "Diamond_bolts_(e)_5", "Dragon arrow": "Dragon_arrow_5", "Dragon bolts (unf)": "Dragon_bolts_(unf)_5",
+  "Dragon javelin tips": "Dragon_javelin_tips_5", "Dragonfruit tree seed": "Dragonfruit_tree_seed_5", "Dragonstone bolt tips": "Dragonstone_bolt_tips_5",
+  "Dragonstone bolts (e)": "Dragonstone_bolts_(e)_5", "Dwarf weed seed": "Dwarf_weed_seed_5", "Eclipse moon chestplate": "Eclipse_Moon_chestplate",
+  "Eclipse moon helm": "Eclipse_Moon_helm", "Eclipse moon tassets": "Eclipse_Moon_tassets", "Emerald bolt tips": "Emerald_bolt_tips_5",
+  "Eye of ayak": "Eye_of_Ayak", "Eye of the corruptor": "Eye_of_the_Corruptor", "Eye of the duke": "Eye_of_the_Duke",
+  "Fangs of venenatis": "Fangs_of_Venenatis", "Golden Armadyl special attack": "Golden_Armadyl_special_attack_(item)", "Golden Bandos special attack": "Golden_Bandos_special_attack_(item)",
+  "Golden Saradomin special attack": "Golden_Saradomin_special_attack_(item)", "Golden Zamorak special attack": "Golden_Zamorak_special_attack_(item)", "Hallowed mark": "Hallowed_mark_25",
+  "Hespori seed": "Hespori_seed_5", "Huasca seed": "Huasca_seed_5", "Iasor seed": "Iasor_seed_5",
+  "Ikkle Hydra": "Ikkle_Hydra_(serpentine)", "Irit seed": "Irit_seed_5", "Iron arrow": "Iron_arrow_5",
+  "Jal-nib-rek": "Jal-Nib-Rek", "Jar of chemicals": "Jar_of_Chemicals", "Jar of darkness": "Jar_of_Darkness",
+  "Jar of decay": "Jar_of_Decay", "Jar of dirt": "Jar_of_Dirt", "Jar of dreams": "Jar_of_Dreams",
+  "Jar of eyes": "Jar_of_Eyes", "Jar of feathers": "Jar_of_Feathers", "Jar of miasma": "Jar_of_Miasma",
+  "Jar of sand": "Jar_of_Sand", "Jar of smoke": "Jar_of_Smoke", "Jar of souls": "Jar_of_Souls",
+  "Jar of spirits": "Jar_of_Spirits", "Jar of stone": "Jar_of_Stone", "Jar of swamp": "Jar_of_Swamp",
+  "Jar of venom": "Jar_of_Venom", "Javelin shaft": "Javelin_shaft_5", "Jewel of amascut": "Jewel_of_Amascut",
+  "Jewel of the sun": "Jewel_of_the_Sun", "Kalphite princess": "Kalphite_Princess", "Kronos seed": "Kronos_seed_5",
+  "Kwuarm seed": "Kwuarm_seed_5", "Lantadyme seed": "Lantadyme_seed_5", "Lil' zik": "Lil'_Zik",
+  "Limpwurt seed": "Limpwurt_seed_5", "Little nightmare": "Little_Nightmare", "Magic seed": "Magic_seed_5",
+  "Mahogany seed": "Mahogany_seed_5", "Maple seed": "Maple_seed_5", "Medallion fragment": "Medallion_fragment_(1)",
+  "Mithril arrow": "Mithril_arrow_5", "Mithril bolts": "Mithril_bolts_5", "Mokhaiotl waystone": "Mokhaiotl_waystone_5",
+  "Muphin": "Muphin_(ranged)", "Mystic Vigour prayer scroll": "Mystic_vigour_prayer_scroll", "Oathplate shards": "Oathplate_shards_10",
+  "Onion seed": "Onion_seed_5", "Onyx bolt tips": "Onyx_bolt_tips_5", "Onyx bolts": "Onyx_bolts_5",
+  "Onyx bolts (e)": "Onyx_bolts_(e)_5", "Palm tree seed": "Palm_tree_seed_5", "Papaya tree seed": "Papaya_tree_seed_5",
+  "Pendant of ates (inert)": "Pendant_of_Ates_(inert)", "Pet Chaos Elemental": "Pet_chaos_elemental", "Pet dagannoth prime": "Pet_Dagannoth_Prime",
+  "Pet dagannoth rex": "Pet_Dagannoth_Rex", "Pet dagannoth supreme": "Pet_Dagannoth_Supreme", "Pet general graardor": "Pet_General_Graardor",
+  "Pet k'ril tsutsaroth": "Pet_K'ril_Tsutsaroth", "Pet kraken": "Pet_Kraken", "Pet kree'arra": "Pet_Kree'arra",
+  "Pet penance queen": "Pet_Penance_Queen", "Pet smoke devil": "Pet_Smoke_Devil", "Pet snakeling": "Pet_Snakeling",
+  "Pet zilyana": "Pet_Zilyana", "Phosani's Nightmare": "Little_Nightmare_chathead", "Pineapple seed": "Pineapple_seed_5",
+  "Poison ivy seed": "Poison_ivy_seed_5", "Potato cactus seed": "Potato_cactus_seed_5", "Potato seed": "Potato_seed_5",
+  "Prescription goggles": "Prescription_goggles_(unfocused)", "Prince black dragon": "Prince_Black_Dragon", "Purple sweets": "Purple_sweets_10",
+  "Ranarr seed": "Ranarr_seed_5", "Redwood tree seed": "Redwood_tree_seed_5", "Remnant of akkha": "Remnant_of_Akkha",
+  "Remnant of ba-ba": "Remnant_of_Ba-Ba", "Remnant of kephri": "Remnant_of_Kephri", "Remnant of zebak": "Remnant_of_Zebak",
+  "Revenant ether": "Revenant_ether_5", "Robin hood hat": "Robin_Hood_hat", "Ruby bolt tips": "Ruby_bolt_tips_5",
+  "Rune arrow": "Rune_arrow_5", "Rune javelin tips": "Rune_javelin_tips_5", "Runite bolts": "Runite_bolts_5",
+  "Runite bolts (unf)": "Runite_bolts_(unf)_5", "Sapphire bolt tips": "Sapphire_bolt_tips_5", "Scythe of vitur (uncharged)": "Scythe_of_Vitur_(uncharged)",
+  "Skull of vet'ion": "Skull_of_Vet'ion", "Smol heredit": "Smol_Heredit", "Snapdragon seed": "Snapdragon_seed_5",
+  "Snape grass seed": "Snape_grass_seed_5", "Soul cape": "Soul_cape_(red)", "Spirit flakes": "Spirit_flakes_9",
+  "Spirit seed": "Spirit_seed_5", "Staff of the dead": "Staff_of_the_Dead", "Strawberry seed": "Strawberry_seed_5",
+  "Sunfire splinters": "Sunfire_splinters_4", "Sunken treasure": "Sunken_treasure_5", "Sweetcorn seed": "Sweetcorn_seed_5",
+  "Teak seed": "Teak_seed_5", "Thread of elidinis": "Thread_of_Elidinis", "Toadflax seed": "Toadflax_seed_5",
+  "Tomato seed": "Tomato_seed_5", "Tome of earth (empty)": "Tome_of_Earth_(empty)", "Tome of fire (empty)": "Tome_of_Fire_(empty)",
+  "Tome of water (empty)": "Tome_of_Water_(empty)", "Tonalztics of ralos (uncharged)": "Tonalztics_of_Ralos_(uncharged)", "Torstol seed": "Torstol_seed_5",
+  "Trident of the seas (full)": "Trident_of_the_Seas_(full)", "Vet'ion jr.": "Vet'ion_Jr.", "Watermelon seed": "Watermelon_seed_5",
+  "White lily seed": "White_lily_seed_5", "Whiteberry seed": "Whiteberry_seed_5", "Wildblood seed": "Wildblood_seed_5",
+  "Willow seed": "Willow_seed_5", "Yew seed": "Yew_seed_5", "Zulrah's scales": "Zulrah's_scales_5"
+};
+function psItemIcon(name) {
+  var n = String(name), pg = /^Ancient page \((\d+)\)$/.exec(n);
+  if (pg) n = +pg[1] % 2 ? 'Ancient page' : 'Ancient page (2)';
+  else if (/^Mysterious page \(/.test(n)) n = 'Mysterious page';
+  else if (Object.prototype.hasOwnProperty.call(PS_ITEM_ICON, n)) n = PS_ITEM_ICON[n];
+  return PS_WIMG + encodeURIComponent(n.replace(/ /g, '_')).replace(/%2F/g, '/') + '.png';
+}
+function psRateOf(w, name) {
+  var d = (w.drops || []).find(function(x) { return x.name.toLowerCase() === name.toLowerCase(); });
+  return d ? d.rate : '';
+}
+function psParseRate(r) {
+  var m = String(r || '').replace(/,/g, '').match(/^~?(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/);
+  return m ? parseFloat(m[1]) / parseFloat(m[2]) : null;
+}
+function psBossTab(id) { psQuestTab(id); }
+function psBClogToggle(order, name) {
+  var k = order + '-' + name, on = !obtainedDrops[k];
+  if (on) obtainedDrops[k] = true; else delete obtainedDrops[k];
+  if (typeof syncDropToClog === 'function') syncDropToClog(name, on);
+  saveToStorage();
+  psBossRerender('bc');
+}
+function psBCaToggle(gid) {
+  var t = getCaByGameId(gid);
+  if (!t) return;
+  if (caCompleted[t.id]) delete caCompleted[t.id]; else caCompleted[t.id] = true;
+  saveCaStorage();
+  psBossRerender('bt');
+}
+// "30 (Magic), 32 (Ranged), 80 (Dragonfire)" -> one row per attack, with an icon
+function psMaxHitRows(s) {
+  var parts = String(s || '').split(/,\s*(?![^()]*\))/).map(function(x) { return x.trim(); }).filter(Boolean);
+  return parts.map(function(p) {
+    var m = p.match(/^(\d[\d,]*)\s*\((.*)\)$/), val = m ? m[1] : p, what = m ? m[2] : '';
+    var key = /magic/i.test(what) ? 'Magic' : /ranged/i.test(what) ? 'Ranged' : /melee|slash|stab|crush/i.test(what) ? 'Melee' :
+              /fire/i.test(what) ? 'Dragonfire' : what ? 'Typeless' : 'Melee';
+    return '<div class="bmh">' + psIco(key) + '<span class="bmh-w">' + _qe(what || 'Any') + '</span><b>' + _qe(val) + '</b></div>';
+  }).join('');
+}
+function psProg(id, txt, n, tot) {
+  return '<div class="bprog"><div class="dprog-txt">' + txt + '</div><div class="dprog-bar"><div style="width:' + (tot ? Math.round(n / tot * 100) : 0) + '%"></div></div></div>';
+}
+function psBossCardHtml(item, w, rich, kc, tab) {
+  function row(l, v) { return v ? '<div class="detail-row"><div class="detail-row-label">' + l + '</div><div class="detail-row-val">' + v + '</div></div>' : ''; }
+  rich = rich || {};
+  // Paired bosses (Venenatis and Spindel...): two kill counts, and a switch between each boss's stats
+  var pair = (typeof PAIRED_BOSSES !== 'undefined') ? PAIRED_BOSSES[item.name] : null;
+  var parts = (pair && w.parts && w.parts.length > 1) ? w.parts : null;
+  var kcB = pair ? getPairedKC(item.order) : 0;
+  var kcAll = kc + kcB;     // drops and pets are shared, so chances use both bosses' kills
+  function kcBox(label, val, fn) {
+    return '<div class="bkc"><label>' + label + '</label><input type="number" min="0" value="' + val + '" onchange="' + fn + '(' + item.order + ',this.value)"></div>';
+  }
+
+  function statsHtml(s, withKc) {
+    var img = psBossImg(s.image || (parts ? null : rich.image));
+    var tiles = [];
+    if (s.combat) tiles.push(['combat', 'Combat', s.combat]);
+    if (s.hitpoints) tiles.push(['hitpoints', 'Hitpoints', s.hitpoints.toLocaleString()]);
+    if (s.slayerLevel) tiles.push(['slayer', 'Slayer', s.slayerLevel]);
+    if (w.players) tiles.push(['players', 'Players', w.players]);
+    if (rich.killsPerHour && !parts) tiles.push(['kph', 'Kills / hr', '~' + rich.killsPerHour]);
+    var o = '<div class="bhero">' + (img ? '<div class="bhero-img"><img src="' + img + '" alt="" onerror="this.parentNode.style.display=\'none\'"></div>' : '') +
+      '<div class="bhero-r">' + (withKc ? kcBox('Kill count', kc, 'psSetKC') : '') +
+      '<div class="bstats">' + tiles.map(function(t) { return '<div>' + psIco(t[0]) + '<span>' + t[1] + '</span><b>' + _qe(t[2]) + '</b></div>'; }).join('') + '</div></div></div>';
+    var weak = [];
+    if (s.elementalWeakness) { var el = s.elementalWeakness.split(' ')[0]; weak.push('<span class="bchip good">' + psIco(el) + _qe(s.elementalWeakness) + ' spells</span>'); }
+    if (s.weakestMelee) weak.push('<span class="bchip good">' + psIco(s.weakestMelee) + _qe(s.weakestMelee) + '</span>');
+    if (!weak.length && rich.weakness) weak.push('<span class="bchip good">' + _qe(rich.weakness) + '</span>');
+    o += row('Weakness', weak.join(''));
+    if (s.defence) {
+      var dl = [['Stab', 'stab', 'stab'], ['Slash', 'slash', 'slash'], ['Crush', 'crush', 'crush'], ['Magic', 'magic', 'magic'], ['Ranged', 'standard', 'ranged']];
+      var have = dl.filter(function(x) { return s.defence[x[1]] != null; });
+      var lo = Math.min.apply(null, have.map(function(x) { return s.defence[x[1]]; }));
+      o += row('Defence', '<div class="bdef">' + have.map(function(x) {
+        var v = s.defence[x[1]];
+        return '<div class="' + (v === lo ? 'lo' : '') + '">' + psIco(x[2], 'bico-l') + '<span>' + x[0] + '</span><b>' + (v > 0 ? '+' : '') + v + '</b></div>';
+      }).join('') + '</div>');
+    }
+    if (s.maxHit) o += row('Max hit', '<div class="bmhs">' + psMaxHitRows(s.maxHit) + '</div>');
+    if (s.attackStyle) o += row('Attacks', s.attackStyle.split(/,\s*/).map(function(a) { return '<span class="bchip">' + psIco(a) + _qe(a) + '</span>'; }).join(''));
+    return o;
+  }
+
+  // ── Overview
+  var ov;
+  if (parts) {
+    ov = '<div class="bpair-kc">' + kcBox(_qe(pair.a) + ' kills', kc, 'psSetKC') + kcBox(_qe(pair.b) + ' kills', kcB, 'psSetKCB') + '</div>' +
+      '<div class="bpsw">' + parts.map(function(p, i) {
+        return '<button class="bpsw-b' + (i ? '' : ' on') + '" onclick="psBPart(this,' + i + ')">' + _qe(p.name) + '</button>';
+      }).join('') + '</div>' +
+      parts.map(function(p, i) { return '<div class="bpart" data-p="' + i + '"' + (i ? ' hidden' : '') + '>' + statsHtml(p, false) + '</div>'; }).join('');
+  } else {
+    ov = statsHtml(w, true);
+  }
+  var flags = [];
+  if (w.aggressive) flags.push('<span class="bchip' + (/^yes/i.test(w.aggressive) ? ' warn' : '') + '">' + (/^yes/i.test(w.aggressive) ? 'Aggressive' : 'Not aggressive') + '</span>');
+  if (w.poisonous && !/^no/i.test(w.poisonous)) flags.push('<span class="bchip bad">' + (/venom/i.test(w.poisonous) ? 'Venomous' : 'Poisonous') + '</span>');
+  if (rich.instanced) flags.push('<span class="bchip">Instanced</span>');
+  if (rich.multiCombat) flags.push('<span class="bchip">Multi-combat</span>');
+  if (rich.wilderness) flags.push('<span class="bchip bad">Wilderness</span>');
+  ov += row('Traits', flags.join(''));
+  if (w.slayerLevel || (w.slayerCategory && /bosses/i.test(w.slayerCategory)))
+    ov += row('Slayer', (w.slayerLevel ? psReqRowHtml('Slayer', playerStats.slayer || 1, w.slayerLevel, false) : '') +
+      (w.slayerCategory ? '<div class="bmuted">Counts for: ' + _qe(w.slayerCategory) + '</div>' : ''));
+  ov += row('Location', _qe(w.location || rich.location || item.location || ''));
+  if (item.skillReqs) {
+    var reqs = parseSkillReqs(item.skillReqs);
+    ov += row('Skill Reqs', reqs.length ? reqs.map(function(r) {
+      var hv = r.isQP ? playerQP : (playerStats[r.skill.toLowerCase()] || 1);
+      return psReqRowHtml(r.isQP ? 'Quest Points' : r.skill, hv, r.level, r.unboostable ? false : r.boostable ? true : null);
+    }).join('') : _qe(item.skillReqs));
+  }
+  if (item.questPrereqs) ov += row('Quest Prereqs', item.questPrereqs.split(';').map(function(p) { p = p.trim();
+    return psPreqRowHtml(p, SPINE_DATA.find(function(d) { return d.name.toLowerCase() === p.toLowerCase(); })); }).join(''));
+  if (rich.petName) {
+    var pet = (w.clog || []).find(function(c) { return c.name.toLowerCase() === String(rich.petName).toLowerCase(); });
+    var pr = psParseRate(rich.petRate), pct = pr && kcAll ? Math.round((1 - Math.pow(1 - pr, kcAll)) * 100) : null;
+    ov += row('Pet', '<div class="bpet">' + (pet && pet.img ? '<img src="' + pet.img + '" alt="" onerror="this.style.display=\'none\'">' : '') +
+      '<div><b>' + _qe(rich.petName) + '</b>' + (rich.petRate ? ' <span class="bmuted">' + _qe(rich.petRate) + '</span>' : '') +
+      (pct != null ? '<div class="bpet-bar"><div style="width:' + pct + '%"></div></div><div class="bmuted">' + pct + '% of players would have it by ' + kcAll + ' KC</div>' : '') + '</div></div>');
+  }
+
+  // ── Collection log: icon grid like the in-game log
+  var t = psBTicks(), clog = w.clog || [];
+  var got = clog.filter(function(c) { return t[item.order + '-' + c.name]; }).length;
+  var cl = clog.length ? psProg('', got + ' of ' + clog.length + ' collection log slots &middot; tap to tick', got, clog.length) +
+    '<div class="bgrid">' + clog.map(function(c) {
+      var on = !!t[item.order + '-' + c.name], rate = psRateOf(w, c.name), p = psParseRate(rate), dry = '';
+      if (!on && p && p < 1 && kcAll > 0) {
+        var pr2 = 1 - Math.pow(1 - p, kcAll);
+        if (pr2 >= 0.5) dry = '<span class="bdry ' + (pr2 >= 0.75 ? 'vd' : 'd') + '" title="' + Math.round(pr2 * 100) + '% of players would have this by ' + kcAll + ' KC">' + Math.round(pr2 * 100) + '% dry</span>';
+      }
+      return '<div class="btile' + (on ? ' on' : '') + '" onclick="psBClogToggle(' + item.order + ',\'' + c.name.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\')" title="' + _qe(c.name) + (c.pct ? ' - ' + _qe(c.pct) + ' of WikiSync players have it' : '') + '">' +
+        (on ? '<span class="btile-ok">✓</span>' : '') +
+        '<img src="' + (c.img || psItemIcon(c.name)) + '" alt="" onerror="this.style.visibility=\'hidden\'">' +
+        '<span class="btile-n">' + _qe(c.name) + '</span>' +
+        '<span class="btile-r">' + (_qe(rate) || '&nbsp;') + '</span>' + dry + '</div>';
+    }).join('') + '</div>' : '<div class="qempty">No collection log entries for this boss.</div>';
+
+  // ── Drops (full table, grouped, with icons)
+  var groups = [], gmap = {};
+  (w.drops || []).forEach(function(d) { var g = d.group || 'Drops'; if (!gmap[g]) { gmap[g] = []; groups.push(g); } gmap[g].push(d); });
+  var uniq = {}; clog.forEach(function(c) { uniq[c.name.toLowerCase()] = c.img; });
+  var dr = groups.length ? groups.map(function(g, gi) {
+    return '<details class="bgrp"' + (gi < 2 ? ' open' : '') + '><summary>' + _qe(g) + ' <span>(' + gmap[g].length + ')</span></summary>' +
+      gmap[g].map(function(d) {
+        var u = uniq[d.name.toLowerCase()];
+        return '<div class="bdrop' + (u !== undefined ? ' uniq' : '') + '"><img src="' + (u || psItemIcon(d.name)) + '" alt="" onerror="this.style.visibility=\'hidden\'"><span>' + _qe(d.name) + '</span><span class="bq">' + _qe(d.qty) + '</span><span class="br">' + _qe(d.rate) + '</span></div>';
+      }).join('') + '</details>';
+  }).join('') : '<div class="qempty">The wiki has no drop table on this page (raids and minigames list rewards under the collection log).</div>';
+
+  // ── Combat tasks
+  var tasks = w.tasks || [];
+  var done = tasks.filter(function(x) { return psBCaDone(x.id); }), pts = done.reduce(function(s, x) { return s + (x.points || 0); }, 0);
+  var allPts = tasks.reduce(function(s, x) { return s + (x.points || 0); }, 0);
+  var order = ['Easy', 'Medium', 'Hard', 'Elite', 'Master', 'Grandmaster'];
+  var ct = tasks.length ? psProg('', done.length + ' of ' + tasks.length + ' tasks &middot; ' + pts + ' / ' + allPts + ' points', done.length, tasks.length) +
+    '<div class="qlist">' + tasks.slice().sort(function(a, b) { return order.indexOf(a.tier) - order.indexOf(b.tier); }).map(function(x) {
+      return '<div class="qtick dtask' + (psBCaDone(x.id) ? ' on' : '') + '" onclick="psBCaToggle(' + x.id + ')"><span class="qbx"></span>' +
+        '<img class="btier-ico" src="' + PS_WIMG + 'Combat_Achievements_-_' + x.tier.toLowerCase() + '_tier_icon.png" alt="" title="' + _qe(x.tier) + '" onerror="this.style.display=\'none\'">' +
+        '<span class="dtask-body"><span class="dtask-t">' + _qe(x.name) + '</span>' +
+        '<span class="dtask-req">' + _qe(x.desc) + '</span>' +
+        '<span class="bmeta"><span class="btier t-' + x.tier.toLowerCase() + '">' + _qe(x.tier) + ' &middot; ' + (x.points || '?') + ' pt' + (x.points === 1 ? '' : 's') + '</span>' +
+        '<span class="btype">' + _qe(x.type) + '</span>' + (x.pct ? '<span class="bpct">' + _qe(x.pct) + ' of players</span>' : '') + '</span></span></div>';
+    }).join('') + '</div>' : '<div class="qempty">No combat tasks for this boss.</div>';
+
+  var tabs = [['bo', 'Overview', ov], ['bc', 'Log ' + got + '/' + clog.length, cl], ['bd', 'Drops', dr], ['bt', 'Tasks ' + done.length + '/' + tasks.length, ct]];
+  tab = tab || 'bo';
+  return '<div class="detail-tabs">' + tabs.map(function(x) {
+    return '<button class="detail-tab' + (x[0] === tab ? ' active' : '') + '" data-qtab="' + x[0] + '" onclick="psBossTab(\'' + x[0] + '\')">' + x[1] + '</button>';
+  }).join('') + '</div>' + tabs.map(function(x) {
+    return '<div class="detail-tab-panel' + (x[0] === tab ? ' active' : '') + '" data-tab="' + x[0] + '">' + x[2] + '</div>';
+  }).join('');
+}
+
+// ── UNLOCK / ACTIVITY CARD (same layout as the quest, diary and boss cards) ──
+function psSimpleCardHtml(item, tab) {
+  function row(l, v) { return v ? '<div class="detail-row"><div class="detail-row-label">' + l + '</div><div class="detail-row-val">' + v + '</div></div>' : ''; }
+  function note(t) { return '<span class="snote">' + _qe(t) + '</span>'; }
+  var isUnlock = item.type === 'Unlock';
+
+  // Overview: what it is, how to get it, why it is worth it
+  var ov = '';
+  var chips = [];
+  if (item.unlockCategory) chips.push('<span class="bchip">' + _qe(item.unlockCategory) + '</span>');
+  if (chips.length) ov += row('Type', chips.join(''));
+  if (item.location) ov += row('Location', _qe(item.location));
+  var info = String(item.info || '').split(/\s+\|\s+/).filter(Boolean);
+  if (info.length > 1) {
+    ov += row(isUnlock ? 'How to get' : 'What it is', '<div class="sinfo">' + _qe(info[0]) + '</div>');
+    ov += row('Why it matters', '<div class="sinfo">' + _qe(info.slice(1).join(' ')) + '</div>');
+  } else if (info.length) {
+    ov += row('About', '<div class="sinfo">' + _qe(info[0]) + '</div>');
+  }
+  ov += row('My Notes', '<textarea id="user-note-ta" class="user-note-ta" placeholder="Add your own notes…" onblur="saveNote(' + item.order + ', this.value)" onclick="event.stopPropagation()">' + (userNotes[item.order] || '') + '</textarea>');
+
+  // Requirements: levels as the usual rows; any wording that is not a plain "Skill 50" kept as written
+  var rq = '', sk = [], loose = [];
+  String(item.skillReqs || '').split(';').map(function(s) { return s.trim(); }).filter(Boolean).forEach(function(part) {
+    var r = parseSkillReqs(part)[0];
+    if (!r) { loose.push(part); return; }
+    var nm = r.skill.toLowerCase();
+    var have = r.isQP ? playerQP : nm === 'combat' ? getCombatLevel() : nm === 'total level' ? getTotalLevel() : (playerStats[nm] || 1);
+    var label = r.isQP ? 'Quest Points' : nm === 'combat' ? 'Combat Level' : nm === 'total level' ? 'Total Level' : r.skill;
+    var flag = r.unboostable ? false : r.boostable ? true : null;
+    var extra = r.note && !/^\((un)?boostable\)$/i.test(r.note) ? note(r.note.replace(/^\(|\)$/g, '')) : '';
+    sk.push(psReqRowHtml(label, have, r.level, flag) + extra);
+  });
+  if (sk.length) rq += row('Skill Reqs', sk.join(''));
+  var qs = [];
+  String(item.questPrereqs || '').split(';').map(function(s) { return s.trim(); }).filter(Boolean).forEach(function(p) {
+    var m = p.match(/^(.*?)\s*\(([^)]*)\)\s*$/), nm = m ? m[1] : p;
+    var found = SPINE_DATA.find(function(d) { return d.name.toLowerCase() === nm.toLowerCase(); });
+    if (found) qs.push(psPreqRowHtml(nm, found) + (m ? note(m[2]) : ''));
+    else loose.push(p);
+  });
+  if (qs.length) rq += row('Quest Prereqs', qs.join(''));
+  if (loose.length) rq += row('Also needs', '<div class="qlist qplain">' + loose.map(function(t) { return '<div>' + _qe(t) + '</div>'; }).join('') + '</div>');
+  if (!rq) rq = '<div class="qempty">No requirements listed.</div>';
+
+  var tabs = [['so', 'Overview', ov], ['sr', 'Requirements', rq]];
+
+  // Notable drops (some activities): tick like the boss log
+  var drops = item.notableDrops || [];
+  if (drops.length) {
+    var got = drops.filter(function(d) { return obtainedDrops[item.order + '-' + d[0]]; }).length;
+    var sd = '<div class="bgrid">' + drops.map(function(d) {
+      var on = !!obtainedDrops[item.order + '-' + d[0]], price = d[2] ? gePrice(d[2], 'short') : '';
+      return '<div class="btile' + (on ? ' on' : '') + '" onclick="psSDropToggle(' + item.order + ',\'' + String(d[0]).replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\')" title="' + _qe(d[0]) + '">' +
+        (on ? '<span class="btile-ok">✓</span>' : '') +
+        '<img src="' + psItemIcon(d[0]) + '" alt="" onerror="this.style.visibility=\'hidden\'">' +
+        '<span class="btile-n">' + _qe(d[0]) + '</span>' +
+        '<span class="btile-r">' + (_qe(d[1]) || '&nbsp;') + (price ? ' · ' + _qe(price) : '') + '</span></div>';
+    }).join('') + '</div>';
+    tabs.push(['sd', 'Drops ' + got + '/' + drops.length, sd]);
+  }
+
+  var act = tab && tabs.some(function(t) { return t[0] === tab; }) ? tab : 'so';
+  return '<div class="detail-tabs">' + tabs.map(function(t) {
+    return '<button class="detail-tab' + (t[0] === act ? ' active' : '') + '" data-qtab="' + t[0] + '" onclick="psQuestTab(\'' + t[0] + '\')">' + t[1] + '</button>';
+  }).join('') + '</div>' + tabs.map(function(t) {
+    return '<div class="detail-tab-panel' + (t[0] === act ? ' active' : '') + '" data-tab="' + t[0] + '">' + t[2] + '</div>';
+  }).join('');
+}
+function psSDropToggle(order, name) {
+  var k = order + '-' + name, on = !obtainedDrops[k];
+  if (on) obtainedDrops[k] = true; else delete obtainedDrops[k];
+  if (typeof syncDropToClog === 'function') syncDropToClog(name, on);
+  saveToStorage();
+  var item = SPINE_DATA.find(function(x) { return x.order === order; });
+  var body = document.getElementById('detail-body');
+  if (item && body && currentDetailOrder === order) body.innerHTML = psSimpleCardHtml(item, 'sd');
+}
+
 function openDetail(order) {
   (function(){ var it = SPINE_DATA.find(function(d){ return d.order === order; });
     psTrack('open_detail', { entry_type: it ? (it.type || it.entryType || 'unknown') : 'unknown' }); })();
   const item = SPINE_DATA.find(d => d.order === order);
   if (!item) return;
+  var _lk = psLazyKind(item);
+  if (_lk && typeof window[PS_LAZY[_lk][1]] === 'undefined' && _psLazy[_lk] !== 'failed') { psLazy(_lk, function() { openDetail(order); }); return; }
   document.getElementById('detail-title').textContent = item.name;
   const badgeHtml = `<span class="type-badge badge-${psTypeClass(item.type)}">${TYPE_ICONS[item.type] ? '<img src="' + TYPE_ICONS[item.type] + '" alt="" style="width:12px;height:12px;object-fit:contain;vertical-align:middle;margin-right:3px;opacity:0.85">' : ''} ${item.type}</span>`;
   document.getElementById('detail-subtitle').innerHTML = badgeHtml +
-    (item.bossTier ? ` <span class="boss-tier tier-${item.bossTier.toLowerCase().replace(' tier','').trim()}" style="margin-left:0.5rem">${item.bossTier}</span>` : '');
+    (item.bossTier ? ` <span class="boss-tier tier-${item.bossTier.toLowerCase().replace(' tier','').trim()}" style="margin-left:0.5rem">${item.bossTier}</span>` : '') +
+    psRfdTag(item) +
+    `<div id="ps-crowd" data-order="${item.order}"></div>`;
+  if (typeof psCrowdLine === 'function') psCrowdLine(item.order);
 
   const isBoss = item.type === 'Boss' || item.entryType === 'boss';
   const hasStats = Object.keys(playerStats).length > 0;
@@ -1547,20 +2532,18 @@ function openDetail(order) {
       const html = reqs.map(r => {
         const have = r.isQP ? playerQP : r.skill.toLowerCase() === 'combat' ? getCombatLevel() : (playerStats[r.skill.toLowerCase()] || 1);
         const fail = hasStats && have < r.level;
-        return `<div style="margin-bottom:0.2rem"><span class="${fail ? 'req-unmet' : ''}">
-          ${r.isQP ? 'Quest Points' : r.skill} ${r.level}${r.unboostable ? ' (unboostable)' : r.boostable ? ' (boostable)' : ''}
-          ${hasStats ? `<span style="color:var(--text-muted);font-size:0.78rem;margin-left:0.3rem">[you: ${have}]</span>` : ''}
-        </span></div>`;
+        return psReqRowHtml(r.isQP ? 'Quest Points' : r.skill, have, r.level, r.unboostable ? false : r.boostable ? true : null);
       }).join('');
-      infoRows.push(['Skill Reqs', html]);
+      infoRows.push(['Skill Reqs', html || item.skillReqs]);
     }
     if (item.questPrereqs) {
       const prereqs = item.questPrereqs.split(';').map(s => s.trim()).filter(Boolean);
-      const html = prereqs.map(p => {
+      const _pp = psPrereqOrder(prereqs);
+      const html = psLongList(_pp, _pp.map(p => {
         const found = SPINE_DATA.find(d => d.name.toLowerCase() === p.toLowerCase());
         const done = found && completedSet.has(found.order);
-        return `<div style="margin-bottom:0.2rem">${done ? '<span style="color:var(--green-light)">✓</span>' : '<span style="color:var(--text-muted)">○</span>'} ${p}</div>`;
-      }).join('');
+        return psPreqRowHtml(p, found);
+      }));
       infoRows.push(['Quest Prereqs', html]);
     }
     if (item.info) infoRows.push(['Notes', `<span style="font-family:'IM Fell English',serif;font-style:italic">${item.info}</span>`]);
@@ -1595,13 +2578,13 @@ function openDetail(order) {
         const mainEntry = SPINE_DATA.find(d => d.order !== item.order && d.name.toLowerCase() === dropName.toLowerCase());
         const dropDone = !!obtainedDrops[dropKey];
         const price = gePrice(itemId, 'short');
-        const priceHtml = price ? `<span style="font-size:0.72rem;color:var(--gold-dark);white-space:nowrap;margin-left:0.25rem">${price}</span>` : '';
+        const priceHtml = price ? `<span style="font-size:0.72rem;color:var(--gold);white-space:nowrap;margin-left:0.25rem">${price}</span>` : '';
         var dryStr = '';
         if (!dropDone && currentKC > 0) {
           var dryInfo = getDryInfo(drop, currentKC);
           if (dryInfo && dryInfo.prob >= 0.25) {
             var dryCol = dryInfo.severity === 'very-dry' ? 'var(--js-15)' : dryInfo.severity === 'dry' ? 'var(--js-16)' : 'var(--js-17)';
-            dryStr = `<span style="font-size:0.68rem;color:${dryCol};margin-left:0.25rem;font-weight:600" title="${dryInfo.pct}% of players would have this by ${currentKC} KC">${dryInfo.pct}% dry</span>`;
+            dryStr = `<span style="font-size:0.7rem;color:${dryCol};margin-left:0.25rem;font-weight:600" title="${dryInfo.pct}% of players would have this by ${currentKC} KC">${dryInfo.pct}% dry</span>`;
           }
         }
         return `<div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:0.35rem;padding:0.3rem 0.5rem;background:rgba(0,0,0,0.2);border-radius:3px">
@@ -1609,9 +2592,9 @@ function openDetail(order) {
             onclick="toggleDropDone('${dropKey}', ${item.order}, ${mainEntry ? mainEntry.order : 'null'})" title="Mark obtained"></div>
           <span style="flex:1;font-size:0.83rem;color:${dropDone ? 'var(--js-1)' : 'var(--text-light)'}${mainEntry ? ';cursor:pointer' : ''}"
             ${mainEntry ? `onclick="closeDetailBtn(); setTimeout(()=>openDetail(${mainEntry.order}),50)"` : ''}>
-            ${dropName}${dropDone ? ' <span style="font-size:0.7rem">✓</span>' : ''}${mainEntry ? ' <span style="color:var(--gold-dark);font-size:0.7rem">→</span>' : ''}
+            ${dropName}${dropDone ? ' <span style="font-size:0.7rem">✓</span>' : ''}${mainEntry ? ' <span style="color:var(--gold);font-size:0.7rem">→</span>' : ''}
           </span>
-          <span style="font-size:0.73rem;color:var(--stone-lighter);white-space:nowrap">${dropRate}</span>
+          <span style="font-size:0.73rem;color:var(--text-muted);white-space:nowrap">${dropRate}</span>
           ${dryStr}${priceHtml}
         </div>`;
       }).join('');
@@ -1665,9 +2648,23 @@ function openDetail(order) {
     }).join('');
 
     document.getElementById('detail-body').innerHTML = tabsHtml + panelsHtml;
+    if (typeof BOSS_WIKI !== 'undefined' && BOSS_WIKI[item.name]) {
+      try { document.getElementById('detail-body').innerHTML = psBossCardHtml(item, BOSS_WIKI[item.name], richModal || {}, bossKC[item.order] || 0); }
+      catch (e) { console.error('boss card', e); }
+    }
 
   } else {
-    // ── NON-BOSS: original flat layout ──────────────────────────
+    // ── NON-BOSS ──────────────────────────
+    var _qd = (typeof QUEST_DATA !== 'undefined' && (item.type === 'Quest' || item.type === 'Miniquest')) ? QUEST_DATA[item.name] : null;
+    var _dd = (typeof DIARY_DATA !== 'undefined' && item.type === 'Diary') ? DIARY_DATA[item.name] : null;
+    if (_dd) {
+      document.getElementById('detail-body').innerHTML = psDiaryCardHtml(item, _dd);
+    } else if (_qd) {
+      document.getElementById('detail-subtitle').insertAdjacentHTML('beforeend', psQuestTagsHtml(_qd));
+      document.getElementById('detail-body').innerHTML = psQuestCardHtml(item, _qd);
+    } else if (item.type === 'Unlock' || item.type === 'Activity/Goal') {
+      document.getElementById('detail-body').innerHTML = psSimpleCardHtml(item);
+    } else {
     const rows = [];
     rows.push(['Order', `#${item.order}`]);
     if (item.location) rows.push(['Location', item.location]);
@@ -1677,20 +2674,18 @@ function openDetail(order) {
       const html = reqs.map(r => {
         const have = r.isQP ? playerQP : r.skill.toLowerCase() === 'combat' ? getCombatLevel() : r.skill.toLowerCase() === 'total level' ? getTotalLevel() : (playerStats[r.skill.toLowerCase()] || 1);
         const fail = hasStats && have < r.level;
-        return `<div style="margin-bottom:0.2rem"><span class="${fail ? 'req-unmet' : ''}">
-          ${r.isQP ? 'Quest Points' : r.skill} ${r.level}${r.unboostable ? ' (unboostable)' : r.boostable ? ' (boostable)' : ''}
-          ${hasStats ? `<span style="color:var(--text-muted);font-size:0.78rem;margin-left:0.3rem">[you: ${have}]</span>` : ''}
-        </span></div>`;
+        return psReqRowHtml(r.isQP ? 'Quest Points' : r.skill, have, r.level, r.unboostable ? false : r.boostable ? true : null);
       }).join('');
-      rows.push(['Skill Reqs', html]);
+      rows.push(['Skill Reqs', html || item.skillReqs]);
     }
     if (item.questPrereqs) {
       const prereqs = item.questPrereqs.split(';').map(s => s.trim()).filter(Boolean);
-      const html = prereqs.map(p => {
+      const _pp = psPrereqOrder(prereqs);
+      const html = psLongList(_pp, _pp.map(p => {
         const found = SPINE_DATA.find(d => d.name.toLowerCase() === p.toLowerCase());
         const done = found && completedSet.has(found.order);
-        return `<div style="margin-bottom:0.2rem">${done ? '<span style="color:var(--green-light)">✓</span>' : '<span style="color:var(--text-muted)">○</span>'} ${p}</div>`;
-      }).join('');
+        return psPreqRowHtml(p, found);
+      }));
       rows.push(['Quest Prereqs', html]);
     }
     if (item.info) rows.push(['Notes', `<span style="font-family:'IM Fell English',serif;font-style:italic">${item.info}</span>`]);
@@ -1700,15 +2695,15 @@ function openDetail(order) {
         const mainEntry = SPINE_DATA.find(d => d.order !== item.order && d.name.toLowerCase() === dropName.toLowerCase());
         const dropDone = !!obtainedDrops[dropKey];
         const price = gePrice(itemId, 'short');
-        const priceHtml = price ? `<span style="font-size:0.72rem;color:var(--gold-dark);white-space:nowrap;margin-left:0.25rem">${price}</span>` : '';
+        const priceHtml = price ? `<span style="font-size:0.72rem;color:var(--gold);white-space:nowrap;margin-left:0.25rem">${price}</span>` : '';
         return `<div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:0.35rem;padding:0.3rem 0.5rem;background:rgba(0,0,0,0.2);border-radius:3px">
           <div class="check-box ${dropDone ? 'checked' : ''}" style="width:14px;height:14px;flex-shrink:0"
             onclick="toggleDropDone('${dropKey}', ${item.order}, ${mainEntry ? mainEntry.order : 'null'})" title="Mark obtained"></div>
           <span style="flex:1;font-size:0.83rem;color:${dropDone ? 'var(--js-1)' : 'var(--text-light)'}${mainEntry ? ';cursor:pointer' : ''}"
             ${mainEntry ? `onclick="closeDetailBtn(); setTimeout(()=>openDetail(${mainEntry.order}),50)"` : ''}>
-            ${dropName}${mainEntry ? ' <span style="color:var(--gold-dark);font-size:0.7rem">→</span>' : ''}
+            ${dropName}${mainEntry ? ' <span style="color:var(--gold);font-size:0.7rem">→</span>' : ''}
           </span>
-          <span style="font-size:0.73rem;color:var(--stone-lighter);white-space:nowrap">${dropRate}</span>
+          <span style="font-size:0.73rem;color:var(--text-muted);white-space:nowrap">${dropRate}</span>
           ${priceHtml}
         </div>`;
       }).join('');
@@ -1719,6 +2714,7 @@ function openDetail(order) {
     document.getElementById('detail-body').innerHTML = rows.map(([l,v]) =>
       `<div class="detail-row"><div class="detail-row-label">${l}</div><div class="detail-row-val">${v}</div></div>`
     ).join('');
+    }
   }
 
   const done = completedSet.has(item.order);
@@ -1732,12 +2728,14 @@ function openDetail(order) {
       </button>
     </div>
     <div class="detail-actions-row detail-actions-secondary">
+      ${planAddBtn('spine', item.order, 'detail-action-btn detail-action-ghost')}
       ${!onBossesPage ? `
         <button class="detail-action-btn detail-action-ghost" onclick="buildPathTo(${item.order})" title="Find all incomplete prerequisites and add to Custom Path">🗺 Build Path</button>
         <button class="detail-action-btn detail-action-ghost" onclick="showDownstreamTree(${item.order})" title="See what completing this unlocks">⚔ What This Unlocks</button>
       ` : ''}
       ${isBoss ? `<button class="detail-action-btn detail-action-ghost" onclick="generateBossCard(${item.order})" title="Download shareable progress image">📤 Share</button>` : ''}
       ${item.source ? `<a href="${item.source}" target="_blank" style="text-decoration:none"><button class="detail-action-btn detail-action-ghost">Guide ↗</button></a>` : ''}
+      ${psQuestLinksHtml(item)}
     </div>
   `;
   document.getElementById('detail-overlay').classList.add('open');
@@ -1990,7 +2988,7 @@ function generateBossCard(order) {
       exportCanvas();
     };
     img.onerror = exportCanvas;
-    img.src = rich.image;
+    img.src = psBossImg(rich.image);
   } else {
     exportCanvas();
   }
@@ -2193,9 +3191,9 @@ function showPathPreview(goalName, items) {
   listEl.innerHTML = items.map((item, i) => {
     const cls = item._isSkillTask ? 'is-skill-task' : item._isGoal ? 'is-goal' : '';
     const badge = item.type
-      ? '<span class="type-badge badge-' + psTypeClass(item.type) + '" style="font-size:0.6rem;padding:0.1rem 0.4rem">' + item.type + '</span>'
+      ? '<span class="type-badge badge-' + psTypeClass(item.type) + '" style="font-size:0.7rem;padding:0.1rem 0.4rem">' + item.type + '</span>'
       : '';
-    const goalTag = item._isGoal ? ' <span style="font-size:0.65rem;color:var(--gold-dark);font-family:Cinzel,serif">&#9733; GOAL</span>' : '';
+    const goalTag = item._isGoal ? ' <span style="font-size:0.7rem;color:var(--gold);font-family:Cinzel,serif">&#9733; GOAL</span>' : '';
     return '<div class="path-preview-item ' + cls + '">' +
       '<span class="path-preview-num">' + (i + 1) + '</span>' +
       '<span class="path-preview-name">' + item.name + goalTag + '</span>' +
@@ -2308,7 +3306,7 @@ function renderTreeNode(node, isRoot, depth) {
   nodeClass += node.completed ? ' tn-done' : ' tn-todo';
 
   var typeBadge = node.type
-    ? '<span class="type-badge" style="font-size:0.59rem;padding:0.08rem 0.32rem;flex-shrink:0">' + node.type + '</span>'
+    ? '<span class="type-badge" style="font-size:0.7rem;padding:0.08rem 0.32rem;flex-shrink:0">' + node.type + '</span>'
     : '';
 
   var statusIcon = node.completed
@@ -2475,7 +3473,7 @@ function renderDownstreamNode(node, isRoot, depth) {
   nodeClass += node.completed ? ' tn-done' : ' tn-todo';
 
   var typeBadge = node.type
-    ? '<span class="type-badge" style="font-size:0.59rem;padding:0.08rem 0.32rem;flex-shrink:0">' + node.type + '</span>'
+    ? '<span class="type-badge" style="font-size:0.7rem;padding:0.08rem 0.32rem;flex-shrink:0">' + node.type + '</span>'
     : '';
 
   var statusIcon = node.completed
@@ -2537,7 +3535,7 @@ function showDownstreamTree(order) {
       'This stands alone — nothing in the progression spine requires it as a stepping stone.' +
       '</p>';
     document.getElementById('tree-view-legend').innerHTML =
-      '<span style="font-family:\'IM Fell English\',serif;font-style:italic;color:var(--stone-lighter)">Complete it for its own reward.</span>';
+      '<span style="font-family:\'IM Fell English\',serif;font-style:italic;color:var(--text-muted)">Complete it for its own reward.</span>';
     document.getElementById('tree-view-overlay').classList.add('open');
     return;
   }
@@ -2555,7 +3553,7 @@ function showDownstreamTree(order) {
   document.getElementById('tree-view-legend').innerHTML =
     '<span><span style="color:var(--js-7)">&#x2713;</span> Already conquered</span>' +
     '<span><span style="color:var(--js-8)">&#x2717;</span> Yet to be done</span>' +
-    '<span style="font-family:\'IM Fell English\',serif;font-style:italic;color:var(--stone-lighter)">Faded names — other deeds required alongside this road</span>';
+    '<span style="font-family:\'IM Fell English\',serif;font-style:italic;color:var(--text-muted)">Faded names — other deeds required alongside this road</span>';
   document.getElementById('tree-view-overlay').classList.add('open');
 }
 
@@ -2576,6 +3574,7 @@ function closeRandomPanel() {
 
 function getSpinPool(suggestionMode = false) {
   return SPINE_DATA.filter(item => {
+    if (!psInMode(item)) return false;
     if (!randFilters.has(item.type) && !(item.type === 'Activity/Goal' && randFilters.has('Activity/Goal'))) return false;
     if (randFilters.has('incomplete') && completedSet.has(item.order)) return false;
     if (suggestionMode) {
@@ -2681,7 +3680,7 @@ function renderFloatingHistory() {
     `<div class="float-hist-item" onclick="openDetail(${h.order}); closeRandomPanel()">
       <span class="float-hist-num">${i + 1}</span>
       <span class="float-hist-name">${h.name}</span>
-      <span class="type-badge badge-${psTypeClass(h.type)}" style="font-size:0.65rem;padding:0.1rem 0.4rem">${h.type}</span>
+      <span class="type-badge badge-${psTypeClass(h.type)}" style="font-size:0.7rem;padding:0.1rem 0.4rem">${h.type}</span>
     </div>`
   ).join('');
 }
@@ -2911,7 +3910,7 @@ function renderCombatHistory() {
     return '<div class="float-hist-item">' +
       '<span class="float-hist-num">' + (i + 1) + '</span>' +
       '<span class="float-hist-name">' + h.name + '</span>' +
-      '<span class="ca-tier-badge ca-tier-' + tierKey + '" style="font-size:0.6rem;padding:0.08rem 0.35rem">' + h.tier + '</span>' +
+      '<span class="ca-tier-badge ca-tier-' + tierKey + '" style="font-size:0.7rem;padding:0.08rem 0.35rem">' + h.tier + '</span>' +
       '</div>';
   }).join('');
 }
@@ -3067,7 +4066,7 @@ function renderClogOracleHistory() {
     return '<div class="float-hist-item">' +
       '<span class="float-hist-num">' + (i + 1) + '</span>' +
       '<span class="float-hist-name">' + h.name + '</span>' +
-      '<span style="font-size:0.65rem;color:var(--stone-lighter);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:80px">' + h.source + '</span>' +
+      '<span style="font-size:0.7rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:80px">' + h.source + '</span>' +
       '</div>';
   }).join('');
 }
@@ -3100,6 +4099,7 @@ function buildSkillsGrid() {
   ).join('');
   const qpInput = document.getElementById('qp-input');
   if (qpInput) qpInput.value = playerQP || '';
+  psRenderSkillXP();
 }
 
 function syncSkillsGridFromStats() {
@@ -3109,6 +4109,7 @@ function syncSkillsGridFromStats() {
   });
   const qpInput = document.getElementById('qp-input');
   if (qpInput) qpInput.value = playerQP || '';
+  psRenderSkillXP();
 }
 
 function saveStats() {
@@ -3138,6 +4139,276 @@ function updateCombatDisplay() {
   renderDashboard();
 }
 
+// ============================================================
+// XP, HISCORE RANKS & PROGRESSION HISTORY
+// ============================================================
+// XP and ranks come from the hiscores lookup; the plugin's exact XP (players.xp) wins when
+// present, because it also covers skills too low to be ranked. Saved in 'osrs_spine_xp'.
+// History lives in Supabase (filled by database triggers and the hiscores-snapshot function):
+//   player_daily     one row per player per UTC day: xp, totals, quests/diaries/CAs/clog counts
+//   progress_events  first time each quest / diary tier / combat task / clog item / 99 was seen
+var PS_XP_TABLE = (function() {
+  var t = [0], pts = 0;
+  for (var l = 1; l < 99; l++) { pts += Math.floor(l + 300 * Math.pow(2, l / 7)); t.push(Math.floor(pts / 4)); }
+  return t; // t[level-1] = XP needed for that level
+})();
+function psLevelFromXp(xp) {
+  var lv = 1;
+  for (var i = 1; i < PS_XP_TABLE.length; i++) { if (xp >= PS_XP_TABLE[i]) lv = i + 1; else break; }
+  return lv;
+}
+function psFmtXp(n) {
+  if (n == null || isNaN(n)) return '—';
+  if (n >= 1e9) return (n / 1e9).toFixed(2).replace(/\.?0+$/, '') + 'B';
+  if (n >= 1e7) return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M';
+  if (n >= 1e6) return (n / 1e6).toFixed(2).replace(/\.?0+$/, '') + 'M';
+  if (n >= 1e4) return Math.round(n / 1e3) + 'k';
+  return Math.round(n).toLocaleString();
+}
+function psNameKey(n) { return String(n || '').trim().toLowerCase().replace(/[ _-]+/g, ' '); }
+
+var playerXP = {}, playerRanks = {}, playerActivities = [], playerXPSource = '';
+(function psLoadXP() {
+  try {
+    var o = JSON.parse(localStorage.getItem('osrs_spine_xp') || 'null');
+    if (o) { playerXP = o.xp || {}; playerRanks = o.ranks || {}; playerActivities = o.activities || []; playerXPSource = o.source || ''; }
+  } catch (e) {}
+})();
+function psSaveXP() {
+  try {
+    localStorage.setItem('osrs_spine_xp', JSON.stringify({ xp: playerXP, ranks: playerRanks,
+      activities: playerActivities, source: playerXPSource, ts: Date.now() }));
+  } catch (e) {}
+}
+// Hiscore activities that are not bosses (bosses already feed the KC tracker)
+var PS_MISC_ACTIVITY = /clue|league|bounty|last man|lms|soul wars|rifts|colosseum|pvp|deadman|collections logged/i;
+function psSetXPFromHiscores(data) {
+  playerXP = {}; playerRanks = {}; playerActivities = [];
+  (data.skills || []).forEach(function(s) {
+    var key = String(s.name || '').toLowerCase();
+    if (!key) return;
+    if (typeof s.rank === 'number' && s.rank > 0) playerRanks[key] = s.rank;
+    if (key === 'overall') { if (s.xp > 0) playerXP.overall = s.xp; return; }
+    if (typeof s.xp === 'number' && s.xp >= 0) playerXP[key] = s.xp;
+  });
+  (data.activities || []).forEach(function(a) {
+    if (a.score > 0 && PS_MISC_ACTIVITY.test(a.name)) playerActivities.push({ name: a.name, score: a.score, rank: a.rank });
+  });
+  playerXPSource = 'hiscores';
+  psSaveXP();
+}
+// Plugin XP is exact for every skill. Levels follow it too (fills skills hiscores leave unranked).
+function psSetXPFromPlugin(xp) {
+  if (!xp || typeof xp !== 'object') return;
+  var total = 0;
+  Object.keys(xp).forEach(function(name) {
+    var key = name.toLowerCase(), v = +xp[name];
+    if (!(v >= 0)) return;
+    v = Math.max(v, playerXP[key] || 0);   // XP never drops: whichever source is newer has more
+    playerXP[key] = v; total += v;
+    var lv = psLevelFromXp(v);
+    if (!playerStats[key] || playerStats[key] < lv) playerStats[key] = lv;
+  });
+  if (total) playerXP.overall = Math.max(total, playerXP.overall || 0);
+  playerXPSource = 'plugin';
+  psSaveXP();
+}
+function psTotalXP() {
+  if (playerXP.overall) return playerXP.overall;
+  var t = 0; SKILLS.forEach(function(s) { t += playerXP[s.name.toLowerCase()] || 0; });
+  return t || null;
+}
+// Fire-and-forget: asks the server to save today's hiscores snapshot for this name
+// (once per name per day; a plugin snapshot for the same day takes priority).
+function psSnapshotHiscores(rsn) {
+  try {
+    fetch(PROGRESSSCAPE_SUPABASE_URL + '/functions/v1/hiscores-snapshot?player=' + encodeURIComponent(rsn), {
+      headers: { apikey: PROGRESSSCAPE_SUPABASE_KEY, Authorization: 'Bearer ' + PROGRESSSCAPE_SUPABASE_KEY }
+    }).catch(function() {});
+  } catch (e) {}
+}
+
+// ── My Stats: XP + rank under each skill, totals, other hiscores ─────────
+function psRenderSkillXP() {
+  SKILLS.forEach(function(s) {
+    var key = s.name.toLowerCase();
+    var input = document.getElementById('skill-' + key);
+    if (!input) return;
+    var row = input.closest('.skill-input-row');
+    var el = row && row.querySelector('.skill-xp');
+    if (row && !el) { el = document.createElement('div'); el.className = 'skill-xp'; row.appendChild(el); }
+    if (!el) return;
+    var xp = playerXP[key], rank = playerRanks[key];
+    if (xp == null) { el.textContent = ''; el.removeAttribute('title'); return; }
+    var lv = psLevelFromXp(xp);
+    el.innerHTML = psFmtXp(xp) + ' xp' + (rank ? ' <span class="skill-rank">#' + rank.toLocaleString() + '</span>' : '');
+    var tip = s.name + ': ' + Math.floor(xp).toLocaleString() + ' xp';
+    if (lv < 99) tip += ' — ' + (PS_XP_TABLE[lv] - xp).toLocaleString() + ' xp to level ' + (lv + 1);
+    else if (xp < 200000000) tip += ' — ' + (200000000 - xp).toLocaleString() + ' xp to 200M';
+    tip += rank ? ' — rank ' + rank.toLocaleString() : ' — unranked';
+    el.title = tip;
+  });
+  var tx = document.getElementById('total-xp-display');
+  if (tx) { var t = psTotalXP(); tx.textContent = t ? psFmtXp(t) : '—'; tx.title = t ? Math.floor(t).toLocaleString() + ' xp' : ''; }
+  var rk = document.getElementById('overall-rank-display');
+  if (rk) rk.textContent = playerRanks.overall ? '#' + playerRanks.overall.toLocaleString() : '—';
+  var wrap = document.getElementById('ps-hiscores-wrap');
+  if (wrap) {
+    if (!playerActivities.length) { wrap.style.display = 'none'; return; }
+    wrap.style.display = '';
+    var list = document.getElementById('ps-hiscores');
+    if (list) list.innerHTML = playerActivities.map(function(a) {
+      return '<div class="ps-hs-row"><span class="ps-hs-name">' + _psEsc(a.name) + '</span><span class="ps-hs-score">' +
+        a.score.toLocaleString() + '</span><span class="ps-hs-rank">' + (a.rank > 0 ? '#' + a.rank.toLocaleString() : '') + '</span></div>';
+    }).join('');
+  }
+}
+function _psEsc(s) { return String(s).replace(/[&<>"']/g, function(c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+
+// ── History ──────────────────────────────────────────────────────────────
+async function psSupabaseList(path) {
+  try {
+    var ctl = new AbortController(), tm = setTimeout(function() { ctl.abort(); }, PROGRESSSCAPE_TIMEOUT_MS);
+    var r = await fetch(PROGRESSSCAPE_SUPABASE_URL + '/rest/v1/' + path, { signal: ctl.signal,
+      headers: { apikey: PROGRESSSCAPE_SUPABASE_KEY, Authorization: 'Bearer ' + PROGRESSSCAPE_SUPABASE_KEY, Accept: 'application/json' } });
+    clearTimeout(tm);
+    if (!r.ok) return null;
+    var rows = await r.json();
+    return Array.isArray(rows) ? rows : null;
+  } catch (e) { return null; }
+}
+async function psFetchHistory(rsn) {
+  var k = encodeURIComponent(psNameKey(rsn));
+  var res = await Promise.all([
+    psSupabaseList('player_daily?name_key=eq.' + k + '&select=day,source,xp,total_level,total_xp,quests,diaries,cas,clog&order=day.desc&limit=1000'),
+    psSupabaseList('progress_events?name_key=eq.' + k + '&select=*&order=at.desc&limit=1000')
+  ]);
+  return { days: res[0] ? res[0].reverse() : null, events: res[1] };
+}
+var PS_HIST_METRICS = [['total_xp', 'Total XP'], ['total_level', 'Total level'], ['quests', 'Quests, miniquests and RFD parts'],
+  ['diaries', 'Diary tiers'], ['cas', 'Combat tasks'], ['clog', 'Collection log']];
+var _psHist = {};   // per container: { data, metric, range }
+function psHistValue(row, metric) {
+  if (metric.indexOf('xp:') === 0) { var v = row.xp && row.xp[metric.slice(3)]; return v == null ? null : +v; }
+  return row[metric] == null ? null : +row[metric];
+}
+function psRenderHistory(elId, rsn) {
+  var el = document.getElementById(elId);
+  if (!el) return;
+  if (!rsn) { el.innerHTML = '<p class="ps-hist-empty">Look up your username to see your progress history.</p>'; return; }
+  el.innerHTML = '<p class="ps-hist-empty">Loading history for ' + _psEsc(rsn) + '…</p>';
+  psFetchHistory(rsn).then(function(h) {
+    if (!h.days && !h.events) { el.innerHTML = '<p class="ps-hist-empty">Couldn\'t load history right now.</p>'; return; }
+    _psHist[elId] = { rsn: rsn, days: h.days || [], events: h.events || [], metric: 'total_xp', range: 90 };
+    psDrawHistory(elId);
+  });
+}
+function psHistSet(elId, k, v) { if (_psHist[elId]) { _psHist[elId][k] = v; psDrawHistory(elId); } }
+function psDrawHistory(elId) {
+  var el = document.getElementById(elId), st = _psHist[elId];
+  if (!el || !st) return;
+  var days = st.days, events = st.events;
+  var share = (location.href.replace(/[^/]*$/, '')) + 'history.html?rsn=' + encodeURIComponent(st.rsn);
+  var head = '<div class="ps-hist-share"><span>Shareable page:</span> <a href="' + share + '" target="_blank" rel="noopener">' +
+    _psEsc(share.replace(/^https?:\/\//, '')) + '</a> <button class="btn btn-ghost ps-hist-copy" onclick="navigator.clipboard && navigator.clipboard.writeText(\'' +
+    share.replace(/'/g, "\\'") + '\');this.textContent=\'Copied\'">Copy</button></div>';
+  if (!days.length && !events.length) {
+    el.innerHTML = head + '<p class="ps-hist-empty">No history saved for ' + _psEsc(st.rsn) + ' yet. It starts from the first plugin sync ' +
+      'or hiscores lookup after this update (one snapshot per day), so check back tomorrow.</p>';
+    return;
+  }
+  // ── gains
+  var last = days[days.length - 1];
+  function back(n) {
+    var cut = new Date(Date.now() - n * 864e5).toISOString().slice(0, 10), r = null;
+    days.forEach(function(d) { if (d.day <= cut) r = d; });
+    return r || days[0];
+  }
+  function gain(a, b, f) { var x = psHistValue(a, f), y = psHistValue(b, f); return x != null && y != null ? x - y : null; }
+  function gainCard(label, n) {
+    var b = back(n);
+    if (!last || !b || b === last) return '';
+    var gx = gain(last, b, 'total_xp'), gl = gain(last, b, 'total_level'), gq = gain(last, b, 'quests');
+    var bits = [];
+    if (gx) bits.push('+' + psFmtXp(gx) + ' xp'); if (gl) bits.push('+' + gl + ' levels'); if (gq) bits.push('+' + gq + ' quests');
+    return '<div class="ps-hist-gain"><div class="ps-hist-gain-l">' + label + '</div><div class="ps-hist-gain-v">' + (bits.join(' · ') || 'no change') + '</div></div>';
+  }
+  // drop a card that says the same as the shorter one (e.g. history shorter than 30 days)
+  var gains = '', prevV = null;
+  [['Last 7 days', 7], ['Last 30 days', 30], ['All tracked', 99999]].forEach(function(g) {
+    var c = gainCard(g[0], g[1]), v = c.replace(/^.*gain-v">/, '');
+    if (c && v !== prevV) gains += c;
+    if (c) prevV = v;
+  });
+  // ── chart
+  var opts = PS_HIST_METRICS.map(function(m) { return '<option value="' + m[0] + '"' + (st.metric === m[0] ? ' selected' : '') + '>' + m[1] + '</option>'; }).join('') +
+    '<optgroup label="Skill XP">' + SKILLS.map(function(s) {
+      var v = 'xp:' + s.name; return '<option value="' + v + '"' + (st.metric === v ? ' selected' : '') + '>' + s.name + '</option>'; }).join('') + '</optgroup>';
+  var ranges = [[30, '30d'], [90, '90d'], [365, '1y'], [0, 'All']].map(function(r) {
+    return '<button class="chip' + (st.range === r[0] ? ' active' : '') + '" onclick="psHistSet(\'' + elId + '\',\'range\',' + r[0] + ')">' + r[1] + '</button>'; }).join('');
+  var cut = st.range ? new Date(Date.now() - st.range * 864e5).toISOString().slice(0, 10) : '';
+  var pts = days.filter(function(d) { return !cut || d.day >= cut; })
+    .map(function(d) { return { day: d.day, v: psHistValue(d, st.metric), src: d.source }; })
+    .filter(function(p) { return p.v != null; });
+  var chart;
+  if (pts.length < 2) {
+    chart = '<p class="ps-hist-empty">' + (pts.length ? 'One snapshot so far — the graph appears after your second day.' : 'No data for this in the selected range.') + '</p>';
+  } else {
+    var W = 640, H = 200, L = 52, R = 10, T = 10, B = 24;
+    var t0 = Date.parse(pts[0].day), t1 = Date.parse(pts[pts.length - 1].day);
+    var vmin = Math.min.apply(null, pts.map(function(p) { return p.v; })), vmax = Math.max.apply(null, pts.map(function(p) { return p.v; }));
+    if (vmax === vmin) { vmax += 1; vmin = Math.max(0, vmin - 1); }
+    var X = function(t) { return L + (t - t0) / Math.max(1, t1 - t0) * (W - L - R); };
+    var Y = function(v) { return T + (1 - (v - vmin) / (vmax - vmin)) * (H - T - B); };
+    var isXp = st.metric === 'total_xp' || st.metric.indexOf('xp:') === 0;
+    var fmt = function(v) { return isXp ? psFmtXp(v) : Math.round(v).toLocaleString(); };
+    var line = pts.map(function(p) { return X(Date.parse(p.day)).toFixed(1) + ',' + Y(p.v).toFixed(1); }).join(' ');
+    var dots = pts.map(function(p) {
+      return '<circle cx="' + X(Date.parse(p.day)).toFixed(1) + '" cy="' + Y(p.v).toFixed(1) + '" r="3"><title>' + p.day + ': ' +
+        (isXp ? Math.round(p.v).toLocaleString() : p.v) + (p.src === 'hiscores' ? ' (hiscores)' : '') + '</title></circle>'; }).join('');
+    chart = '<svg class="ps-hist-chart" viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="Progress graph">' +
+      '<line x1="' + L + '" y1="' + Y(vmax) + '" x2="' + (W - R) + '" y2="' + Y(vmax) + '" class="ps-hist-grid"/>' +
+      '<line x1="' + L + '" y1="' + Y(vmin) + '" x2="' + (W - R) + '" y2="' + Y(vmin) + '" class="ps-hist-grid"/>' +
+      '<text x="' + (L - 6) + '" y="' + (Y(vmax) + 4) + '" text-anchor="end">' + fmt(vmax) + '</text>' +
+      '<text x="' + (L - 6) + '" y="' + (Y(vmin) + 4) + '" text-anchor="end">' + fmt(vmin) + '</text>' +
+      '<text x="' + L + '" y="' + (H - 6) + '">' + pts[0].day + '</text>' +
+      '<text x="' + (W - R) + '" y="' + (H - 6) + '" text-anchor="end">' + pts[pts.length - 1].day + '</text>' +
+      '<polyline points="' + line + '" class="ps-hist-line"/>' + dots + '</svg>';
+  }
+  // ── timeline (grouped by local date)
+  var KIND = { quest: 'Quest', diary: 'Diary', ca: 'Combat task', clog: 'Collection log', level: 'Level', kc: 'Kill count' };
+  var byDay = {}, order = [];
+  var dFmt = function(t) { return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }); };
+  events.forEach(function(e) {
+    // e.since = the sync before this one. When that was days earlier we only know it happened in between.
+    var d = dFmt(e.at);
+    if (e.since && Date.parse(e.at) - Date.parse(e.since) > 36 * 36e5) d = dFmt(e.since) + ' – ' + d;
+    else if (e.baseline) d = 'By ' + d;
+    if (!byDay[d]) { byDay[d] = []; order.push(d); }
+    byDay[d].push(e);
+  });
+  var shown = st.allDays ? order : order.slice(0, 20);
+  var timeline = shown.map(function(d) {
+    var evs = byDay[d], clog = evs.filter(function(e) { return e.kind === 'clog'; });
+    var items = evs.filter(function(e) { return e.kind !== 'clog'; }).map(function(e) {
+      return '<li class="ps-ev ps-ev-' + e.kind + '"><span class="ps-ev-k">' + (KIND[e.kind] || e.kind) + '</span> ' + _psEsc(e.name) + (e.kind === 'kc' ? ' kills' : '') + '</li>'; });
+    if (clog.length) items.push('<li class="ps-ev ps-ev-clog"><span class="ps-ev-k">Collection log</span> ' +
+      (clog.length === 1 ? '' : clog.length + ' new: ') + clog.map(function(e) { return _psEsc(e.name); }).join(', ') + '</li>');
+    return '<div class="ps-hist-day"><div class="ps-hist-date">' + d + '</div><ul>' + items.join('') + '</ul></div>';
+  }).join('');
+  if (!timeline) timeline = '<p class="ps-hist-empty">No completions logged yet. New quests, diaries, combat tasks, collection log items, boss kill milestones and 99s ' +
+    'appear here from your second plugin sync after this update.</p>';
+  else if (!st.allDays && order.length > 20) timeline += '<button class="btn btn-ghost" onclick="psHistSet(\'' + elId + '\',\'allDays\',true)">Show all ' + order.length + ' days</button>';
+
+  el.innerHTML = head +
+    (gains ? '<div class="ps-hist-gains">' + gains + '</div>' : '') +
+    (typeof psRecapHtml === 'function' ? psRecapHtml(elId, st) : '') +
+    '<div class="ps-hist-controls"><select onchange="psHistSet(\'' + elId + '\',\'metric\',this.value)">' + opts + '</select>' +
+    '<div class="ps-hist-ranges">' + ranges + '</div></div>' + chart +
+    '<div class="ps-hist-sub">Timeline</div>' + timeline +
+    '<p class="ps-hist-note">One snapshot per day (UTC) from the plugin, or from the official hiscores for players without it.</p>';
+}
+
 function renderDashboardWhenReady() {
   setTimeout(function() {
     if (typeof caCompleted !== 'undefined') renderDashboard();
@@ -3158,8 +4429,7 @@ function renderDashboard() {
     // Pre-compute data the badge conditions need
     const levels = SKILLS.map(s => parseInt(playerStats[s.name.toLowerCase()]) || 1);
     const ninetyNines = SKILLS.filter(s => (parseInt(playerStats[s.name.toLowerCase()]) || 1) >= 99);
-    const totalQuests = SPINE_DATA.filter(i => i.type === 'Quest').length;
-    const doneQuests  = SPINE_DATA.filter(i => i.type === 'Quest' && completedSet.has(i.order)).length;
+    const _qc = psQuestCount(completedSet), totalQuests = _qc.total, doneQuests = _qc.done;
     const allDiaries  = SPINE_DATA.filter(i => i.type === 'Diary');
     const doneDiaryOrders = new Set(allDiaries.filter(i => completedSet.has(i.order)).map(i => i.order));
     const cb = getCombatLevel();
@@ -3190,12 +4460,12 @@ function renderDashboard() {
       { id: 'fire_cape',    label: 'Fire Cape',     desc: 'Defeated TzTok-Jad',                         icon: 'https://oldschool.runescape.wiki/images/Fire_cape.png',               earned: completedSet.has(279),  gold: false },
       { id: 'infernal_cape',label: 'Infernal Cape', desc: 'Defeated TzKal-Zuk',                         icon: 'https://oldschool.runescape.wiki/images/Infernal_cape.png',           earned: completedSet.has(466),  gold: true  },
       // ── Combat Achievements ──────────────────────────────────────────────────
-      { id: "ca_hilt1", label: "Hilt 1",     desc: "41 CA points — Ghommal's hilt 1",      icon: "https://oldschool.runescape.wiki/images/Ghommal%27s_hilt_1.png",    earned: _caPoints >= 41,   gold: false },
-      { id: "ca_hilt2", label: "Hilt 2",     desc: "161 CA points — Ghommal's hilt 2",     icon: "https://oldschool.runescape.wiki/images/Ghommal%27s_hilt_2.png",    earned: _caPoints >= 161,  gold: false },
-      { id: "ca_hilt3", label: "Hilt 3",     desc: "416 CA points — Ghommal's hilt 3",     icon: "https://oldschool.runescape.wiki/images/Ghommal%27s_hilt_3.png",    earned: _caPoints >= 416,  gold: false },
-      { id: "ca_hilt4", label: "Hilt 4",     desc: "1,064 CA points — Ghommal's hilt 4",   icon: "https://oldschool.runescape.wiki/images/Ghommal%27s_hilt_4.png",    earned: _caPoints >= 1064, gold: false },
-      { id: "ca_hilt5", label: "Hilt 5",     desc: "1,904 CA points — Ghommal's hilt 5",   icon: "https://oldschool.runescape.wiki/images/Ghommal%27s_hilt_5.png",    earned: _caPoints >= 1904, gold: false },
-      { id: "ca_hilt6", label: "Hilt 6", desc: "2,630 CA points — Ghommal's hilt 6 + Tzkal slayer helm", icon: "https://oldschool.runescape.wiki/images/Ghommal%27s_hilt_6.png", earned: _caPoints >= 2630, gold: true  },
+      ...psCaThresholds().map(function(r, i) {
+        return { id: 'ca_hilt' + (i + 1), label: r.label,
+                 desc: r.pts.toLocaleString() + " CA points — Ghommal's hilt " + (i + 1) + (i === 5 ? ' + Tzkal slayer helm' : ''),
+                 icon: 'https://oldschool.runescape.wiki/images/Ghommal%27s_hilt_' + (i + 1) + '.png',
+                 earned: _caPoints >= r.pts, gold: i === 5 };
+      }),
     ];
 
     // Append one badge per skill 99 beyond the first (only earned ones — these don't have a locked state)
@@ -3264,17 +4534,13 @@ function renderDashboard() {
   const maxTotal = SKILLS.length * 99;
   const fromMax = maxTotal - total;
 
-  const totalQuests = SPINE_DATA.filter(i => i.type === 'Quest').length;
-  const doneQuests = SPINE_DATA.filter(i => i.type === 'Quest' && completedSet.has(i.order)).length;
+  const _qc = psQuestCount(completedSet), totalQuests = _qc.total, doneQuests = _qc.done;
   const totalBosses = SPINE_DATA.filter(i => i.type === 'Boss').length;
   const doneBosses = SPINE_DATA.filter(i => i.type === 'Boss' && completedSet.has(i.order)).length;
   const totalDiaries = SPINE_DATA.filter(i => i.type === 'Diary').length;
   const doneDiaries = SPINE_DATA.filter(i => i.type === 'Diary' && completedSet.has(i.order)).length;
-  const clogObtainedCount = (window.CLOG_DATA && typeof clogObtained !== 'undefined') ? (() => {
-    const u = {};
-    window.CLOG_DATA.forEach(i => { if (clogObtained[i.name.toLowerCase()]) u[i.name.toLowerCase()] = true; });
-    return Object.keys(u).length;
-  })() : 0;
+  const _clogT = psClogTotals();
+  const clogObtainedCount = _clogT.got;
 
   const _ca = (typeof CA_DATA !== 'undefined' && typeof caCompleted !== 'undefined');
   const caDoneCount = _ca ? CA_DATA.filter(t => caCompleted[t.id]).length : 0;
@@ -3288,15 +4554,15 @@ function renderDashboard() {
     { label: 'Bosses', value: doneBosses + '/' + totalBosses, sub: Math.round(doneBosses/totalBosses*100) + '%' },
     { label: 'Diaries', value: doneDiaries + '/' + totalDiaries, sub: Math.round(doneDiaries/totalDiaries*100) + '%' },
     { label: 'Combat Tasks', value: caDoneCount + '/' + caTotalCount, sub: caEarnedPts.toLocaleString() + ' pts' },
-    { label: 'Collection Log', value: clogObtainedCount + '/1698', sub: Math.round(clogObtainedCount/1698*100) + '%' },
+    { label: 'Collection Log', value: clogObtainedCount + '/' + _clogT.total, sub: (_clogT.total ? Math.round(clogObtainedCount/_clogT.total*100) : 0) + '%' },
   ];
 
   const cardsEl = document.getElementById('dash-cards');
   if (cardsEl) cardsEl.innerHTML = cards.map(c => `
     <div style="background:var(--stone);border:1px solid var(--stone-lighter);border-radius:4px;padding:0.75rem 1rem;">
-      <div style="font-family:'Cinzel',serif;font-size:0.6rem;font-weight:600;color:var(--text-muted);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:0.3rem">${c.label}</div>
+      <div style="font-family:'Cinzel',serif;font-size:0.7rem;font-weight:600;color:var(--text-muted);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:0.3rem">${c.label}</div>
       <div style="font-family:'Cinzel',serif;font-size:1.15rem;font-weight:700;color:var(--gold);line-height:1">${c.value}</div>
-      <div style="font-size:0.72rem;color:var(--stone-lighter);margin-top:0.2rem">${c.sub}</div>
+      <div style="font-size:0.72rem;color:var(--text-muted);margin-top:0.2rem">${c.sub}</div>
     </div>`).join('');
 
   const skillColorFn = function(lvl) {
@@ -3314,7 +4580,7 @@ function renderDashboard() {
     const c = skillColorFn(lvl);
     return `<div title="${s.name}: ${lvl}" style="background:${c.bg};border:1px solid ${c.border};border-radius:3px;padding:5px 4px;text-align:center;cursor:default;">
       <img src="${s.icon}" style="width:14px;height:14px;object-fit:contain;image-rendering:pixelated;display:block;margin:0 auto 2px">
-      <div style="font-family:'Cinzel',serif;font-size:0.62rem;font-weight:700;color:${c.text};line-height:1">${lvl}</div>
+      <div style="font-family:'Cinzel',serif;font-size:0.7rem;font-weight:700;color:${c.text};line-height:1">${lvl}</div>
     </div>`;
   }).join('');
 
@@ -3323,7 +4589,7 @@ function renderDashboard() {
     return `<div style="background:var(--stone);border:1px solid var(--stone-lighter);border-radius:4px;padding:0.6rem 0.85rem;">
       <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:5px;">
         <span style="font-family:'Cinzel',serif;font-size:0.7rem;font-weight:600;color:var(--text-muted);letter-spacing:0.05em">${label}</span>
-        <span style="font-family:'Cinzel',serif;font-size:0.75rem;color:${color}">${done} / ${tot} <span style="color:var(--stone-lighter);font-size:0.65rem">${pct}%</span></span>
+        <span style="font-family:'Cinzel',serif;font-size:0.75rem;color:${color}">${done} / ${tot} <span style="color:var(--text-muted);font-size:0.7rem">${pct}%</span></span>
       </div>
       <div style="height:4px;background:var(--stone-mid);border-radius:2px;overflow:hidden">
         <div style="height:100%;width:${pct}%;background:${color};border-radius:2px;transition:width 0.4s"></div>
@@ -3331,8 +4597,9 @@ function renderDashboard() {
     </div>`;
   };
 
+  const _tierList = getActiveData(), _tierRanges = psTierRanges(_tierList);
   const tierBars = TIERS.map(t => {
-    const items = SPINE_DATA.filter(i => i.order >= t.minOrder && i.order <= t.maxOrder);
+    const items = _tierList.filter(i => psInTier(i, t, _tierRanges));
     const done = items.filter(i => completedSet.has(i.order)).length;
     const colors = { early:'var(--js-1)', mid:'var(--js-2)', late:'var(--js-3)', end:'var(--gold)' };
     return progBarFn(t.label, done, items.length, colors[t.id] || 'var(--gold)');
@@ -3346,7 +4613,8 @@ function renderDashboard() {
     { label:'Miniquests', type:'Miniquest', color:'var(--js-5)' },
     { label:'Unlocks', type:'Unlock', color:'var(--js-11)' },
   ].map(t => {
-    const items = SPINE_DATA.filter(i => i.type === t.type);
+    const items = SPINE_DATA.filter(i => i.type === t.type && psInMode(i));
+    if (t.type === 'Quest') { const q = psQuestCount(completedSet); return progBarFn(t.label, q.done, q.total, t.color); }
     const done = items.filter(i => completedSet.has(i.order)).length;
     return progBarFn(t.label, done, items.length, t.color);
   });
@@ -3371,7 +4639,8 @@ function clearStats() {
   if (!confirm('Reset all stats?')) return;
   playerStats = Object.fromEntries(SKILLS.map(s => [s.name.toLowerCase(), 1]));
   playerQP = 0;
-  try { localStorage.removeItem('osrs_spine_badges_seen'); } catch(e) {}
+  playerXP = {}; playerRanks = {}; playerActivities = []; playerXPSource = '';
+  try { localStorage.removeItem('osrs_spine_badges_seen'); localStorage.removeItem('osrs_spine_xp'); } catch(e) {}
   saveToStorage();
   buildSkillsGrid();
   renderTable();
@@ -3389,7 +4658,7 @@ function setCaBossFilter(bossName) {
 
 function showPage(name) {
   // Multi-page split: navigate to the appropriate standalone HTML file
-  if (name === 'progression') { location.href = 'index.html'; }
+  if (name === 'progression') { location.href = 'progression.html'; }
   else { location.href = name + '.html'; }
 }
 
@@ -3413,14 +4682,20 @@ function updateTierFloat() {
   var page = document.getElementById('page-progression');
   if (!page || !page.classList.contains('active')) { float.style.display = 'none'; return; }
 
-  // Use live measurement - immune to header height changes and scroll position
+  // Pin just below the site header / table header if they are still on screen,
+  // otherwise to the very top. (Measuring the table header alone failed on
+  // desktop: it scrolls away, giving a negative pin and no floating header.)
+  var pinTop = 0;
+  var siteHdr = document.querySelector('header');
+  if (siteHdr) pinTop = Math.max(pinTop, siteHdr.getBoundingClientRect().bottom);
   var thead = document.querySelector('#main-table thead');
-  var pinTop = thead ? Math.round(thead.getBoundingClientRect().bottom) : 102;
+  if (thead && getComputedStyle(thead).display !== 'none') pinTop = Math.max(pinTop, thead.getBoundingClientRect().bottom);
+  pinTop = Math.round(pinTop);
 
   var rows = document.querySelectorAll('.tier-header-row');
   var active = null;
   rows.forEach(function(row) {
-    if (row.getBoundingClientRect().top < pinTop) active = row;
+    if (row.getBoundingClientRect().top < pinTop - 1) active = row;   // -1: half-pixel rounding
   });
 
   if (!active) { float.style.display = 'none'; return; }
@@ -3456,7 +4731,12 @@ function updateTierFloat() {
     'border-bottom:1px solid rgba(255,255,255,0.08);' +
     'box-shadow:0 3px 12px rgba(0,0,0,0.8);';
 
-  float.onclick = function() { toggleTier(active.getAttribute('data-tier')); };
+  float.onclick = function() {
+    var tierId = active.getAttribute('data-tier');
+    toggleTier(tierId);
+    var row = document.querySelector('.tier-header-row[data-tier="' + tierId + '"]');
+    if (row) window.scrollTo(0, window.scrollY + row.getBoundingClientRect().top - pinTop);
+  };
 }
 
 
@@ -3482,6 +4762,7 @@ updateHeaderHeight();
 var planItems = [];
 var planDragSrc = null;
 var planEditId = null;
+var planLoaded = false;
 
 // Guarded: shared.js loads on the landing page too, which has no data files.
 if (typeof SPINE_DATA !== "undefined") { init(); }
@@ -3495,11 +4776,146 @@ function loadPlan() {
     var raw = localStorage.getItem('osrs_custom_plan');
     planItems = raw ? JSON.parse(raw) : [];
   } catch (e) { planItems = []; }
+  planLoaded = true;
 }
 
 function savePlan() {
   psTrack('plan_save');
   localStorage.setItem('osrs_custom_plan', JSON.stringify(planItems));
+}
+
+// Auto-tick: plan items that are linked to something we track get marked
+// done when that thing is done, e.g. after a plugin sync:
+//   - progression-list items (spineOrder)   -> completedSet
+//   - Collection Log items (link.k 'clog')  -> clogObtained
+//   - Combat Tasks (link.k 'ca')            -> caCompleted
+// One-way: it only ever ticks, never un-ticks, so manual ticks are safe.
+// Custom tasks and notes have no link, so they are left alone.
+function syncPlanFromProgress() {
+  try {
+    var ca = localStorage.getItem('osrs_ca_completed');
+    if (ca) caCompleted = JSON.parse(ca);
+  } catch (e) {}
+  var changed = false;
+  planItems.forEach(function(i) {
+    if (i.done) return;
+    var hit = false;
+    if (i.spineOrder) {
+      hit = typeof completedSet !== 'undefined' && completedSet.has(i.spineOrder);
+    } else if (i.link && i.link.k === 'clog') {
+      hit = typeof clogObtained !== 'undefined' && !!clogObtained[String(i.link.r).toLowerCase()];
+    } else if (i.link && i.link.k === 'ca') {
+      hit = typeof caCompleted !== 'undefined' && !!caCompleted[i.link.r];
+    }
+    if (hit) { i.done = true; changed = true; }
+  });
+  if (changed) {
+    try { localStorage.setItem('osrs_custom_plan', JSON.stringify(planItems)); } catch (e) {}
+  }
+}
+
+// Touch-friendly alternative to drag-and-drop (HTML5 drag doesn't work on phones)
+function movePlanItem(id, dir) {
+  var idx = planItems.findIndex(function(i) { return i.id === id; });
+  var to = idx + dir;
+  if (idx === -1 || to < 0 || to >= planItems.length) return;
+  var moved = planItems.splice(idx, 1)[0];
+  planItems.splice(to, 0, moved);
+  savePlan();
+  renderPlanner();
+}
+
+function planMoveBtns(id) {
+  return '<button class="planner-action-btn" onclick="movePlanItem(\'' + id + '\', -1)" title="Move up">&#9650;</button>' +
+         '<button class="planner-action-btn" onclick="movePlanItem(\'' + id + '\', 1)" title="Move down">&#9660;</button>';
+}
+
+// ---- + PATH BUTTONS ----
+// Small "+ Path" buttons on progression rows, boss cards, collection log
+// items and combat tasks. kind is 'spine' (ref = spine order), 'clog'
+// (ref = item name) or 'ca' (ref = combat task id).
+
+function planHasItem(kind, ref) {
+  if (!planLoaded) loadPlan();
+  return planItems.some(function(i) {
+    if (kind === 'spine') return i.spineOrder === ref;
+    return !!(i.link && i.link.k === kind && i.link.r === ref);
+  });
+}
+
+function planAddBtn(kind, ref, extraCls) {
+  var has = planHasItem(kind, kind === 'spine' ? Number(ref) : ref);
+  var safe = String(ref).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+  return '<button type="button" class="path-add-btn ' + (extraCls || '') + (has ? ' in-path' : '') + '"' +
+    ' data-kind="' + kind + '" data-ref="' + safe + '"' +
+    ' onclick="event.stopPropagation(); addToPath(this)"' +
+    ' title="' + (has ? 'Already in your Custom Path' : 'Add to your Custom Path') + '">' +
+    (has ? '&#10003; In Path' : '+ Path') + '</button>';
+}
+
+function planToast(msg) {
+  var el = document.getElementById('ps-toast');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'ps-toast';
+    el.className = 'ps-toast';
+    document.body.appendChild(el);
+  }
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(planToast._t);
+  planToast._t = setTimeout(function() { el.classList.remove('show'); }, 1800);
+}
+
+function markPathButtons(kind, ref) {
+  document.querySelectorAll('.path-add-btn').forEach(function(b) {
+    if (b.getAttribute('data-kind') === kind && b.getAttribute('data-ref') === String(ref)) {
+      b.classList.add('in-path');
+      b.innerHTML = '&#10003; In Path';
+      b.title = 'Already in your Custom Path';
+    }
+  });
+}
+
+function addToPath(btn) {
+  var kind = btn.getAttribute('data-kind');
+  var ref = btn.getAttribute('data-ref');
+  if (kind === 'spine') ref = parseInt(ref, 10);
+  loadPlan(); // always start from what's saved, so we never overwrite a plan made in another tab/page
+  if (planHasItem(kind, ref)) { markPathButtons(kind, ref); planToast('Already in your Custom Path'); return; }
+
+  var item = null;
+  if (kind === 'spine') {
+    var sp = SPINE_DATA.filter(function(d) { return d.order === ref; })[0];
+    if (sp) item = {
+      id: planUid(), itemType: 'existing', spineOrder: sp.order,
+      name: sp.name, type: sp.type, skillReqs: sp.skillReqs || '',
+      location: sp.location || '', notes: sp.info || '',
+      done: completedSet.has(sp.order)
+    };
+  } else if (kind === 'clog') {
+    var ci = (window.CLOG_DATA || []).filter(function(i) { return i.name === ref; })[0];
+    item = {
+      id: planUid(), itemType: 'existing', link: { k: 'clog', r: ref },
+      name: ref, type: 'Collection Log', skillReqs: '',
+      location: ci ? ci.source : '', notes: (ci && ci.rate) ? 'Drop rate: ' + ci.rate : '',
+      done: !!clogObtained[ref.toLowerCase()]
+    };
+  } else if (kind === 'ca') {
+    try { var cs = localStorage.getItem('osrs_ca_completed'); if (cs) caCompleted = JSON.parse(cs); } catch (e) {}
+    var t = (typeof CA_DATA !== 'undefined' ? CA_DATA : []).filter(function(x) { return x.id === ref; })[0];
+    if (t) item = {
+      id: planUid(), itemType: 'existing', link: { k: 'ca', r: ref },
+      name: t.name, type: 'Combat Task', skillReqs: '',
+      location: t.boss || '', notes: t.tier + ' \u00b7 ' + t.description,
+      done: !!caCompleted[t.id]
+    };
+  }
+  if (!item) return;
+  planItems.push(item);
+  savePlan();
+  markPathButtons(kind, ref);
+  planToast('Added to your Custom Path');
 }
 
 // ---- RENDER ----
@@ -3510,6 +4926,7 @@ function renderPlanner() {
   var tableWrap = document.getElementById('planner-table-wrap');
   var progWrap = document.getElementById('planner-progress-wrap');
   if (!list) return;
+  syncPlanFromProgress();
 
   if (!planItems.length) {
     list.innerHTML = '';
@@ -3556,14 +4973,14 @@ function buildPlanItemHtml(item, idx) {
       '<td class="pt-drag-cell">&#8942;&#8942;</td>' +
       '<td class="pt-check-cell" onclick="togglePlanDone(\'' + item.id + '\')">' + checkBox + '</td>' +
       '<td class="pt-note-cell" colspan="5" onclick="openPlannerModal(\'note\', \'' + item.id + '\')">&var(--js-26); ' + noteText + '</td>' +
-      '<td class="pt-act-cell">' +
+      '<td class="pt-act-cell">' + planMoveBtns(item.id) +
         '<button class="planner-action-btn del" onclick="deletePlanItem(\'' + item.id + '\')" title="Delete">&#x2715;</button>' +
       '</td>' +
     '</tr>';
   }
 
   var typeBadge = item.type ? '<span class="type-badge badge-' + psTypeClass(item.type) + '">' + item.type + '</span>' : '—';
-  var customTag = item.itemType === 'custom' ? ' <span style="font-size:0.6rem;padding:0.1rem 0.3rem;background:rgba(74,127,200,0.15);border:1px solid var(--js-27);border-radius:3px;color:var(--js-28);font-family:\'Cinzel\',serif;vertical-align:middle">Custom</span>' : '';
+  var customTag = item.itemType === 'custom' ? ' <span style="font-size:0.7rem;padding:0.1rem 0.3rem;background:rgba(74,127,200,0.15);border:1px solid var(--js-27);border-radius:3px;color:var(--js-28);font-family:\'Cinzel\',serif;vertical-align:middle">Custom</span>' : '';
 
   var reqs = item.skillReqs || '—';
   var loc  = item.location  || '—';
@@ -3592,7 +5009,7 @@ function buildPlanItemHtml(item, idx) {
     '<td class="pt-reqs-cell">' + reqs + '</td>' +
     '<td class="pt-loc-cell">' + loc + '</td>' +
     '<td class="pt-info-cell">' + info + '</td>' +
-    '<td class="pt-act-cell">' +
+    '<td class="pt-act-cell">' + planMoveBtns(item.id) +
       '<button class="planner-action-btn" onclick="openPlannerModal(\'' + item.itemType + '\', \'' + item.id + '\')" title="Edit">&#9998;</button>' +
       '<button class="planner-action-btn del" onclick="deletePlanItem(\'' + item.id + '\')" title="Delete">&#x2715;</button>' +
     '</td>' +
@@ -3776,7 +5193,7 @@ function planSearchResults(query) {
   container.innerHTML = results.map(function(item) {
     return '<div class="planner-search-result" data-order="' + item.order + '">' +
       '<span class="planner-search-result-name">' + item.name + '</span>' +
-      '<span class="type-badge" style="font-size:0.65rem;padding:0.1rem 0.4rem">' + item.type + '</span>' +
+      '<span class="type-badge" style="font-size:0.7rem;padding:0.1rem 0.4rem">' + item.type + '</span>' +
       '<span class="planner-search-result-order">#' + item.order + '</span>' +
     '</div>';
   }).join('');
@@ -3862,6 +5279,7 @@ function planToShareCode(items) {
   var compact = items.map(function(i) {
     var out = { t: i.itemType };
     if (i.spineOrder) out.o = i.spineOrder;
+    if (i.link)       { out.lk = i.link.k; out.lr = i.link.r; }
     if (i.name)       out.n = i.name;
     if (i.type)       out.y = i.type;
     if (i.skillReqs)  out.r = i.skillReqs;
@@ -3886,6 +5304,7 @@ function planFromShareCode(code) {
       notes: i.x || '',
       done: false
     };
+    if (i.lk) item.link = { k: i.lk, r: i.lr };
     if (i.o) {
       item.spineOrder = i.o;
       // Backfill name/type from SPINE_DATA if missing
@@ -4080,6 +5499,15 @@ var clogState = {
 // When Supabase plugin data arrives, populate this from the sync:
 //   clogObtained['abyssal whip'] = true;
 var clogObtained = JSON.parse(localStorage.getItem('ps_clog_obtained') || '{}');
+// Items the game has renamed: carry ticks saved under the old name over to the new one
+(function() {
+  var RENAMED = { 'dragon sword': 'dragon shortsword', "xeric's talisman (inert)": "xeric's talisman" };
+  var changed = false;
+  Object.keys(RENAMED).forEach(function(o) {
+    if (clogObtained[o]) { clogObtained[RENAMED[o]] = true; delete clogObtained[o]; changed = true; }
+  });
+  if (changed) { try { localStorage.setItem('ps_clog_obtained', JSON.stringify(clogObtained)); } catch (e) {} }
+})();
 migrateBossDropsToClog();   // boss drops → collection log
 reconcileClogToBossDrops(); // collection log → boss drops (repairs old divergence)
 
@@ -4143,16 +5571,23 @@ function isObtained(name) {
   return !!clogObtained[name.toLowerCase()];
 }
 
+// Collection log slots, counted the way the game does: an item listed under several collections is
+// one slot; items sharing a name but with separate slots (Medallion fragment x8) carry a slotNo.
+function psClogTotals() {
+  var seen = {}, total = 0, got = 0;
+  (window.CLOG_DATA || []).forEach(function(i) {
+    var k = i.name.toLowerCase() + '|' + (i.slotNo || 1);
+    if (seen[k]) return;
+    seen[k] = true; total++;
+    if (typeof clogObtained !== 'undefined' && clogObtained[i.name.toLowerCase()]) got++;
+  });
+  return { got: got, total: total };
+}
+
 function updateClogSummary() {
-  // Total is 1698 unique clog slots (some share names e.g. Medallion fragment x8)
-  var CLOG_TOTAL = 1698;
-  var allItems = window.CLOG_DATA || [];
-  // Dedupe by name for obtained count, but cap at total
-  var uniqueNames = {};
-  allItems.forEach(function(i) { uniqueNames[i.name.toLowerCase()] = true; });
-  var got = Object.keys(uniqueNames).filter(function(n) { return isObtained(n); }).length;
+  var t = psClogTotals();
   var el = document.getElementById('clog-summary');
-  if (el) el.textContent = got + ' / ' + CLOG_TOTAL + ' obtained';
+  if (el) el.textContent = t.got + ' / ' + t.total + ' obtained';
 }
 
 function renderClogSidebar() {
@@ -4225,17 +5660,17 @@ function renderClogMain() {
     html += '<div class="clog-item-grid">';
     items.forEach(function(item) {
       var obtained = isObtained(item.name);
-      var iconName = item.name.replace(/ /g, '_').replace(/'/g, '%27');
-      var iconUrl = 'https://oldschool.runescape.wiki/images/' + iconName + '.png';
+      var iconUrl = psItemIcon(item.name);
       var rateHtml = '';
       if (item.rate && !obtained) {
         rateHtml = '<span class="clog-item-rate">' + item.rate + '</span>';
       }
       html += '<div class="clog-item-tile' + (obtained ? ' obtained' : '') + '" ' +
         'onclick="toggleClogItem(\'' + item.name.replace(/'/g, "\\'") + '\')" title="Click to toggle obtained">' +
-        '<img class="clog-item-icon" src="' + iconUrl + '" alt="" onerror="this.style.display=\'none\'">' +
+        '<img class="clog-item-icon" loading="lazy" src="' + iconUrl + '" alt="" onerror="this.style.display=\'none\'">' +
         '<span class="clog-item-name">' + item.name + '</span>' +
         (obtained ? '<span class="clog-item-hint">✓ obtained</span>' : rateHtml) +
+        planAddBtn('clog', item.name, 'path-add-tile') +
         '</div>';
     });
     html += '</div>';
@@ -4414,13 +5849,14 @@ function cmpTotalLevel(s) {
   return SKILLS.reduce((sum, sk) => sum + (s[sk.name.toLowerCase()] || 1), 0);
 }
 
+// tierMin / tierMax are list POSITIONS (from psTierRanges), not IDs.
 function cmpUnlockCount(stats, tierMin, tierMax) {
   if (!stats || !Object.keys(stats).length) return 0;
   const cb = cmpCombatLevel(stats);
   const tot = cmpTotalLevel(stats);
   let count = 0;
-  for (const item of SPINE_DATA) {
-    if (item.order < tierMin || item.order > tierMax) continue;
+  for (const item of getActiveData()) {
+    if (item._pos < tierMin || item._pos > tierMax) continue;
     const reqs = parseSkillReqs(item.skillReqs);
     if (!reqs.length) { count++; continue; }
     let ok = true;
@@ -4511,28 +5947,15 @@ async function fetchHiscoresForCompare(rsn) {
     if (resp.ok) {
       const data = await resp.json();
       if (data && (data.skills || data.activities)) {
-        const stats = {};
+        const stats = {}, xp = {};
         (data.skills || []).forEach(s => {
           const key = skillMap[s.name];
           if (key && s.level > 0) stats[key] = Math.max(1, s.level);
+          if (key && s.xp >= 0) xp[key] = s.xp;
+          if (s.name === 'Overall' && s.xp > 0) xp.overall = s.xp;
         });
-        const kc = {};
-        const spineNameMap = {};
-        SPINE_DATA.forEach(item => {
-          if (item.entryType === 'boss' || item.type === 'Boss') {
-            spineNameMap[item.name.toLowerCase().replace(/[^a-z0-9]/g, '')] = item.order;
-          }
-        });
-        (data.activities || []).forEach(activity => {
-          const score = activity.score;
-          if (!score || score < 1) return;
-          const norm = activity.name.toLowerCase().replace(/[^a-z0-9]/g, '');
-          if (spineNameMap[norm] !== undefined) { kc[spineNameMap[norm]] = score; return; }
-          for (const [spineName, order] of Object.entries(spineNameMap)) {
-            if (norm.includes(spineName) || spineName.includes(norm)) { kc[order] = score; break; }
-          }
-        });
-        return { stats, kc };
+        const kc = psKcFromActivities(data.activities);
+        return { stats, kc, xp };
       }
     }
   } catch { /* falls through to error below */ }
@@ -4546,15 +5969,24 @@ async function loadComparePlayer(id) {
   const statusEl = document.getElementById('cmp-status-' + id);
   const rsn = input ? input.value.trim() : '';
   if (!rsn) return;
+  if (!/^[A-Za-z0-9 _-]{1,12}$/.test(rsn)) {
+    slot.statusCls = 'error'; slot.statusMsg = '✗ That isn\'t a valid OSRS name.';
+    if (statusEl) { statusEl.className = 'compare-status error'; statusEl.textContent = slot.statusMsg; }
+    return;
+  }
   slot.rsn = rsn;
-  slot.stats = null; slot.kc = null;
+  slot.stats = null; slot.kc = null; slot.xp = null; slot.done = null; slot.clog = null;
   slot.statusCls = 'loading'; slot.statusMsg = '⏳ Looking up ' + rsn + '…';
   if (statusEl) { statusEl.className = 'compare-status loading'; statusEl.textContent = slot.statusMsg; }
   try {
-    const result = await fetchHiscoresForCompare(rsn);
-    slot.stats = result.stats;
-    slot.kc = result.kc;
-    slot.statusCls = 'success'; slot.statusMsg = '✓ Loaded ' + rsn;
+    // hiscores plus whatever they've synced with the plugin (quests, diaries, log)
+    const m = await psLoadMember(rsn);
+    if (slot.rsn !== rsn) return;                // looked up someone else in this slot meanwhile
+    if (m.error) throw new Error('Player not found or Hiscores unavailable');
+    slot.stats = m.stats; slot.kc = m.kc; slot.xp = m.xp;
+    slot.done = m.plugin ? m.done : null;        // null = not known
+    slot.clog = Object.keys(m.clog).length ? m.clog : null;
+    slot.statusCls = 'success'; slot.statusMsg = '✓ Loaded ' + rsn + (m.plugin ? '' : ' (hiscores only)');
     if (statusEl) { statusEl.className = 'compare-status success'; statusEl.textContent = slot.statusMsg; }
   } catch (e) {
     slot.statusCls = 'error'; slot.statusMsg = '✗ ' + e.message;
@@ -4581,6 +6013,10 @@ function loadCompareFromMyStats(id) {
   slot.rsn = rsn;
   slot.stats = Object.assign({}, playerStats);
   slot.kc = Object.assign({}, bossKC);
+  slot.xp = Object.assign({}, playerXP);
+  slot.done = completedSet.size ? new Set(completedSet) : null;
+  const myLog = Object.keys(clogObtained).filter(k => clogObtained[k]);
+  slot.clog = myLog.length ? Object.fromEntries(myLog.map(k => [k, true])) : null;
   slot.statusCls = 'success'; slot.statusMsg = '✓ Using your current stats';
   const input = document.getElementById('cmp-rsn-' + id);
   if (input) input.value = rsn;
@@ -4611,13 +6047,17 @@ function renderCompare() {
     const maxTot = Math.max(...loaded.map(p => cmpTotalLevel(p.stats)));
     const maxCB  = Math.max(...loaded.map(p => cmpCombatLevel(p.stats)));
     const maxUnl = Math.max(...loaded.map(p => cmpUnlockCount(p.stats, 1, Infinity)));
+    const txp = p => (p.xp && p.xp.overall) || null;
+    const maxXp = Math.max(...loaded.map(p => txp(p) || 0));
     return loaded.map((p, i) => {
       const tot = cmpTotalLevel(p.stats);
+      const xpT = txp(p);
       const cb  = cmpCombatLevel(p.stats);
       const unl = cmpUnlockCount(p.stats, 1, Infinity);
       return `<div class="cmp-summary-card">
         <div class="csn" style="border-left:3px solid ${CMP_COLORS[i % CMP_COLORS.length]};padding-left:0.5rem">${p.rsn}</div>
         <div class="cmp-stat-row"><span>Total Level</span><span class="val ${tot === maxTot ? 'win' : ''}">${tot.toLocaleString()}</span></div>
+        <div class="cmp-stat-row"><span>Total XP</span><span class="val ${xpT && xpT === maxXp ? 'win' : ''}" title="${xpT ? Math.floor(xpT).toLocaleString() + ' xp' : ''}">${xpT ? psFmtXp(xpT) : '—'}</span></div>
         <div class="cmp-stat-row"><span>Combat Level</span><span class="val ${cb === maxCB ? 'win' : ''}">${cb}</span></div>
         <div class="cmp-stat-row"><span>Entries Unlockable</span><span class="val ${unl === maxUnl ? 'win' : ''}">${unl}</span></div>
       </div>`;
@@ -4626,10 +6066,12 @@ function renderCompare() {
 
   // ── Tier unlock bars ──────────────────────────────────────
   function tierSection() {
+    const _rg = psTierRanges(getActiveData());
     return TIERS.map(t => {
-      const total = SPINE_DATA.filter(i => i.order >= t.minOrder && i.order <= t.maxOrder).length;
+      const r = _rg[t.id];
+      const total = Math.max(0, r[1] - r[0] + 1);
       const bars = loaded.map((p, i) => {
-        const u = cmpUnlockCount(p.stats, t.minOrder, t.maxOrder);
+        const u = cmpUnlockCount(p.stats, r[0], r[1]);
         const pct = total > 0 ? Math.round(u / total * 100) : 0;
         const col = CMP_COLORS[i % CMP_COLORS.length];
         return `<div class="cmp-tier-bar-row">
@@ -4654,12 +6096,18 @@ function renderCompare() {
     return CMP_SKILL_ORDER.map(skillName => {
       const key = skillName.toLowerCase();
       const vals = loaded.map(p => p.stats[key] || 1);
-      const maxVal = Math.max(...vals);
-      const minVal = Math.min(...vals);
+      // XP decides the winner when every player has it (so two 99s still rank by XP)
+      const xps = loaded.map(p => (p.xp && p.xp[key] != null) ? p.xp[key] : null);
+      const useXp = xps.every(x => x != null);
+      const score = useXp ? xps : vals;
+      const maxVal = Math.max(...score);
+      const minVal = Math.min(...score);
       const valSpans = vals.map((v, i) => {
-        const cls = vals.length > 1 ? (v === maxVal && maxVal !== minVal ? 'win' : v === minVal && maxVal !== minVal ? 'lose' : 'tie') : 'tie';
+        const sc = score[i];
+        const cls = vals.length > 1 ? (sc === maxVal && maxVal !== minVal ? 'win' : sc === minVal && maxVal !== minVal ? 'lose' : 'tie') : 'tie';
+        const x = xps[i];
         return (i > 0 ? '<span class="sdiv">·</span>' : '') +
-               `<span class="sv ${cls}">${v}</span>`;
+               `<span class="sv ${cls}"${x != null ? ` title="${Math.floor(x).toLocaleString()} xp"` : ''}>${v}${x != null ? `<small class="sv-xp">${psFmtXp(x)}</small>` : ''}</span>`;
       }).join('');
       return `<div class="cmp-skill-row">
         <img src="${iconMap[skillName] || ''}" alt="">
@@ -4693,17 +6141,69 @@ function renderCompare() {
     return `<div class="cmp-kc-wrap" style="overflow-x:auto"><table class="cmp-kc-table"><thead>${header}</thead><tbody>${body}</tbody></table></div>`;
   }
 
-  // ── Coming Soon section (plugin-gated) ────────────────────
-  function comingSoonSection(title, ghostRowCount) {
-    const ghostRows = Array(ghostRowCount).fill('<div class="cmp-ghost-row"></div>').join('');
-    return `<div class="cmp-coming-soon-wrap">
-      <div class="cmp-ghost-rows">${ghostRows}</div>
-      <div class="cmp-coming-soon-overlay">
-        <span class="cs-icon">🔌</span>
-        <span class="cs-title">${title}</span>
-        <span class="cs-sub">Requires the ProgressScape RuneLite plugin — install it from the Plugin Hub and sync to unlock this.</span>
-      </div>
-    </div>`;
+  // ── Quests, diaries, collection log (from the plugin, or ticked by hand for "Use Mine") ──
+  // field: 'done' or 'clog'. A player without that data shows as "not synced", never as 0.
+  function cmpBars(field, total, countFn) {
+    const vals = loaded.map(p => p[field] ? countFn(p) : null);
+    return `<div class="cmp-tier-card"><div class="cmp-tier-bars">` + loaded.map((p, i) => {
+      const v = vals[i];
+      return `<div class="cmp-tier-bar-row cmp-wide">
+        <span class="pname" title="${p.rsn}">${p.rsn}</span>
+        <div class="cmp-tier-bar-track"><div class="cmp-tier-bar-fill" style="width:${v == null ? 0 : Math.round(v / total * 100)}%;background:${CMP_COLORS[i % CMP_COLORS.length]}"></div></div>
+        <span class="pct">${v == null ? 'not synced' : v.toLocaleString() + ' / ' + total.toLocaleString()}</span>
+      </div>`; }).join('') + '</div></div>';
+  }
+  function cmpNeedPlugin(what) {
+    return `<p class="cmp-none">Nobody here has synced their ${what} yet. It fills in once they use the ProgressScape RuneLite plugin.</p>`;
+  }
+  function cmpTick(known, has) {
+    return known ? (has ? '<td class="win">✓<span class="ps-sr">done</span></td>' : '<td class="cmp-no">–<span class="ps-sr">not done</span></td>')
+                 : '<td class="cmp-no">?<span class="ps-sr">not known</span></td>';
+  }
+  const headRow = first => `<tr><th>${first}</th>${loaded.map(p => `<th>${p.rsn}</th>`).join('')}</tr>`;
+  const cmpTable = (first, body) => `<div class="cmp-kc-wrap" style="overflow-x:auto"><table class="cmp-kc-table"><thead>${headRow(first)}</thead><tbody>${body}</tbody></table></div>`;
+  // rows where the players with data don't all match
+  function cmpDiffs(field, items, has, label, noun) {
+    const known = loaded.filter(p => p[field]);
+    if (known.length < 2) return '';
+    const diff = items.filter(it => { const n = known.filter(p => has(p, it)).length; return n > 0 && n < known.length; });
+    if (!diff.length) return `<p class="cmp-none">No differences: you have all the same ${noun}.</p>`;
+    const LIM = 150;
+    return `<details class="cmp-more"><summary>Show the ${diff.length.toLocaleString()} ${noun} you differ on</summary>` +
+      cmpTable(label, diff.slice(0, LIM).map(it => `<tr><td>${_psEsc(it.name)}</td>${loaded.map(p => cmpTick(!!p[field], p[field] && has(p, it))).join('')}</tr>`).join('')) +
+      (diff.length > LIM ? `<p class="cmp-none">Showing the first ${LIM}.</p>` : '') + '</details>';
+  }
+  const uniq = (list, key) => { const seen = {}; return list.filter(x => { const k = key(x); if (seen[k]) return false; seen[k] = 1; return true; }); };
+  const doneHas = (p, e) => p.done.has(e.order);
+
+  function questSection() {
+    if (!loaded.some(p => p.done)) return cmpNeedPlugin('quests');
+    const qs = uniq(getActiveData().filter(e => e.type === 'Quest' || e.type === 'Miniquest'), e => e.order);
+    return cmpBars('done', psQuestCount(new Set()).total, p => psQuestCount(p.done).done) + cmpDiffs('done', qs, doneHas, 'Quest', 'quests');
+  }
+  function diarySection() {
+    if (!loaded.some(p => p.done)) return cmpNeedPlugin('diaries');
+    const ds = uniq(getActiveData().filter(e => e.type === 'Diary'), e => e.order);
+    const T = ['Easy', 'Medium', 'Hard', 'Elite'], reg = {};
+    ds.forEach(e => { const m = /^(Easy|Medium|Hard|Elite) (.+) Diary$/.exec(e.name); if (m) (reg[m[2]] = reg[m[2]] || {})[m[1]] = e.order; });
+    const body = Object.keys(reg).sort().map(k => `<tr><td>${_psEsc(k)}</td>` + loaded.map(p => p.done
+      ? `<td><span class="cmp-pips">${T.map(t => { const d = p.done.has(reg[k][t]); return `<i class="${d ? 'on' : ''}" title="${t}: ${d ? 'done' : 'not done'}">${t === 'Elite' ? 'El' : t[0]}<span class="ps-sr">${t} ${d ? 'done' : 'not done'}</span></i>`; }).join('')}</span></td>`
+      : '<td class="cmp-no">?<span class="ps-sr">not known</span></td>').join('') + '</tr>').join('');
+    return cmpBars('done', ds.length, p => ds.filter(e => p.done.has(e.order)).length) + '<div style="height:0.6rem"></div>' + cmpTable('Diary', body);
+  }
+  function clogSection() {
+    if (typeof CLOG_DATA === 'undefined' || !loaded.some(p => p.clog)) return cmpNeedPlugin('collection log');
+    const items = uniq(CLOG_DATA, x => x.name.toLowerCase() + '|' + (x.slotNo || 1));
+    const has = (p, it) => !!p.clog[it.name.toLowerCase()];
+    const cats = uniq(CLOG_DATA, x => x.category).map(x => x.category);
+    const body = cats.map(c => {
+      const list = uniq(CLOG_DATA.filter(x => x.category === c), x => x.name.toLowerCase() + '|' + (x.slotNo || 1));
+      const v = loaded.map(p => p.clog ? list.filter(it => has(p, it)).length : null), kn = v.filter(x => x != null), mx = Math.max(...kn), mn = Math.min(...kn);
+      return `<tr><td>${c} <small class="cmp-of">of ${list.length.toLocaleString()}</small></td>` + v.map(x => x == null ? '<td class="cmp-no">?<span class="ps-sr">not known</span></td>'
+        : `<td class="${mx !== mn && x === mx ? 'win' : ''}">${x.toLocaleString()}</td>`).join('') + '</tr>';
+    }).join('');
+    return cmpBars('clog', items.length, p => items.filter(it => has(p, it)).length) + '<div style="height:0.6rem"></div>' + cmpTable('Section', body) +
+      cmpDiffs('clog', uniq(items, x => x.name.toLowerCase()), has, 'Item', 'log items');
   }
 
   // ── Legend ────────────────────────────────────────────────
@@ -4721,7 +6221,7 @@ function renderCompare() {
     <div class="cmp-summary">${summaryCards()}</div>
 
     <div class="cmp-section-title">Content Unlockable by Tier
-      <span style="font-weight:400;letter-spacing:0;text-transform:none;font-family:'Source Sans 3',sans-serif;font-size:0.78rem;color:var(--stone-lighter);margin-left:0.5rem">(skill reqs met, excl. QP &amp; quest prereqs)</span>
+      <span style="font-weight:400;letter-spacing:0;text-transform:none;font-family:'Source Sans 3',sans-serif;font-size:0.78rem;color:var(--text-muted);margin-left:0.5rem">(skill reqs met, excl. QP &amp; quest prereqs)</span>
     </div>
     <div class="cmp-tier-grid">${tierSection()}</div>
 
@@ -4732,13 +6232,13 @@ function renderCompare() {
     ${kcTable()}
 
     <div class="cmp-section-title">Quest Completions</div>
-    ${comingSoonSection('Quest Completion Data', 6)}
+    ${questSection()}
 
     <div class="cmp-section-title">Achievement Diaries</div>
-    ${comingSoonSection('Diary Completion Data', 4)}
+    ${diarySection()}
 
     <div class="cmp-section-title">Collection Log</div>
-    ${comingSoonSection('Collection Log Data', 5)}
+    ${clogSection()}
   `;
 }
 
@@ -4752,11 +6252,26 @@ function renderCompare() {
 // Merges SPINE_DATA stub with BOSS_DATA enrichment.
 // Returns a unified boss object with normalised drops:
 //   { name, rate, id, qty, gphr }
+// Boss pictures live in img/bosses (small copies of the wiki's). Names listed here load from there;
+// anything else falls back to the wiki. To add one: save img/bosses/<name>.webp and add <name> below.
+var PS_BOSS_IMG = 'abyssal_sire amoxliatl araxxor barbarian_assault blood_moon brutus bryophyta callisto cerberus chambers_of_xeric chaos_elemental combat_achievements commander_zilyana corporeal_beast corrupted_hunllef crazy_archaeologist crystalline_hunllef dagannoth_rex demonic_brutus demonic_gorilla deranged_archaeologist doom_of_mokhaiotl duke_sucellus general_graardor giant_mole grotesque_guardians hespori k_ril_tsutsaroth kalphite_queen king_black_dragon kraken kree_arra nex obor royal_titans sarachnis scorpia scurrius shellbane_gryphon skotizo sol_heredit tempoross the_hueycoatl the_leviathan the_mimic the_nightmare the_whisperer theatre_of_blood thermonuclear_smoke_devil tombs_of_amascut tormented_demon tzkal_zuk tztok_jad vardorvis venenatis vet_ion vorkath wintertodt yama zalcano zulrah'.split(' ');
+var PS_BOSS_IMG_ALIAS = { 'abyssal_sire_(phase_1)': 'abyssal_sire', 'chambers_of_xeric_logo': 'chambers_of_xeric', 'theatre_of_blood_logo': 'theatre_of_blood',
+  'tormented_demon_(1)': 'tormented_demon', 'zulrah_(serpentine)': 'zulrah' };
+// names the wiki doesn't have -> the file it does have
+var PS_WIKI_IMG_FIX = { 'Alchemical_Hydra.png': 'Alchemical_Hydra_(serpentine).png', 'Phantom_Muspah.png': 'Phantom_Muspah_(ranged).png', 'Barrows_brothers.png': 'Barrows_minigame.png' };
+function psBossImg(url) {
+  if (!url) return url;
+  var file = decodeURIComponent(String(url).split('/').pop());
+  var k = file.replace(/\.\w+$/, '').toLowerCase().replace(/[^a-z0-9()]+/g, '_').replace(/^_+|_+$/g, '');
+  k = PS_BOSS_IMG_ALIAS[k] || k;
+  if (PS_BOSS_IMG.indexOf(k) >= 0) return 'img/bosses/' + k + '.webp';
+  return PS_WIKI_IMG_FIX[file] ? PS_WIMG + PS_WIKI_IMG_FIX[file] : url;
+}
 function getBossRichData(spineItem) {
   var rich = bossFor(spineItem);
   var merged = Object.assign({}, spineItem);
   if (rich) {
-    merged.image        = rich.image        || null;
+    merged.image        = psBossImg(rich.image) || null;
     merged.location     = rich.location     || spineItem.location || '';
     merged.weakness     = rich.weakness     || null;
     merged.combatLevel  = rich.combatLevel  || null;
@@ -4939,11 +6454,11 @@ function buildBossCardHtml(boss) {
 
   var tierClass = (boss.bossTier || '').toLowerCase().replace(' tier', '').trim();
   var tierHtml = boss.bossTier
-    ? '<span class="boss-tier tier-' + tierClass + '" style="font-size:0.68rem">' + boss.bossTier + '</span>'
+    ? '<span class="boss-tier tier-' + tierClass + '" style="font-size:0.7rem">' + boss.bossTier + '</span>'
     : '';
 
   var imageHtml = rich.image
-    ? '<img class="bc-boss-img" src="' + rich.image + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">'
+    ? '<img class="bc-boss-img" src="' + psBossImg(rich.image) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">'
     : '';
 
   var cardClass = 'boss-card' + (allDone ? ' bc-all-done' : '');
@@ -5086,6 +6601,7 @@ function buildBossCardHtml(boss) {
     dryHtml +
     petHtml +
     caRowHtml +
+    '<div class="bc-path-row">' + planAddBtn('spine', boss.order) + '</div>' +
     '</div>';
 }
 
@@ -5256,11 +6772,11 @@ function renderRotation() {
 
     return catHtml +
       '<div class="rot-row" onclick="openDetail(' + s.spine.order + ')">' +
-        (s.rich.image ? '<img class="rot-img" src="' + s.rich.image + '" alt="" onerror="this.style.display=\'none\'">' : '<div class="rot-img-placeholder"></div>') +
+        (s.rich.image ? '<img class="rot-img" src="' + psBossImg(s.rich.image) + '" alt="" onerror="this.style.display=\'none\'">' : '<div class="rot-img-placeholder"></div>') +
         '<div class="rot-info">' +
           '<div class="rot-name">' +
             '<span>' + s.spine.name + '</span>' +
-            '<span class="boss-tier tier-' + tierClass + '" style="font-size:0.65rem;margin-left:0.4rem">' + (s.spine.bossTier || '') + '</span>' +
+            '<span class="boss-tier tier-' + tierClass + '" style="font-size:0.7rem;margin-left:0.4rem">' + (s.spine.bossTier || '') + '</span>' +
           '</div>' +
           '<div class="rot-meta">' + kcStr + expectedStr + '</div>' +
           '<div class="rot-drops">' + (topMissing || '<span class="rot-drop" style="color:var(--text-muted)">All drops obtained</span>') + '</div>' +
@@ -5286,17 +6802,11 @@ var caActiveTier = 'All';
 var caHideDone = false;
 var caOverviewCollapsed = false;
 
-var CA_REWARDS = [
-  { pts: 41,   label: "Hilt 1" },
-  { pts: 161,  label: "Hilt 2" },
-  { pts: 416,  label: "Hilt 3" },
-  { pts: 1064, label: "Hilt 4" },
-  { pts: 1904, label: "Hilt 5" },
-  { pts: 2630, label: "Hilt 6" }
-];
-
+// Reward thresholds = total points of each tier and every tier below it (how the
+// game sets them), worked out from CA_DATA so new tasks update them automatically.
+var CA_REWARDS = psCaThresholds();
 var CA_TIERS = ['Easy','Medium','Hard','Elite','Master','Grandmaster'];
-var CA_TOTAL_PTS = 2630;
+var CA_TOTAL_PTS = CA_REWARDS[CA_REWARDS.length - 1].pts;
 
 function loadCaStorage() {
   try {
@@ -5312,6 +6822,9 @@ function loadCaStorage() {
     if (hd !== null) caHideDone = JSON.parse(hd);
   } catch(e) {}
 }
+// Load now, on every page. It used to load only on the Combat Tasks page, so a lookup from any other
+// page started from an empty list and saved over tasks ticked by hand.
+loadCaStorage();
 
 function saveCaStorage() {
   localStorage.setItem('osrs_ca_completed', JSON.stringify(caCompleted));
@@ -5524,7 +7037,7 @@ function renderCaTierSummary() {
   el.innerHTML =
     '<span><strong>' + summary.done + '/' + summary.total + '</strong> tasks done</span>' +
     '<span><strong>' + summary.donePts + '/' + summary.pts + '</strong> pts earned</span>' +
-    '<span style="color:var(--gold-dark)"><strong>' + (summary.total - summary.done) + '</strong> remaining</span>';
+    '<span style="color:var(--gold)"><strong>' + (summary.total - summary.done) + '</strong> remaining</span>';
 }
 
 function renderCaTaskList() {
@@ -5585,6 +7098,7 @@ function renderCaTaskList() {
         '<div class="ca-task-right">' +
           '<span class="ca-type-badge ' + typeClass + '">' + t.type + '</span>' +
           '<span class="ca-task-tier-badge ' + tierKey + '">' + t.tier + '</span>' +
+          planAddBtn('ca', t.id) +
         '</div>' +
       '</div>';
     }).join('');
@@ -5615,6 +7129,22 @@ function toggleCaTask(id) {
 
 // Helper: get CA tasks for a spine entry. Accepts an entry object (preferred —
 // matches on spineId) or a bare name (legacy fallback).
+function psCaThresholds() {
+  var tiers = ['Easy','Medium','Hard','Elite','Master','Grandmaster'], fallback = [41, 161, 416, 1064, 1904, 2630];
+  var data = (typeof CA_DATA !== 'undefined' && CA_DATA.length) ? CA_DATA : null, sum = 0;
+  return tiers.map(function(t, i) {
+    if (data) data.forEach(function(x) { if (x.tier === t) sum += x.points || 0; });
+    return { pts: data ? sum : fallback[i], label: 'Hilt ' + (i + 1), tier: t };
+  });
+}
+
+// Combat task by the game's own task id (used by the plugin and the boss cards)
+function getCaByGameId(gameId) {
+  if (typeof CA_DATA === 'undefined') return null;
+  if (!getCaByGameId._m) { getCaByGameId._m = {}; CA_DATA.forEach(function(t) { if (t.gameId != null) getCaByGameId._m[t.gameId] = t; }); }
+  return getCaByGameId._m[gameId] || null;
+}
+
 function getCaTasksForBoss(entry) {
   if (typeof CA_DATA === 'undefined') return [];
   if (entry && typeof entry === 'object' && entry.order != null) {
@@ -5661,22 +7191,24 @@ var PS_DATA_KEYS = [
   'osrs_spine_stats', 'osrs_spine_qp', 'osrs_spine_completed',
   'osrs_spine_notes', 'osrs_spine_kc', 'osrs_spine_drops',
   'osrs_spine_spinhistory', 'osrs_spine_ironman', 'osrs_spine_opentiers',
-  'osrs_spine_badges_seen', 'osrs_ca_completed', 'osrs_ca_hide_done',
+  'osrs_spine_badges_seen', 'osrs_spine_questitems', 'osrs_spine_diarytasks', 'osrs_spine_diarytasks_plugin', 'osrs_ca_completed', 'osrs_ca_hide_done',
   'osrs_ca_overview_collapsed', 'osrs_custom_plan', 'ps_clog_obtained',
-  'ps_last_rsn', 'ps_last_sync_ts'
+  'ps_last_rsn', 'ps_last_sync_ts', 'osrs_spine_xp', 'ps_tiers_seen',
+  'ps_bank'
 ];
 
 function psClearAllData() {
   if (!confirm(
     'Clear all ProgressScape data on this device?\n\n' +
     'This removes your skills, quest and diary progress, boss kill counts, ' +
-    'collection log, Combat Achievements, custom plans and notes, and the ' +
-    'remembered RSN.\n\nThis cannot be undone.'
+    'collection log, Combat Achievements, custom plans and notes, Bank Sorter bank, and the ' +
+    'remembered RSN, for every player saved here.\n\nThis cannot be undone.'
   )) return;
 
   PS_DATA_KEYS.forEach(function (k) {
     try { localStorage.removeItem(k); } catch (e) {}
   });
+  try { psStashKeys().forEach(function (k) { localStorage.removeItem(k); }); } catch (e) {}
 
   // In-memory state has to be reset too, or the next save writes it all back.
   try { completedSet.clear(); } catch (e) {}
@@ -5723,6 +7255,31 @@ function psInjectClearBtn() {
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', psInjectClearBtn);
 } else { psInjectClearBtn(); }
+
+// "More" menu at the end of the navigation, on every page
+var PS_MORE_PAGES = [['tools.html', 'Tools'], ['group.html', 'Group'], ['welcome-back.html', 'Welcome Back']];
+function psInjectMoreMenu() {
+  var nav = document.querySelector('header nav');
+  if (!nav || document.getElementById('ps-more')) return;
+  var here = location.pathname.split('/').pop();
+  if (here === 'bank.html') here = 'tools.html';   // tool pages count as Tools in the menu
+  var on = PS_MORE_PAGES.some(function(p) { return p[0] === here; });
+  var d = document.createElement('details');
+  d.id = 'ps-more'; d.className = 'ps-more';
+  d.innerHTML = '<summary class="nav-btn' + (on ? ' active' : '') + '">More ▾</summary><div class="ps-more-menu">' +
+    PS_MORE_PAGES.map(function(p) { return '<a href="' + p[0] + '"' + (p[0] === here ? ' aria-current="page"' : '') + '>' + p[1] + '</a>'; }).join('') + '</div>';
+  nav.appendChild(d);
+  d.addEventListener('toggle', function() {      // keep the menu on screen on narrow phones
+    var m = d.querySelector('.ps-more-menu'); m.style.transform = '';
+    if (!d.open) return;
+    var b = m.getBoundingClientRect(), W = document.documentElement.clientWidth, dx = 0;
+    if (b.right > W - 8) dx = W - 8 - b.right; else if (b.left < 8) dx = 8 - b.left;
+    if (dx) m.style.transform = 'translateX(' + Math.round(dx) + 'px)';
+  });
+  document.addEventListener('click', function(e) { if (d.open && !d.contains(e.target)) d.open = false; });
+  d.addEventListener('keydown', function(e) { if (e.key === 'Escape') { d.open = false; d.querySelector('summary').focus(); } });
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', psInjectMoreMenu); else psInjectMoreMenu();
 
 function psInjectThemeToggle() {
   var host = document.querySelector('.header-right');

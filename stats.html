@@ -66,7 +66,7 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
   <div class="stats-page">
     <h2>My Stats</h2>
     <p style="color:var(--text-muted);font-size:0.88rem;margin-bottom:1.25rem;font-family:'Source Sans 3',sans-serif;font-style:italic">
-      Enter your skill levels manually, or look up your RSN to auto-fill from the hiscores.
+      Enter your skill levels manually, or look up your RSN to auto-fill levels, XP and ranks from the hiscores.
     </p>
     <div style="display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;margin-bottom:1.5rem;">
       <input type="text" id="rsn-input-stats" placeholder="Enter username…"
@@ -92,6 +92,14 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
         <span style="font-family:'Cinzel',serif;font-size:0.72rem;font-weight:600;color:var(--text-muted);letter-spacing:0.08em;text-transform:uppercase">Total Level</span>
         <span id="total-level-display" style="font-family:'Cinzel',serif;font-size:1.4rem;font-weight:700;color:var(--gold)">—</span>
       </div>
+      <div style="background:var(--stone-mid);border:1px solid var(--stone-lighter);border-radius:4px;padding:0.75rem 1.25rem;display:flex;align-items:center;gap:1rem">
+        <span style="font-family:'Cinzel',serif;font-size:0.72rem;font-weight:600;color:var(--text-muted);letter-spacing:0.08em;text-transform:uppercase">Total XP</span>
+        <span id="total-xp-display" style="font-family:'Cinzel',serif;font-size:1.4rem;font-weight:700;color:var(--gold)">—</span>
+      </div>
+      <div style="background:var(--stone-mid);border:1px solid var(--stone-lighter);border-radius:4px;padding:0.75rem 1.25rem;display:flex;align-items:center;gap:1rem">
+        <span style="font-family:'Cinzel',serif;font-size:0.72rem;font-weight:600;color:var(--text-muted);letter-spacing:0.08em;text-transform:uppercase">Overall Rank</span>
+        <span id="overall-rank-display" style="font-family:'Cinzel',serif;font-size:1.4rem;font-weight:700;color:var(--gold)">—</span>
+      </div>
     </div>
     <div style="background:var(--stone-mid);border:1px solid var(--stone-lighter);border-radius:4px;padding:1rem 1.25rem;margin-top:1rem;">
       <p style="font-family:'Cinzel',serif;font-size:0.72rem;font-weight:600;color:var(--text-muted);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:0.5rem">Quest Points</p>
@@ -100,6 +108,24 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
           style="background:var(--stone);border:1px solid var(--stone-lighter);border-radius:3px;color:var(--gold);font-family:'Cinzel',serif;font-size:1.1rem;font-weight:700;padding:0.4rem 0.75rem;width:80px;outline:none;text-align:center">
         <span style="font-size:0.85rem;color:var(--text-muted)">Current quest points (used to check QP requirements)</span>
       </div>
+    </div>
+
+    <!-- Other hiscores (clues, minigames) - filled by psRenderSkillXP -->
+    <div id="ps-hiscores-wrap" class="ps-panel" style="display:none">
+      <p class="ps-panel-title">Hiscores</p>
+      <div id="ps-hiscores" class="ps-hs-list"></div>
+    </div>
+
+    <!-- Players like you - filled by psRenderPeers -->
+    <div class="ps-panel">
+      <p class="ps-panel-title">Players Like You</p>
+      <div id="ps-peers"></div>
+    </div>
+
+    <!-- Progress history - filled by psRenderHistory -->
+    <div class="ps-panel">
+      <p class="ps-panel-title">Progress History</p>
+      <div id="ps-history"></div>
     </div>
 
     <!-- ===== ACCOUNT DASHBOARD ===== -->
@@ -137,10 +163,12 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 <button id="back-to-top" class="back-to-top" onclick="scrollToTop()" title="Back to top">&#9650;</button>
 
 <script src="data.js"></script>
+<script src="ironman_data.js"></script>
 <script src="boss_data.js"></script>
 <script src="clog_data.js"></script>
 <script src="ca_data.js"></script>
 <script src="shared.js"></script>
+<script src="insights.js"></script>
 <script>
 // Stats page init
 (function() {
@@ -148,6 +176,8 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
     buildSkillsGrid();
     updateCombatDisplay();
     renderDashboard();
+    psRenderSkillXP();
+    psRenderHistory('ps-history', psGetLastRsn());
   }
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);

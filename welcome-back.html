@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Returning to OSRS? What's New Since You Left | ProgressScape</title>
+<meta name="description" content="Pick when you last played Old School RuneScape and see every quest and boss added since, which ones you can do now, and where they fit in your progression.">
+<link rel="canonical" href="https://progressscape.net/welcome-back.html">
+
+<meta property="og:type"         content="website">
+<meta property="og:url"          content="https://progressscape.net/welcome-back.html">
+<meta property="og:title"        content="What's New in OSRS Since You Left">
+<meta property="og:description"  content="Pick when you last played Old School RuneScape and see every quest and boss added since, which ones you can do now, and where they fit in your progression.">
+<meta property="og:image"        content="https://progressscape.net/og-image.png">
+<meta property="og:image:width"  content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt"    content="ProgressScape — OSRS Progression Tracker">
+<meta property="og:site_name"    content="ProgressScape">
+<meta property="og:locale"       content="en_GB">
+<meta name="twitter:card"        content="summary_large_image">
+<meta name="twitter:title"       content="What's New in OSRS Since You Left">
+<meta name="twitter:description" content="Pick when you last played Old School RuneScape and see every quest and boss added since, which ones you can do now, and where they fit in your progression.">
+<meta name="twitter:image"       content="https://progressscape.net/og-image.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=MedievalSharp&family=Cinzel:wght@400;600;700&family=Source+Sans+3:wght@300;400;600&display=swap" rel="stylesheet">
+<script>
+(function(){try{var t=localStorage.getItem('ps_theme');
+if(!t)t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
+document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
+</script>
+<meta name="color-scheme" content="dark light">
+<link rel="stylesheet" href="shared.css">
+<!-- Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-8YXGC1W0GW"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  // The address can hold player names, which must not be sent to analytics
+  gtag('set', { page_location: location.origin + location.pathname });
+  gtag('config', 'G-8YXGC1W0GW');
+</script>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <a href="index.html" title="Home"><img src="./ProgressionScape_Logo_v1.png" alt="ProgressScape" class="site-title-img"></a>
+        <nav>
+      <a href="progression.html" class="nav-btn">Progression</a>
+      <a href="stats.html"  class="nav-btn">My Stats</a>
+      <a href="bosses.html" class="nav-btn">Bosses</a>
+      <a href="combat.html" class="nav-btn">Combat Tasks</a>
+      <a href="clog.html"   class="nav-btn">Collection Log</a>
+      <a href="planner.html" class="nav-btn">Custom Path</a>
+      <a href="compare.html" class="nav-btn">Compare</a>
+    </nav>
+    <div class="header-right">
+      <button id="ironman-toggle-btn" class="ironman-toggle-btn" onclick="toggleIronman()" title="Ironman Mode: OFF">
+        <img class="im-icon" src="https://oldschool.runescape.wiki/images/Ironman_chat_badge.png" alt="Ironman" style="width:16px;height:16px;object-fit:contain;image-rendering:pixelated;vertical-align:middle;margin-right:2px;"> Ironman
+      </button>
+    </div>
+  </div>
+</header>
+
+<div class="page active">
+  <div class="stats-page">
+    <h1 class="ps-h1">Welcome Back</h1>
+    <p class="ps-lead">When did you last play? See every quest and boss added since, and which you can do right now.</p>
+    <div class="ps-row"><select id="wb-month" aria-label="Month" onchange="psWbPick()"></select><select id="wb-year" aria-label="Year" onchange="psWbPick()"></select>
+      <button class="chip" onclick="psWbAgo(6)">6 months ago</button><button class="chip" onclick="psWbAgo(12)">1 year</button><button class="chip" onclick="psWbAgo(24)">2 years</button><button class="chip" onclick="psWbAgo(60)">5 years</button></div>
+    <div id="wb-out" aria-live="polite"></div>
+  </div>
+</div>
+
+<button id="back-to-top" class="back-to-top" onclick="scrollToTop()" title="Back to top">&#9650;</button>
+
+<script src="data.js"></script>
+<script src="ironman_data.js"></script>
+<script src="release_data.js"></script>
+<script src="shared.js"></script>
+<script src="insights.js"></script>
+<script>
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", psWbInit); else psWbInit();
+</script>
+
+</body>
+</html>

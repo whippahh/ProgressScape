@@ -51,7 +51,7 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 <body>
 
 <h1>ProgressScape Privacy Policy</h1>
-<p class="updated">Last updated: 20 September 2026</p>
+<p class="updated">Last updated: 23 December 2026</p>
 
 <p>
     ProgressScape is a free Old School RuneScape progression tracker at
@@ -71,7 +71,8 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
     on the site, that progress is saved in your own browser's local storage and is never
     sent anywhere. It includes things like which entries you have completed, your skill
     levels, boss kill counts, collection log ticks, Combat Achievement ticks, custom plans
-    and notes, your last looked-up RSN, and your light/dark preference.
+    and notes, your last looked-up RSN, any bank you paste into the Bank Sorter, and your
+    light/dark preference.
 </p>
 <p>
     Because it lives in your browser, clearing your site data or switching device or browser
@@ -88,12 +89,31 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 <ul>
     <li>Your OSRS account username</li>
     <li>Your account type (Normal, Ironman, Hardcore Ironman, Ultimate Ironman, Group Ironman)</li>
+    <li>Your experience (XP) in each skill</li>
     <li>Quest completion status for all quests</li>
-    <li>Achievement Diary completion status (Easy, Medium, Hard, Elite) for all diary regions</li>
+    <li>Achievement Diary completion status (Easy, Medium, Hard, Elite) for all diary regions, including which tasks are done</li>
     <li>Combat Achievement tasks you have completed</li>
     <li>Boss kill counts, taken from the public OSRS hiscores and from in-game kill count chat messages</li>
     <li>Collection log items obtained, only when you manually trigger a sync</li>
 </ul>
+
+<h2>Progress history</h2>
+<p>
+    So you can see progress over time, the database keeps one snapshot per account per day (XP and
+    totals), and the date each quest, diary, Combat Achievement, collection log item or level 99 was
+    first seen as completed.
+</p>
+<p>
+    Looking up a username on the site also saves that account's XP from the public OSRS hiscores, at
+    most once per day. This applies to any username that is looked up, whether or not that player uses
+    the plugin.
+</p>
+
+<h2>Community percentages</h2>
+<p>
+    Lines such as "12% of players at your stage have done this" come from totals added up across all
+    synced accounts twice a day. Those totals are only counts and never include usernames.
+</p>
 
 <h2>What is never collected</h2>
 <ul>
@@ -107,8 +127,8 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 <h2>Your progress is public by username</h2>
 <p>
     This is the part worth reading twice. ProgressScape works by letting anyone type in an
-    RSN and see that account's progression, so anything the plugin uploads is readable by
-    anyone who knows or guesses your username. That is the point of the tracker, but it does
+    RSN and see that account's progression, so anything the plugin uploads, and the progress
+    history described above, is readable by anyone who knows or guesses your username. That is the point of the tracker, but it does
     mean you should not install the plugin if you would rather your progress stayed private.
     If you change your mind, you can have your data deleted using the contact details below.
 </p>
@@ -162,8 +182,8 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 
 <h2>Retention and deletion</h2>
 <p>
-    Uploaded data is kept for as long as you use the plugin. To have all data for your
-    account removed, email the address below with your OSRS username. Deletion will be
+    Uploaded data and progress history are kept until you ask for them to be deleted. To have
+    all data for your account removed, history included, email the address below with your OSRS username. Deletion will be
     completed within 7 days. Uninstalling the plugin stops any further uploads, but does not
     by itself remove what has already been sent — ask for deletion if you want it gone.
 </p>

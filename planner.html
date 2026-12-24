@@ -74,7 +74,7 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
         <button class="btn btn-ghost" style="font-size:0.72rem;padding:0.35rem 0.75rem" onclick="openShareModal()">📤 Share</button>
         <button class="btn btn-ghost" style="font-size:0.72rem;padding:0.35rem 0.75rem" onclick="openImportModal()">📥 Import</button>
         <input type="file" id="plan-import-input" accept=".json" style="display:none" onchange="importPlan(event)">
-        <button class="btn btn-ghost" style="font-size:0.72rem;padding:0.35rem 0.75rem;color:#e06060" onclick="clearPlan()">Clear</button>
+        <button class="btn btn-ghost" style="font-size:0.72rem;padding:0.35rem 0.75rem;color:var(--danger-2)" onclick="clearPlan()">Clear</button>
       </div>
     </div>
 
@@ -104,11 +104,11 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 
     <div id="planner-empty" class="planner-empty">
       <span>🗺</span>
-      <strong style="font-family:'Cinzel',serif;font-size:1rem;color:var(--gold-dark);font-style:normal;letter-spacing:1px;display:block;margin-bottom:0.5rem;">No Path Charted Yet</strong>
+      <strong style="font-family:'Cinzel',serif;font-size:1rem;color:var(--gold);font-style:normal;letter-spacing:1px;display:block;margin-bottom:0.5rem;">No Path Charted Yet</strong>
       Build your own goal list with tasks, custom entries &amp; notes.<br>
       Add items from the Progression list, or create your own below.
       <div style="display:flex;gap:0.75rem;justify-content:center;flex-wrap:wrap;margin-top:1.25rem;">
-        <button class="btn" onclick="location.href='index.html'" style="font-size:0.8rem">Browse Progression List</button>
+        <button class="btn" onclick="location.href='progression.html'" style="font-size:0.8rem">Browse Progression List</button>
         <button class="btn btn-ghost" onclick="openPlannerModal('custom')" style="font-size:0.8rem">+ Add Custom Entry</button>
       </div>
     </div>
@@ -283,6 +283,7 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 <button id="back-to-top" class="back-to-top" onclick="scrollToTop()" title="Back to top">&#9650;</button>
 
 <script src="data.js"></script>
+<script src="ironman_data.js"></script>
 <script src="boss_data.js"></script>
 <script src="clog_data.js"></script>
 <script src="ca_data.js"></script>
