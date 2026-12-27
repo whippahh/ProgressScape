@@ -10,7 +10,7 @@ function stGain(n, f) {
   return from === to || to.day < cut ? null : psHistValue(to, f) - psHistValue(from, f); }
 // Small game pictures. If one fails to load it leaves a gap, so the names stay lined up
 function stIc(u) { return '<img class="st-ic" src="' + (/^(https?:|img\/)/.test(u) ? u : PS_WIMG + u) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">'; }
-var ST_IC = { quest: 'Quest_point_icon.png', diary: 'Achievement_Diaries.png', boss: 'Skull_icon.png', unlock: 'Member_icon.png', act: 'Minigame_map_icon.png', ca: 'Combat_Achievements_-_hard_tier_icon.png', log: 'Collection_log.png', clue: 'Clue_scroll_%28hard%29.png' };
+var ST_IC = { quest: 'Quest_point_icon.png', diary: 'Achievement_Diaries.png', boss: 'Skull_%28status%29_icon.png', unlock: 'Member_icon.png', act: 'Minigame_map_icon.png', ca: 'Combat_Achievements_-_hard_tier_icon.png', log: 'Collection_log.png', clue: 'Clue_scroll_%28hard%29.png' };
 function stBossPic(e) { var r = e && bossFor(e); return r && r.image ? psBossImg(r.image) : ''; }
 function stBar(p) { return '<div class="hm-bar"><i style="width:' + Math.max(0, Math.min(100, p)).toFixed(1) + '%"></i></div>'; }
 function stRow(name, done, tot, href, extra) {

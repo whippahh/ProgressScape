@@ -60,7 +60,7 @@ function cpRounds() {
     ['Stats_icon.png', 'Total XP', f(function(p) { return p.xp.overall || SKILLS.reduce(function(a, s) { return a + (p.xp[s.name.toLowerCase()] || 0); }, 0) || null; }), psFmtXp],
     ['Stats_icon.png', 'XP this week', f(function(p) { return cpGained(p, 'total_xp', 7); }), psFmtXp],
     ['Combat_icon.png', 'Combat level', f(function(p) { return cmpCombatLevel(p.stats); })],
-    ['Skull_icon.png', 'Boss kills', f(function(p) { return Object.keys(p.kc).reduce(function(a, k) { return a + (p.kc[k] || 0); }, 0); })],
+    ['Skull_%28status%29_icon.png', 'Boss kills', f(function(p) { return Object.keys(p.kc).reduce(function(a, k) { return a + (p.kc[k] || 0); }, 0); })],
     ['Quest_point_icon.png', of('Quests', psQuestCount(new Set()).total), f(function(p) { return psQuestCount(p.done).done; }, 'done')],
     ['Achievement_Diaries.png', of('Diaries', di.length), f(function(p) { return di.filter(function(e) { return p.done.has(e.order); }).length; }, 'done')],
     ['Collection_log.png', of('Collection log', u.length), f(function(p) { return u.filter(function(n) { return p.clog[n]; }).length; }, 'clog')],
@@ -152,11 +152,11 @@ function cpDraw() {
   cpBar(); var el = $cp('out'), P = _cp.list, d = cpData(); el.className = 'cp-n' + P.length;
   if (!P.length) { el.innerHTML = '<p class="hm-muted">Add two or more players to see them side by side.</p>'; return; }
   if (P.length < 2) { el.innerHTML = cpPlayers(d); return; }
-  var bs = _cp.all.b ? d.bs : d.bs.slice(0, 10), cats = ['Bosses', 'Raids', 'Clues', 'Minigames', 'Other'], pic = { Bosses: 'Skull_icon.png', Raids: 'Twisted_bow.png', Clues: 'Clue_scroll_%28hard%29.png', Minigames: 'Minigame_map_icon.png', Other: 'Collection_log.png' };
+  var bs = _cp.all.b ? d.bs : d.bs.slice(0, 10), cats = ['Bosses', 'Raids', 'Clues', 'Minigames', 'Other'], pic = { Bosses: 'Skull_%28status%29_icon.png', Raids: 'Twisted_bow.png', Clues: 'Clue_scroll_%28hard%29.png', Minigames: 'Minigame_map_icon.png', Other: 'Collection_log.png' };
   var log = P.some(function(p) { return p.clog; }) ? cpTable(cats.map(function(c) { var u = {}; CLOG_DATA.forEach(function(i) { if (i.category === c) u[i.name.toLowerCase() + '|' + (i.slotNo || 1)] = i.name.toLowerCase(); }); u = Object.values(u); return [pic[c], c, P.map(function(p) { return p.clog ? u.filter(function(n) { return p.clog[n]; }).length : null; }), null, P.map(function() { return 'of ' + u.length; })]; })) : '<p class="hm-muted">Nobody here has synced a collection log yet.</p>';
   var R = cpRounds(); el.innerHTML = cpPlayers(d, R) + cpCard('XP and progress race', '<div id="cp-race"></div>', 'What everyone has gained, starting from zero.', '<span><button type="button" class="hm-link" onclick="cpLink(this)">Copy link</button><button type="button" class="hm-link" onclick="cpPic(this)">Save picture</button></span>') + '<div class="cp-grid"><div>' + cpCard('Scoreboard', cpTable(R), 'One point per row. Most points wins.') +
     cpCard('Skills', cpSkills(d)) + '</div><div>' +
-    cpCard('Boss kills', bs.length ? cpTable(bs.map(function(b) { return [cpBossPic(b.e) || 'Skull_icon.png', _psEsc(b.e.name), b.v, function(v) { return v ? v.toLocaleString() : '<span class="cp-na" title="Not ranked on the hiscores">—</span>'; }, null, b.win, 'cp-bp', true]; })) + (d.bs.length > 10 && !_cp.all.b ? '<button type="button" class="hm-link" style="margin-top:.8rem" onclick="_cp.all.b=true;cpDraw()">Show all ' + d.bs.length + ' bosses</button>' : '') : '<p class="hm-muted">No boss kills on the hiscores yet.</p>') +
+    cpCard('Boss kills', bs.length ? cpTable(bs.map(function(b) { return [cpBossPic(b.e) || 'Skull_%28status%29_icon.png', _psEsc(b.e.name), b.v, function(v) { return v ? v.toLocaleString() : '<span class="cp-na" title="Not ranked on the hiscores">—</span>'; }, null, b.win, 'cp-bp', true]; })) + (d.bs.length > 10 && !_cp.all.b ? '<button type="button" class="hm-link" style="margin-top:.8rem" onclick="_cp.all.b=true;cpDraw()">Show all ' + d.bs.length + ' bosses</button>' : '') : '<p class="hm-muted">No boss kills on the hiscores yet.</p>') +
     cpCard('Collection log', log) + cpCard('Diaries', P.some(function(p) { return p.done; }) ? cpDiary() : '<p class="hm-muted">Nobody here has synced diaries yet.</p>') + '</div></div>' + cpCard('Only they have', cpOnly()); cpRace(); }
 var _cpT; addEventListener('resize', function() { clearTimeout(_cpT); _cpT = setTimeout(cpRace, 150); });
 

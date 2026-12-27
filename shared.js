@@ -147,10 +147,10 @@ const SKILLS = [
 
 const TYPE_ICONS = {
   'Quest':         'https://oldschool.runescape.wiki/images/Quest_point_icon.png',
-  'Boss':          'https://oldschool.runescape.wiki/images/Skull_icon.png',
+  'Boss':          'https://oldschool.runescape.wiki/images/Skull_%28status%29_icon.png',
   'Activity/Goal': 'https://oldschool.runescape.wiki/images/Minigame_map_icon.png',
   'Unlock':        'https://oldschool.runescape.wiki/images/Member_icon.png',
-  'Miniquest':     'https://oldschool.runescape.wiki/images/Miniquest_icon.png',
+  'Miniquest':     'https://oldschool.runescape.wiki/images/Quest_start_icon.png',
   'Diary':         'https://oldschool.runescape.wiki/images/Achievement_Diaries.png',
 };
 
