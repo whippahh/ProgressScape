@@ -31,6 +31,152 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 </script>
 <meta name="color-scheme" content="dark light">
 <link rel="stylesheet" href="shared.css">
+<style>
+/* Custom Path (page-scoped). Uses the site's own tokens and hm- parts. */
+.cp { max-width: 1100px; margin: 0 auto; padding: 1.6rem 2rem 5rem; font: 1rem/1.5 'Source Sans 3', sans-serif; color: var(--text-light); }
+.cp h2 { font-family: 'Cinzel', serif; font-weight: 700; color: var(--gold); font-size: 1.12rem; margin: 0; letter-spacing: 0; }
+.cp button, .cp input { font-family: 'Source Sans 3', sans-serif; }
+.cp :focus-visible, .cp-menu :focus-visible, .ps-lk :focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.cp img.ic { width: 22px; height: 22px; object-fit: contain; flex: none; }
+
+/* goal picker */
+.cp-pick { max-width: 720px; margin: 2.2rem auto 0; }
+.cp-pick h1 { font-family: 'Cinzel', serif; font-size: 2rem; line-height: 1.2; color: var(--gold); margin: 0 0 .4rem; }
+.cp-pick > p { color: var(--text-muted); margin: 0 0 1.3rem; font-size: 1.05rem; }
+.cp-find { position: relative; }
+.cp-find input { width: 100%; box-sizing: border-box; min-height: 54px; padding: 0 1rem; background: var(--stone-mid); border: 1px solid var(--gold-dark); border-radius: 6px; color: var(--text-light); font-size: 1.1rem; }
+.cp-find input::placeholder { color: var(--text-muted); opacity: 1; }
+.cp-res { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px); max-height: 380px; overflow-y: auto; margin: 0; padding: .3rem; list-style: none; background: var(--stone-mid); border: 1px solid var(--gold-dark); border-radius: 6px; box-shadow: 0 8px 24px var(--shadow); }
+.cp-res li { display: flex; align-items: center; gap: .8rem; min-height: 46px; padding: 0 .7rem; border-radius: 4px; cursor: pointer; }
+.cp-res li[aria-selected="true"], .cp-res li:hover { background: var(--tint-1); }
+.cp-res li span { margin-left: auto; color: var(--text-muted); font-size: .92rem; white-space: nowrap; }
+.cp-res li.none { color: var(--text-muted); cursor: default; }
+.cp-pop { margin-top: 2rem; }
+.cp-pop ul { list-style: none; margin: .8rem 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 0 2rem; }
+.cp-pop button { display: flex; align-items: center; gap: .8rem; width: 100%; min-height: 54px; padding: 0 .3rem; background: none; border: 0; border-top: 1px solid var(--stone-light); color: var(--text-light); font-size: 1rem; font-weight: 600; text-align: left; cursor: pointer; }
+.cp-pop button:hover { color: var(--gold-light); background: var(--tint-1); }
+.cp-pop button span { margin-left: auto; font-weight: 400; color: var(--text-muted); white-space: nowrap; }
+.cp-pick > .cp-alt { margin: 1.6rem 0 0; font-size: 1rem; }
+
+/* header of a path */
+.cp-top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 1rem 2rem; }
+.cp-top h1 { font-family: 'Cinzel', serif; font-size: 1.7rem; line-height: 1.25; color: var(--gold); margin: 0; text-wrap: balance; }
+.cp-top p { margin: .3rem 0 0; color: var(--text-muted); }
+.cp-acts { display: flex; gap: .6rem; }
+.cp-acts .hm-btn { min-height: 44px; padding: 0 1.2rem; }
+.cp-prog { display: flex; align-items: center; gap: 1rem; margin: 1.1rem 0 1.4rem; }
+.cp-prog .hm-bar { flex: 1; height: 10px; }
+.cp-prog b { font-variant-numeric: tabular-nums; }
+
+/* next up */
+.cp-next { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; padding: 1.2rem 1.4rem; background: var(--stone-mid); border: 1px solid var(--gold-dark); border-radius: 6px; }
+.cp-next > div:first-child { flex: 1 1 320px; min-width: 0; }
+.cp-next small { font-size: .95rem; color: var(--gold); font-weight: 600; }
+.cp-next strong { display: flex; align-items: center; gap: .7rem; font-size: 1.4rem; line-height: 1.25; margin: .15rem 0 .25rem; }
+.cp-next p { margin: 0; color: var(--text-muted); }
+.cp-next .hm-btns { margin: 0; } .cp-next .hm-btn { min-height: 44px; padding: 0 1.2rem; } .cp-next .hm-btns .hm-btn:first-child { flex: 0 0 auto; }
+
+.cp-gap { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem 1.2rem; margin: 1rem 0 0; padding: .55rem 1rem; background: var(--tint-23); border: 1px solid var(--amber-9); border-radius: 6px; } .cp-gap .hm-link { min-height: 40px; } .cp-pick > .cp-gap { margin: 0 0 1.2rem; font-size: 1rem; color: var(--text-light); }
+.cp-load { color: var(--text-muted); padding: 2rem 0; }
+
+/* view switch */
+.cp-view { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem 1.4rem; margin: 1.6rem 0 .6rem; }
+.cp-view button.v { min-height: 44px; padding: 0 .1rem; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--text-muted); font-size: 1rem; font-weight: 600; cursor: pointer; }
+.cp-view button.v:hover { color: var(--text-light); } .cp-view button.v[aria-pressed="true"] { color: var(--gold); border-color: var(--gold); }
+.cp-view .hm-link, .cp-view em { margin-left: auto; } .cp-view em { font-style: normal; color: var(--text-muted); font-size: .95rem; }
+
+.cp-cols { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 1.1rem; align-items: start; }
+.cp-cols.one { grid-template-columns: minmax(0, 1fr); }
+.cp-col { display: grid; gap: 1.1rem; min-width: 0; }
+.cp-card { background: var(--stone-mid); border: 1px solid var(--stone-light); border-radius: 6px; padding: 1.1rem 1.3rem .5rem; min-width: 0; }
+.cp-hd { display: flex; align-items: baseline; gap: .7rem; margin-bottom: .5rem; } .cp-hd span { color: var(--text-muted); font-size: .95rem; }
+.cp-list { list-style: none; margin: 0; padding: 0; }
+
+.cp-row { display: flex; align-items: flex-start; gap: .75rem; padding: .7rem 0; border-top: 1px solid var(--stone-light); position: relative; }
+.cp-row > img.ic { margin-top: .1rem; }
+.cp-tick { flex: none; width: 24px; height: 24px; padding: 0; position: relative; background: var(--stone); border: 1px solid var(--stone-lighter); border-radius: 4px; color: var(--success-1); font-size: 15px; line-height: 1; cursor: pointer; }
+.cp-tick::before { content: ''; position: absolute; inset: -11px; }
+.cp-tick:hover { border-color: var(--gold); } .cp-tick[aria-checked="true"] { background: var(--green); border-color: var(--green-light); color: #fff; }
+.cp-main { flex: 1; min-width: 0; }
+.cp-name { display: block; max-width: 100%; padding: 0; background: none; border: 0; color: var(--text-light); font-size: 1.03rem; font-weight: 600; line-height: 1.45; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+button.cp-name:hover { color: var(--gold-light); text-decoration: underline; text-underline-offset: 3px; } div.cp-name { cursor: default; }
+.cp-goal { color: var(--gold); font-size: .92rem; font-weight: 600; margin-left: .4rem; white-space: nowrap; }
+.cp-sub { display: flex; flex-wrap: wrap; align-items: center; gap: .1rem .9rem; color: var(--text-muted); font-size: .94rem; }
+.cp-need { display: inline-flex; align-items: center; gap: .35rem; color: var(--text-light); font-variant-numeric: tabular-nums; } .cp-need img { width: 17px; height: 17px; object-fit: contain; }
+.cp-need i { font-style: normal; color: var(--text-muted); }
+.cp-also { margin: .15rem 0 0; font-size: .94rem; line-height: 1.4; color: var(--text-muted); }
+.cp-memo { margin: .2rem 0 0; font-size: .95rem; color: var(--text-light); overflow-wrap: anywhere; }
+.cp-more { flex: none; width: 40px; height: 40px; margin: -.45rem -.5rem -.45rem 0; background: none; border: 0; border-radius: 4px; color: var(--text-muted); font-size: 1.3rem; line-height: 1; cursor: pointer; } .cp-more:hover { background: var(--tint-1); color: var(--gold-light); }
+.cp-row.done .cp-name { color: var(--text-muted); font-weight: 400; }
+.cp-row.is-note .cp-name { font-weight: 400; }
+.cp-card details summary { display: flex; align-items: baseline; gap: .7rem; min-height: 40px; cursor: pointer; } .cp-card details summary h2 { display: inline; } .cp-card details summary span { color: var(--text-muted); font-size: .95rem; }
+
+.cp-card details summary { list-style: none; } .cp-card details summary::-webkit-details-marker { display: none; } .cp-card details summary b { margin-left: auto; } .cp-card details summary b::after { content: 'Show'; } .cp-card details[open] summary b::after { content: 'Hide'; }
+
+/* training */
+.cp-tr { padding: .75rem 0 .8rem; border-top: 1px solid var(--stone-light); }
+.cp-tr > div:first-child { display: flex; align-items: center; gap: .6rem; font-weight: 600; } .cp-tr > div:first-child span { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cp-tr .hm-bar { margin: .45rem 0 .4rem; }
+.cp-tr p { margin: 0; font-size: .94rem; color: var(--text-muted); }
+.cp-tr .hm-link { font-size: .94rem; min-height: 32px; }
+.cp-foot { margin: .2rem 0 .7rem; padding-top: .7rem; border-top: 1px solid var(--stone-light); font-size: .94rem; color: var(--text-muted); }
+
+/* in order */
+.cp-ord .cp-row { padding: .65rem 0; } .cp-num { flex: none; width: 1.8rem; text-align: right; color: var(--text-muted); font-variant-numeric: tabular-nums; line-height: 1.5; }
+.cp-grip { flex: none; width: 28px; height: 40px; margin: -.45rem -.3rem -.45rem -.5rem; padding: 0; background: none; border: 0; color: var(--text-muted); font-size: 1.1rem; cursor: grab; touch-action: none; border-radius: 4px; } .cp-grip:hover { color: var(--gold-light); }
+.cp-ord .cp-train { padding-left: 4.1rem; color: var(--text-muted); align-items: center; } .cp-ord .cp-train b { color: var(--text-light); font-weight: 600; }
+.cp-row.drag { z-index: 5; background: var(--stone-light); border-radius: 4px; box-shadow: 0 6px 18px var(--shadow); } .cp-row.drag .cp-grip { cursor: grabbing; }
+.cp-row.over-a { box-shadow: inset 0 3px 0 var(--gold); } .cp-row.over-b { box-shadow: inset 0 -3px 0 var(--gold); }
+
+/* several paths */
+.cp-paths { display: flex; gap: .3rem 1.4rem; overflow-x: auto; margin: 0 0 1.2rem; border-bottom: 1px solid var(--stone-light); }
+.cp-paths button { flex: none; max-width: 260px; min-height: 44px; padding: 0 .1rem; background: none; border: 0; border-bottom: 2px solid transparent; color: var(--text-muted); font-size: 1rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.cp-paths button:hover { color: var(--text-light); } .cp-paths [aria-current] { color: var(--gold); border-color: var(--gold); } .cp-paths .new { color: var(--gold); }
+/* time, kills, shopping */
+.cp-top p .hm-link { font-size: 1rem; }
+.cp-next small { display: inline-block; } .cp-have { margin-left: 1rem; color: var(--text-muted); font-size: .95rem; } .cp-have select { min-height: 36px; margin-left: .2rem; padding: 0 .4rem; background: var(--stone); border: 1px solid var(--stone-lighter); border-radius: 4px; color: var(--text-light); font: .95rem 'Source Sans 3', sans-serif; }
+.cp-kc { max-width: 320px; margin: .35rem 0 .2rem; }
+.cp-gp { flex: none; color: var(--text-light); font-variant-numeric: tabular-nums; line-height: 1.5; } .cp-copy { margin-left: auto; flex: none; white-space: nowrap; min-height: 32px; } .cp-also a { color: var(--gold); }
+.cp-plain { margin-bottom: .6rem; } .cp-plain li { padding: .5rem 0; border-top: 1px solid var(--stone-light); overflow-wrap: anywhere; } .cp-plain small { display: block; color: var(--text-muted); font-size: .92rem; }
+.cp-body fieldset { margin: 0 0 1rem; padding: 0; border: 0; } .cp-body legend { padding: 0; margin-bottom: .3rem; font-weight: 600; color: var(--text-light); }
+.cp-body h3 { margin: 0 0 .2rem; font: 600 1rem 'Source Sans 3', sans-serif; color: var(--text-light); letter-spacing: 0; }
+.cp-body label.cp-rad { display: flex; align-items: center; gap: .6rem; min-height: 40px; margin: 0; font-weight: 400; cursor: pointer; } .cp-body .cp-rad input { width: 18px; min-height: 18px; height: 18px; margin: 0; accent-color: var(--gold); }
+.cp-body .cp-say { margin: 0 0 .9rem; color: var(--text-muted); font-size: .95rem; } .cp-body .cp-say:empty { margin: 0; } .cp-body .cp-say a { color: var(--gold); } .cp-body .cp-big { margin: 0 0 .1rem; color: var(--text-light); font-size: 1.25rem; font-weight: 700; } .cp-body .hm-btns { margin: 0 0 .9rem; }
+.cp-rates { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.2rem; margin-bottom: 1rem; } .cp-body .cp-rates label { display: flex; align-items: center; gap: .5rem; min-height: 48px; margin: 0; font-weight: 400; } .cp-rates img { width: 20px; height: 20px; object-fit: contain; } .cp-body .cp-rates input { width: 104px; min-height: 40px; margin: 0 0 0 auto; }
+#cp-time .planner-modal, #cp-share .planner-modal { width: 560px; max-width: calc(100vw - 1.5rem); max-height: calc(100dvh - 2rem); overflow-y: auto; }
+.cp-hd + .cp-also { margin-bottom: .8rem; }
+@media (max-width: 560px) { .cp-hd:has(.cp-copy) { flex-wrap: wrap; } .cp-hd:has(.cp-copy) > span { order: 3; flex-basis: 100%; } .cp-have { display: block; margin: .2rem 0 0; } .cp-rates { grid-template-columns: 1fr; } }
+
+/* menu and dialog */
+.cp-menu { position: absolute; z-index: 450; min-width: 200px; padding: .3rem; background: var(--stone-mid); border: 1px solid var(--gold-dark); border-radius: 6px; box-shadow: 0 8px 24px var(--shadow); }
+.cp-menu button { display: block; width: 100%; min-height: 42px; padding: 0 .8rem; background: none; border: 0; border-radius: 4px; color: var(--text-light); font: 1rem 'Source Sans 3', sans-serif; text-align: left; cursor: pointer; } .cp-menu button:hover { background: var(--tint-1); color: var(--gold-light); } .cp-menu button.bad { color: var(--danger-2); }
+#cp-add .planner-modal { width: 620px; max-width: calc(100vw - 1.5rem); } #cp-note .planner-modal { width: 460px; max-width: calc(100vw - 1.5rem); }
+#cp-add .cp-view { margin: 0 0 1rem; } .cp-body { padding: 1.1rem 1.25rem 1.3rem; font: 1rem/1.5 'Source Sans 3', sans-serif; }
+.cp-body .cp-view button.v { font-family: 'Source Sans 3', sans-serif; }
+.cp-body label { display: block; margin: 0 0 .9rem; color: var(--text-light); font-weight: 600; } .cp-body label small { font-weight: 400; color: var(--text-muted); font-size: .92rem; }
+.cp-body input { display: block; width: 100%; box-sizing: border-box; min-height: 46px; margin-top: .3rem; padding: 0 .8rem; background: var(--stone); border: 1px solid var(--stone-lighter); border-radius: 4px; color: var(--text-light); font: 1rem 'Source Sans 3', sans-serif; } .cp-body input::placeholder { color: var(--text-muted); opacity: 1; }
+.cp-hits { list-style: none; margin: .3rem 0 0; padding: 0; height: 330px; overflow-y: auto; }
+.cp-hits li { display: flex; align-items: center; gap: .7rem; min-height: 52px; border-top: 1px solid var(--stone-light); } .cp-hits li:first-child { border-top: 0; }
+.cp-hits img { width: 22px; height: 22px; object-fit: contain; flex: none; } .cp-hits div { flex: 1; min-width: 0; line-height: 1.3; } .cp-hits small { display: block; color: var(--text-muted); font-size: .9rem; }
+.cp-hits .hm-link { flex: none; min-height: 44px; padding: 0 .3rem; } .cp-hits .in { color: var(--text-muted); padding-right: .3rem; }
+
+@media (max-width: 900px) {
+  .cp { padding: 1.2rem 1rem 5rem; }
+  .cp-cols, .cp-cols > .cp-col { display: contents; } .cp-stack { display: grid; gap: 1rem; } .cp-stack #g-ready { order: 1; } .cp-stack #g-train { order: 2; } .cp-stack #g-lock { order: 3; } .cp-stack #g-notes { order: 4; } .cp-stack #g-done { order: 5; }
+  .cp-card { padding: 1rem 1rem .4rem; }
+}
+@media (max-width: 560px) {
+  .cp-hits li { flex-wrap: wrap; padding: .5rem 0 0; gap: 0 .7rem; } .cp-hits div { flex: 1 0 calc(100% - 40px); } .cp-hits li > :nth-child(3) { margin-left: 32px; } .cp-hits .hm-link { padding: 0 .6rem 0 0; }
+  .cp-pick { margin-top: 1rem; } .cp-pick h1 { font-size: 1.6rem; } .cp-pop ul { grid-template-columns: 1fr; }
+  .cp-top h1 { font-size: 1.4rem; } .cp-acts { width: 100%; } .cp-acts .hm-btn { flex: 1; }
+  .cp-next { padding: 1rem; } .cp-next strong { font-size: 1.2rem; } .cp-next .hm-btns { width: 100%; } .cp-next .hm-btns .hm-btn, .cp-next .hm-btns .hm-btn:first-child { flex: 1 1 auto; padding: 0 .8rem; }
+  .cp-ord .cp-train { padding-left: 2rem; } .cp-num { display: none; } .cp-view em { margin-left: 0; width: 100%; }
+}
+</style>
+<!-- Take a shared path out of the address before anything else loads, so it's never sent to analytics -->
+<script>
+(function(){if(location.hash.indexOf('#p=')===0){window.__cpShared=location.hash.slice(3);history.replaceState(null,'',location.pathname+location.search);}})();
+</script>
 <!-- Google Analytics -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-8YXGC1W0GW"></script>
 <script>
@@ -44,199 +190,56 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 
 <header>
   <div class="header-inner">
-    <a href="index.html" title="Home"><img src="./ProgressionScape_Logo_v1.png" alt="ProgressScape" class="site-title-img"></a>
-        <nav>
-      <a href="progression.html" class="nav-btn">Progression</a>
-      <a href="stats.html"  class="nav-btn">My Stats</a>
-      <a href="bosses.html" class="nav-btn">Bosses</a>
-      <a href="combat.html" class="nav-btn">Combat Tasks</a>
-      <a href="clog.html"   class="nav-btn">Collection Log</a>
-      <a href="planner.html" class="nav-btn active">Custom Path</a>
-      <a href="compare.html" class="nav-btn">Compare</a>
-    </nav>
-    <div class="header-right">
-      <button id="ironman-toggle-btn" class="ironman-toggle-btn" onclick="toggleIronman()" title="Ironman Mode: OFF">
-        <img class="im-icon" src="https://oldschool.runescape.wiki/images/Ironman_chat_badge.png" alt="Ironman" style="width:16px;height:16px;object-fit:contain;image-rendering:pixelated;vertical-align:middle;margin-right:2px;"> Ironman
-      </button>
+    <a href="index.html" class="site-logo" title="Home"><img src="./ProgressionScape_Logo_v1.png" alt="ProgressScape" class="site-title-img"></a>
+    <button type="button" class="ps-burger" id="ps-burger" aria-expanded="false" aria-controls="ps-menu">Menu</button>
+    <div class="ps-menu" id="ps-menu">
+      <nav aria-label="Main">
+        <a href="progression.html" class="nav-btn">Progression</a>
+        <details class="ps-dd" data-menu="track">
+          <summary class="nav-btn">Trackers</summary>
+          <div class="ps-dd-menu">
+            <a class="ps-dd-row" href="bosses.html"><span>Bosses</span><span class="ps-dd-val" data-count="boss"></span></a>
+            <a class="ps-dd-row" href="combat.html"><span>Combat tasks</span><span class="ps-dd-val" data-count="ca"></span></a>
+            <a class="ps-dd-row" href="clog.html"><span>Collection log</span><span class="ps-dd-val" data-count="clog"></span></a>
+          </div>
+        </details>
+        <details class="ps-dd" data-menu="play">
+          <summary class="nav-btn">Players</summary>
+          <div class="ps-dd-menu">
+            <button type="button" class="ps-dd-row" onclick="psOpenLookup()"><span class="ps-lk-label">Look up a player</span><span class="ps-dd-val ps-rsn"></span></button>
+            <a class="ps-dd-row" href="stats.html"><span>My stats</span></a>
+            <a class="ps-dd-row" href="compare.html"><span>Compare</span></a>
+            <a class="ps-dd-row" href="group.html"><span>Group</span></a>
+            <a class="ps-dd-row" href="welcome-back.html"><span>Catch up</span></a>
+          </div>
+        </details>
+        <details class="ps-dd" data-menu="tools">
+          <summary class="nav-btn active">Tools</summary>
+          <div class="ps-dd-menu">
+            <a class="ps-dd-row" href="oracles.html"><span>Oracles</span></a>
+            <a class="ps-dd-row" href="planner.html" aria-current="page"><span>Custom path</span></a>
+            <a class="ps-dd-row" href="bank.html"><span>Bank sorter</span></a>
+          </div>
+        </details>
+      </nav>
+      <div class="header-right">
+        <button type="button" class="ps-who" onclick="psOpenLookup()" title="Look up or switch player"><span class="ps-who-name">Look up player</span></button>
+        <details class="ps-dd ps-dd-right" data-menu="settings">
+          <summary class="nav-btn">Settings</summary>
+          <div class="ps-dd-menu">
+            <button type="button" class="ps-dd-row" id="ironman-toggle-btn" role="switch" aria-checked="false" onclick="toggleIronman()"><span>Ironman mode</span><span class="ps-dd-val">Off</span></button>
+            <button type="button" class="ps-dd-row" id="theme-toggle-btn" role="switch" aria-checked="false" onclick="psToggleTheme()"><span>Light mode</span><span class="ps-dd-val">Off</span></button>
+            <button type="button" class="ps-dd-row" onclick="psOpenBackup()"><span>Back up progress</span></button>
+            <button type="button" class="ps-dd-row ps-dd-danger" id="ps-clear-btn" onclick="psClearAllData()"><span>Clear data</span></button>
+          </div>
+        </details>
+      </div>
     </div>
   </div>
 </header>
 
 <div id="page-planner" class="page active">
-  <div class="planner-page">
-
-    <div class="planner-toolbar">
-      <span class="planner-toolbar-title">Custom Path Planner</span>
-      <button class="planner-add-btn add-existing" onclick="openPlannerModal('existing')">+ Add Existing Task</button>
-      <button class="planner-add-btn add-custom" onclick="openPlannerModal('custom')">+ Add Custom Task</button>
-      <button class="planner-add-btn add-note" onclick="openPlannerModal('note')">+ Add Note</button>
-      <div class="planner-io-btns">
-        <button class="btn btn-ghost" style="font-size:0.72rem;padding:0.35rem 0.75rem" onclick="openShareModal()">📤 Share</button>
-        <button class="btn btn-ghost" style="font-size:0.72rem;padding:0.35rem 0.75rem" onclick="openImportModal()">📥 Import</button>
-        <input type="file" id="plan-import-input" accept=".json" style="display:none" onchange="importPlan(event)">
-        <button class="btn btn-ghost" style="font-size:0.72rem;padding:0.35rem 0.75rem;color:var(--danger-2)" onclick="clearPlan()">Clear</button>
-      </div>
-    </div>
-
-    <div id="planner-progress-wrap" class="planner-progress-wrap" style="display:none">
-      <span class="planner-progress-label"><strong id="planner-done-count">0</strong> / <span id="planner-total-count">0</span></span>
-      <div class="planner-progress-track"><div class="planner-progress-fill" id="planner-prog-fill" style="width:0%"></div></div>
-      <span class="planner-progress-label"><strong id="planner-prog-pct">0%</strong></span>
-    </div>
-
-    <div class="planner-table-wrap" id="planner-table-wrap" style="display:none">
-      <table class="planner-table">
-        <thead>
-          <tr>
-            <th class="pt-drag"></th>
-            <th class="pt-check"></th>
-            <th>Name</th>
-            <th class="pt-type">Type</th>
-            <th class="pt-reqs">Skill Req.</th>
-            <th class="pt-loc">Location</th>
-            <th class="pt-info">Notes / Info</th>
-            <th class="pt-act"></th>
-          </tr>
-        </thead>
-        <tbody id="planner-list"></tbody>
-      </table>
-    </div>
-
-    <div id="planner-empty" class="planner-empty">
-      <span>🗺</span>
-      <strong style="font-family:'Cinzel',serif;font-size:1rem;color:var(--gold);font-style:normal;letter-spacing:1px;display:block;margin-bottom:0.5rem;">No Path Charted Yet</strong>
-      Build your own goal list with tasks, custom entries &amp; notes.<br>
-      Add items from the Progression list, or create your own below.
-      <div style="display:flex;gap:0.75rem;justify-content:center;flex-wrap:wrap;margin-top:1.25rem;">
-        <button class="btn" onclick="location.href='progression.html'" style="font-size:0.8rem">Browse Progression List</button>
-        <button class="btn btn-ghost" onclick="openPlannerModal('custom')" style="font-size:0.8rem">+ Add Custom Entry</button>
-      </div>
-    </div>
-
-  </div>
-</div>
-
-
-<!-- ===== SHARE PLAN MODAL ===== -->
-<div id="share-plan-overlay" class="planner-modal-overlay" onclick="shareOverlayClick(event)">
-  <div class="planner-modal" style="max-width:520px">
-    <div class="planner-modal-header">
-      <span class="planner-modal-title">📤 Share Your Path</span>
-      <button class="planner-modal-close" onclick="closeShareModal()">✕</button>
-    </div>
-    <div class="planner-modal-body">
-      <p style="color:var(--text-muted);font-size:0.85rem;margin:0 0 1rem">
-        Send your path to a friend. They paste the code into Import → Paste Code.
-      </p>
-
-      <div style="display:flex;gap:0.5rem;margin-bottom:0.75rem">
-        <button id="share-tab-code" class="btn" style="flex:1;font-size:0.8rem" onclick="setShareTab('code')">Share Code</button>
-        <button id="share-tab-file" class="btn btn-ghost" style="flex:1;font-size:0.8rem" onclick="setShareTab('file')">Download File</button>
-      </div>
-
-      <div id="share-code-panel">
-        <div style="position:relative">
-          <textarea id="share-code-text" readonly
-            style="width:100%;height:120px;background:var(--bg-tertiary);border:1px solid var(--border);border-radius:6px;padding:0.6rem;font-family:monospace;font-size:0.72rem;color:var(--text-muted);resize:none;box-sizing:border-box;word-break:break-all"
-          ></textarea>
-        </div>
-        <button id="share-copy-btn" class="btn" style="width:100%;margin-top:0.5rem;font-size:0.85rem" onclick="copyShareCode()">
-          📋 Copy to Clipboard
-        </button>
-        <p style="color:var(--text-muted);font-size:0.75rem;margin:0.6rem 0 0;text-align:center">
-          Paste this anywhere — Discord, Reddit, a notes app — your friend imports it on their end.
-        </p>
-      </div>
-
-      <div id="share-file-panel" style="display:none;text-align:center;padding:0.5rem 0">
-        <p style="color:var(--text-muted);font-size:0.85rem;margin:0 0 1rem">Downloads a <code>.json</code> file you can send directly.</p>
-        <button class="btn" style="font-size:0.9rem;padding:0.5rem 1.5rem" onclick="downloadPlanFile()">⬇ Download .json</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- ===== IMPORT PLAN MODAL ===== -->
-<div id="import-plan-overlay" class="planner-modal-overlay" onclick="importOverlayClick(event)">
-  <div class="planner-modal" style="max-width:520px">
-    <div class="planner-modal-header">
-      <span class="planner-modal-title">📥 Import Path</span>
-      <button class="planner-modal-close" onclick="closeImportModal()">✕</button>
-    </div>
-    <div class="planner-modal-body">
-      <div style="display:flex;gap:0.5rem;margin-bottom:0.75rem">
-        <button id="import-tab-code" class="btn" style="flex:1;font-size:0.8rem" onclick="setImportTab('code')">Paste Code</button>
-        <button id="import-tab-file" class="btn btn-ghost" style="flex:1;font-size:0.8rem" onclick="setImportTab('file')">Upload File</button>
-      </div>
-
-      <div id="import-code-panel">
-        <p style="color:var(--text-muted);font-size:0.85rem;margin:0 0 0.6rem">Paste a share code from a friend:</p>
-        <textarea id="import-code-input" placeholder="Paste share code here…"
-          style="width:100%;height:110px;background:var(--bg-tertiary);border:1px solid var(--border);border-radius:6px;padding:0.6rem;font-family:monospace;font-size:0.72rem;color:var(--text-light);resize:none;box-sizing:border-box;word-break:break-all"
-        ></textarea>
-        <div style="display:flex;gap:0.5rem;margin-top:0.6rem">
-          <button class="btn" style="flex:1;font-size:0.85rem" onclick="importFromCode('replace')">⬅ Replace My Plan</button>
-          <button class="btn btn-ghost" style="flex:1;font-size:0.85rem" onclick="importFromCode('append')">+ Append to My Plan</button>
-        </div>
-      </div>
-
-      <div id="import-file-panel" style="display:none;text-align:center;padding:0.5rem 0">
-        <p style="color:var(--text-muted);font-size:0.85rem;margin:0 0 1rem">Upload a <code>.json</code> exported from ProgressScape.</p>
-        <button class="btn" style="font-size:0.9rem;padding:0.5rem 1.5rem" onclick="document.getElementById('plan-import-input').click()">📂 Choose File</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- ===== PATH PREVIEW MODAL ===== -->
-<div id="path-preview-overlay" class="planner-modal-overlay" onclick="pathPreviewOverlayClick(event)">
-  <div class="planner-modal path-preview-modal" id="path-preview-modal">
-    <div class="planner-modal-header">
-      <span class="planner-modal-title" id="path-preview-title">Path to Goal</span>
-      <div style="display:flex;gap:0.4rem;align-items:center">
-        <button class="btn btn-ghost" style="font-size:0.75rem;padding:0.25rem 0.65rem;border-color:rgba(160,140,100,0.35);color:var(--text-muted)" onclick="openTreeViewFromPreview()" title="View dependency tree">&#x1F333; Tree View</button>
-        <button class="planner-modal-close" onclick="closePathPreview()">&#x2715;</button>
-      </div>
-    </div>
-    <div class="path-preview-summary" id="path-preview-summary"></div>
-    <div class="path-preview-list" id="path-preview-list"></div>
-    <div class="path-preview-footer" id="path-preview-footer"></div>
-  </div>
-</div>
-
-<!-- ===== TREE VIEW MODAL ===== -->
-<div id="tree-view-overlay" class="planner-modal-overlay" onclick="treeViewOverlayClick(event)">
-  <div class="planner-modal tree-view-modal">
-    <div class="planner-modal-header">
-      <div>
-        <span class="planner-modal-title" id="tree-view-title">Dependency Tree</span>
-        <div id="tree-view-subtitle" style="font-size:0.72rem;color:var(--text-muted);margin-top:0.15rem;font-family:'Source Sans 3',sans-serif"></div>
-      </div>
-      <div class="tree-view-toolbar">
-        <button class="btn btn-ghost" onclick="treeExpandAll()">Expand All</button>
-        <button class="btn btn-ghost" onclick="treeCollapseAll()">Collapse All</button>
-        <button class="planner-modal-close" onclick="closeTreeView()">&#x2715;</button>
-      </div>
-    </div>
-    <div class="tree-view-body" id="tree-view-body"></div>
-    <div class="tree-view-legend" id="tree-view-legend">
-      <span><span style="color:#5aae5a">&#x2713;</span> Completed</span>
-      <span><span style="color:#ae5a5a">&#x2717;</span> Incomplete</span>
-      <span style="opacity:0.55">Completed nodes collapsed by default &mdash; click &#x25B6; to expand</span>
-    </div>
-  </div>
-</div>
-
-<!-- ===== PLANNER MODAL ===== -->
-<div id="planner-modal-overlay" class="planner-modal-overlay" onclick="plannerOverlayClick(event)">
-  <div class="planner-modal" id="planner-modal">
-    <div class="planner-modal-header">
-      <span class="planner-modal-title" id="planner-modal-title">Add Task</span>
-      <button class="planner-modal-close" onclick="closePlannerModal()">&#x2715;</button>
-    </div>
-    <div class="planner-modal-body" id="planner-modal-body"></div>
-    <div class="planner-modal-footer" id="planner-modal-footer"></div>
-  </div>
+  <main class="cp" id="planner-list"></main>
 </div>
 
 
@@ -276,6 +279,21 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
       <span><span style="color:#ae5a5a">&#x2717;</span> Incomplete</span>
       <span style="opacity:0.55">Completed nodes collapsed by default &mdash; click &#x25B6; to expand</span>
     </div>
+  </div>
+</div>
+
+<!-- ===== DETAIL MODAL ===== -->
+<div class="detail-overlay" id="detail-overlay" onclick="closeDetail(event)">
+  <div class="detail-panel" id="detail-panel">
+    <div class="detail-header">
+      <div>
+        <div class="detail-title" id="detail-title"></div>
+        <div id="detail-subtitle" style="margin-top:0.3rem"></div>
+      </div>
+      <button class="detail-close" onclick="closeDetailBtn()">✕</button>
+    </div>
+    <div class="detail-body" id="detail-body"></div>
+    <div class="detail-actions" id="detail-actions"></div>
   </div>
 </div>
 
@@ -288,19 +306,8 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 <script src="clog_data.js"></script>
 <script src="ca_data.js"></script>
 <script src="shared.js"></script>
-<script>
-// Planner page init
-(function() {
-  function init() {
-    renderPlanner();
-  }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
-})();
-</script>
+<script src="plan_rates.js"></script>
+<script src="planner.js"></script>
 
 </body>
 </html>

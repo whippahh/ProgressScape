@@ -1,7 +1,7 @@
 // ============================================================
 // insights.js — ProgressScape
 // Biggest unlocks · Players like you · rarity · tier moments · share cards · monthly recap ·
-// Group view · Welcome back. Loads after shared.js and uses its state and helpers.
+// Group view · Catch up. Loads after shared.js and uses its state and helpers.
 // ============================================================
 
 // ── Small shared helpers ─────────────────────────────────────
@@ -31,10 +31,7 @@ function psMissing(item, who) {
     var have = who.stats[k] || 1;
     if (have < r.level) out.skills.push({ k: k, name: r.skill, have: have, need: r.level });
   });
-  String(item.questPrereqs || '').split(';').forEach(function(p) {
-    var e = psByName()[p.trim().toLowerCase()];
-    if (e && !who.done.has(e.order)) out.quests.push(e);
-  });
+  psListPrereqs(item).forEach(function(e) { if (!who.done.has(e.order) && !(who.done === completedSet && psPrereqMet(e)) && !(psOnlyStarted(item, e) && psReady(e, who))) out.quests.push(e); });
   return out;
 }
 function psReady(item, who) { var m = psMissing(item, who); return !m.skills.length && !m.quests.length && !m.other; }
@@ -261,8 +258,9 @@ function psRenderPeers() {
       if (has && share <= 0.25) ahead.push([share, e]);
     });
     todo.sort(function(a, b) { return b[0] - a[0]; }); ahead.sort(function(a, b) { return a[0] - b[0]; });
+    var pic = function(u) { return '<img class="st-ic" src="' + u + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'">'; };
     var row = function(x) {
-      return '<li><button class="ps-peer" onclick="psOpenEntry(' + x[1].order + ')"><span class="ps-peer-n">' + _psEsc(x[1].name) + '</span><span class="ps-peer-bar"><i style="width:' +
+      return '<li><button class="ps-peer" onclick="psOpenEntry(' + x[1].order + ')"><span class="ps-peer-n">' + pic(TYPE_ICONS[x[1].type]) + _psEsc(x[1].name) + '</span><span class="ps-peer-bar"><i style="width:' +
         Math.max(2, Math.round(x[0] * 100)) + '%"></i></span><span class="ps-peer-p">' + psSharePct(x[0] * st.n, st.n) + '</span></button></li>'; };
     // rarest collection log items
     var rare = '';
@@ -273,7 +271,7 @@ function psRenderPeers() {
         var k = it.name.toLowerCase(); if (shown[k] || !clogObtained[k] || !cnt[k]) return false; shown[k] = 1; return true; })
         .sort(function(a, b) { return cnt[a.name.toLowerCase()] - cnt[b.name.toLowerCase()]; }).slice(0, 5);
       if (items.length) rare = '<h4 class="ps-sub">Your rarest log items</h4><ul class="ps-rarest">' + items.map(function(it) {
-        return '<li><span>' + _psEsc(it.name) + '</span><span class="ps-rare">' + psSharePct(cnt[it.name.toLowerCase()], d.logs) + ' have it</span></li>'; }).join('') + '</ul>';
+        return '<li><span>' + pic(psItemIcon(it.name)) + _psEsc(it.name) + '</span><span class="ps-rare">' + psSharePct(cnt[it.name.toLowerCase()], d.logs) + ' have it</span></li>'; }).join('') + '</ul>';
     }
     el.innerHTML = '<p class="ps-note">Compared with ' + st.n + ' synced players who also have ' + psStageName(d, s) + '.</p><div class="ps-hist-gains">' + cmp + '</div>' +
       '<div class="ps-peer-cols"><div><h4 class="ps-sub">Most have done these, you haven\'t</h4>' +
@@ -322,9 +320,9 @@ function psDrawCard(c) {   // { kicker, title, stats: [[value, label]], lines: [
 function psCardFile(cv, name) {
   return new Promise(function(res) { cv.toBlob(function(b) { res(new File([b], name.replace(/[^A-Za-z0-9 _-]/g, '') + '.png', { type: 'image/png' })); }, 'image/png'); });
 }
-async function psShareCard(card, fileName, btn) {
+async function psShareCard(card, fileName, btn) {   // card: what psDrawCard() takes, or a function that draws its own canvas
   try { if (document.fonts && document.fonts.load) await Promise.all([document.fonts.load('700 40px Cinzel'), document.fonts.load('400 20px "Source Sans 3"')]); } catch (e) {}
-  var f = await psCardFile(psDrawCard(card), fileName);
+  var f = await psCardFile(typeof card === 'function' ? card() : psDrawCard(card), fileName);
   psTrack('share_card');
   // phones: the share sheet. Computers: download.
   if (navigator.canShare && navigator.canShare({ files: [f] }) && matchMedia('(pointer: coarse)').matches) {
@@ -352,7 +350,7 @@ function psCheckTiers() {
   var seen = null, reached = psTierEnds().filter(function(e) { return completedSet.has(e.id); });
   try { seen = JSON.parse(localStorage.getItem(PS_TIER_SEEN) || 'null'); } catch (e) {}
   var save = function(v) { try { localStorage.setItem(PS_TIER_SEEN, JSON.stringify(v)); } catch (e) {} };
-  if (!seen) { save(reached.map(function(e) { return e.id; })); return; }
+  if (!seen) { if (completedSet.size) save(reached.map(function(e) { return e.id; })); return; }      // nothing done yet: wait, so a first lookup isn't celebrated
   var fresh = reached.filter(function(e) { return seen.indexOf(e.id) < 0; });
   if (!fresh.length) return;
   save(seen.concat(fresh.map(function(e) { return e.id; })));
@@ -427,6 +425,49 @@ function psRecap(rsn, days, events, month) {
   var label = new Date(month + '-15T00:00:00Z').toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
   return { empty: !stats.length && !lines.length, card: { kicker: label + ' recap', title: rsn, stats: stats.slice(0, 4), lines: lines, foot: '' } };
 }
+// Front page: what changed in the last 7 days. Resolves to { label, stats, lines } or { msg }, or null if it couldn't load.
+function psWeek(rsn) {
+  var k = encodeURIComponent(psNameKey(rsn)), since = new Date(Date.now() - 7 * 864e5).toISOString();
+  return Promise.all([
+    psSupabaseList('player_daily?name_key=eq.' + k + '&select=day,xp,total_level,total_xp,quests,diaries,cas,clog&order=day.desc&limit=14'),
+    psSupabaseList('progress_events?name_key=eq.' + k + '&select=*&at=gte.' + since + '&order=at.desc&limit=300')
+  ]).then(function(r) { return r[0] ? psWeekSum(r[0].slice().reverse(), r[1] || [], Date.now()) : null; });
+}
+function psWeekSum(days, events, now) {
+  var cut = new Date(now - 7 * 864e5).toISOString().slice(0, 10), nice = function(d) { return new Date(d + 'T12:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); };
+  var later = 'Your first week is being recorded. Check back after your next sync or lookup.';
+  if (!days.length) return { msg: later };
+  var last = days[days.length - 1];
+  if (last.day < cut) return { msg: 'Nothing recorded in the last 7 days. Your last sync or lookup was ' + nice(last.day) + '.' };
+  // each number on its own, using the nearest days that have it (same rule as Progress history)
+  var span = function(f) {
+    var has = days.filter(function(d) { return d[f] != null; }); if (has.length < 2) return null;
+    var from = has[0], to = has[has.length - 1];
+    has.forEach(function(d) { if (d.day <= cut) from = d; });
+    return from === to || to.day < cut ? null : { from: from, to: to, n: to[f] - from[f] }; };
+  var xp = span('total_xp'), lv = span('total_level');
+  var wk = now - 7 * 864e5, ev = events.filter(function(e) { return !e.baseline && Date.parse(e.at) >= wk && (!e.since || Date.parse(e.since) >= wk - 864e5 || Date.parse(e.at) - Date.parse(e.since) < 4 * 864e5); });
+  var kind = function(k) { return ev.filter(function(e) { return e.kind === k; }).map(function(e) { return e.name; }); };
+  if (!xp && !lv && !ev.length && ['quests', 'diaries', 'cas', 'clog'].every(function(f) { return !span(f); })) return { msg: later };
+  var stats = [], lines = [], from = xp || lv;
+  if (xp && xp.n > 0) stats.push(['+' + psFmtXp(xp.n), 'XP']);
+  if (lv && lv.n > 0) stats.push(['+' + lv.n, lv.n === 1 ? 'level' : 'levels']);
+  [['quest', 'quest'], ['diary', 'diary tier'], ['clog', 'log item'], ['ca', 'combat task']].forEach(function(k) {
+    var n = kind(k[0]).length; if (n) stats.push([n, k[1] + (n === 1 ? '' : 's')]); });
+  var skills = [], sx = span('xp');
+  if (sx) Object.keys(sx.to.xp).forEach(function(k) { var g = sx.to.xp[k] - sx.from.xp[k]; if (g > 0) skills.push([k, g]); });
+  skills.sort(function(a, b) { return b[1] - a[1]; });
+  var cutTo = function(a, n) { return a.length > n ? a.slice(0, n).join(', ') + ' and ' + (a.length - n) + ' more' : psNiceList(a); };
+  if (skills.length) lines.push(['Most trained', skills.slice(0, 3).map(function(s) { return s[0] + ' +' + psFmtXp(s[1]); }).join(', ')]);
+  if (kind('level').length) lines.push(['New 99', cutTo(kind('level').map(function(n) { return n.replace('99 ', ''); }), 3)]);
+  if (kind('quest').length) lines.push(['Quests', cutTo(kind('quest'), 3)]);
+  if (kind('diary').length) lines.push(['Diaries', cutTo(kind('diary').map(function(n) { return n.replace(/ Diary$/, ''); }), 3)]);
+  if (kind('kc').length) lines.push(['KC', cutTo(kind('kc'), 3)]);
+  if (kind('clog').length) lines.push(['Log', cutTo(kind('clog'), 3)]);
+  // say so when the nearest saved day isn't a week ago
+  var gap = from ? Math.round((Date.parse(cut) - Date.parse(from.from.day)) / 864e5) : 0;
+  return { label: gap > 1 || gap < 0 ? 'Since ' + nice(from.from.day) : 'Your last 7 days', stats: stats, lines: lines, msg: stats.length || lines.length ? '' : 'No changes yet this week.' };
+}
 function psRecapHtml(elId, st) {
   var months = psRecapMonths(st.days, st.events);
   if (!months.length) return '';
@@ -445,12 +486,10 @@ function psRecapShare(elId, btn) {
 }
 
 // ============================================================
-// GROUP VIEW (group.html)
+// OTHER PLAYERS (used by group.js and compare.js)
 // ============================================================
-var PS_GROUP_KEY = 'ps_group', PS_GROUP_MAX = 5;
 // Boss entries the hiscores have no kill count for, so "nobody has kills" would be a guess
 var PS_NO_KC = ['Barbarian Assault', 'Demonic gorillas', 'Tormented Demon', 'Demonic Brutus', 'Tombs of Amascut (500+ Raid level)', "Yama's Contracts", 'Awakened Desert Treasure II Bosses', 'Grandmaster Combat Achievements'];
-var _psGroup = { members: [], filter: 'some', type: 'all' };
 // One player's state, worked out the same way as your own but without touching your saved progress
 async function psLoadMember(rsn) {
   var got = await Promise.all([fetchHiscoresForCompare(rsn).catch(function() { return null; }), fetchPluginData(rsn)]);
@@ -474,108 +513,8 @@ async function psLoadMember(rsn) {
   });
   return m;
 }
-function psGroupNames() {
-  var q = new URLSearchParams(location.search).get('names');
-  if (q === null) { try { q = localStorage.getItem(PS_GROUP_KEY); } catch (e) {} }
-  if (!q) q = psGetLastRsn();
-  var seen = {};
-  return String(q || '').split(',').map(function(s) { return s.trim(); }).filter(function(s) {
-    var k = psNameKey(s); if (!/^[A-Za-z0-9 _-]{1,12}$/.test(s) || seen[k]) return false; seen[k] = 1; return true; }).slice(0, PS_GROUP_MAX);
-}
-function psGroupInit() {
-  var names = psGroupNames(), box = document.getElementById('pg-inputs');
-  box.innerHTML = Array.from({ length: PS_GROUP_MAX }, function(_, i) {
-    return '<input type="text" maxlength="12" aria-label="Player ' + (i + 1) + '" placeholder="Player ' + (i + 1) + '" value="' + _psEsc(names[i] || '') + '" onkeydown="if(event.key===\'Enter\')psGroupLoad()">'; }).join('');
-  if (names.length > 1) psGroupLoad();
-}
-async function psGroupLoad() {
-  var seen = {}, names = [].map.call(document.querySelectorAll('#pg-inputs input'), function(i) { return i.value.trim(); })
-    .filter(function(s) { var k = psNameKey(s); if (!s || seen[k]) return false; seen[k] = 1; return true; });
-  var out = document.getElementById('pg-out');
-  if (names.length < 2) { out.innerHTML = '<p class="ps-hist-empty">Add at least two players.</p>'; return; }
-  var bad = names.filter(function(s) { return !/^[A-Za-z0-9 _-]{1,12}$/.test(s); });
-  if (bad.length) { out.innerHTML = '<p class="ps-hist-empty">' + _psEsc(bad[0]) + ' isn\'t a valid OSRS name.</p>'; return; }
-  try { localStorage.setItem(PS_GROUP_KEY, names.join(',')); } catch (e) {}
-  try { history.replaceState(null, '', location.pathname + '?names=' + names.map(encodeURIComponent).join(',')); } catch (e) {}
-  out.innerHTML = '<p class="ps-hist-empty">Loading ' + names.length + ' players…</p>';
-  var token = psGroupLoad._t = (psGroupLoad._t || 0) + 1;
-  var ms = await Promise.all(names.map(psLoadMember));
-  if (token !== psGroupLoad._t) return;       // a newer load has started
-  _psGroup.members = ms;
-  psTrack('group_view', { size: names.length });
-  psGroupDraw();
-}
-function psGroupSet(k, v) { if (k !== 'more') _psGroup.more = false; _psGroup[k] = v; psGroupDraw(); }
-function psGroupDraw() {
-  var out = document.getElementById('pg-out'), all = _psGroup.members, ms = all.filter(function(m) { return !m.error; });
-  var errs = all.filter(function(m) { return m.error; });
-  var warn = (errs.length ? '<p class="ps-warn">Couldn\'t find ' + _psEsc(psNiceList(errs.map(function(m) { return m.rsn; }))) + '.</p>' : '');
-  if (ms.length < 2) { out.innerHTML = warn + '<p class="ps-hist-empty">At least two players need to load.</p>'; return; }
-  var noPl = ms.filter(function(m) { return !m.plugin; });
-  if (noPl.length) warn += '<p class="ps-warn">' + _psEsc(psNiceList(noPl.map(function(m) { return m.rsn; }))) + (noPl.length === 1 ? ' hasn\'t' : ' haven\'t') +
-    ' synced with the plugin, so only levels and boss kills are known. Quests and diaries show as "?".</p>';
-  var list = [], seen = {};
-  getActiveData().forEach(function(e) { if (!seen[e.order] && PS_NO_KC.indexOf(e.name) < 0) { seen[e.order] = 1; list.push(e); } });
-  var synced = function(e) { return e.type === 'Quest' || e.type === 'Miniquest' || e.type === 'Diary' || e.type === 'Boss'; };   // things that can be known
-  var bosses = list.filter(function(e) { return e.type === 'Boss'; });
-  // member cards
-  var count = function(m, t) { return list.filter(function(e) { return t.indexOf(e.type) >= 0 && m.done.has(e.order); }).length; };
-  var logAll = {}; ms.forEach(function(m) { Object.keys(m.clog).forEach(function(k) { logAll[k] = 1; }); });
-  var cards = ms.map(function(m, i) {
-    var L = Object.keys(m.clog).length;
-    return '<div class="pg-card" style="border-top-color:' + CMP_COLORS[i % CMP_COLORS.length] + '"><div class="pg-card-n">' + _psEsc(m.rsn) + '</div>' +
-      [['Total level', m.total.toLocaleString()], ['Combat', m.cb], ['Quests', m.plugin ? psQuestCount(m.done).done : '?'], ['Diary tiers', m.plugin ? count(m, ['Diary']) : '?'], ['Bosses', count(m, ['Boss'])], ['Log items', L || '?']]
-        .map(function(r) { return '<div class="cmp-stat-row"><span>' + r[0] + '</span><span class="val">' + r[1] + '</span></div>'; }).join('') + '</div>'; }).join('');
-  // bosses: unknown quests are treated as "can't tell", so only plugin users count as ready when quests matter
-  var ready = [], held = [];
-  bosses.forEach(function(e) {
-    var st = ms.map(function(m) {
-      var x = psMissing(e, m), q = x.quests.length;
-      if (q && !m.plugin) return { m: m, ok: false, unknown: true, x: x };
-      return { m: m, ok: m.done.has(e.order) || (!x.skills.length && !q && !x.other), x: x }; });
-    var no = st.filter(function(s) { return !s.ok; });
-    var fresh = ms.filter(function(m) { return !m.done.has(e.order); });
-    if (!no.length) { if (fresh.length) ready.push({ e: e, fresh: fresh }); }
-    else if (no.length === 1 && !no[0].unknown) held.push({ e: e, s: no[0] });
-  });
-  ready.sort(function(a, b) { return b.fresh.length - a.fresh.length || b.e._pos - a.e._pos; });   // new for most people first, then the biggest
-  var need = function(x) {
-    var a = x.skills.map(function(s) { return s.name + ' ' + s.need + ' (has ' + s.have + ')'; }).concat(x.quests.slice(0, 2).map(function(q) { return q.name; }));
-    if (x.quests.length > 2) a.push('+' + (x.quests.length - 2) + ' quests'); if (x.other) a.push('combat, total level or quest points'); return a.join(', '); };
-  var effort = function(h) { return h.s.x.quests.length * 2 + h.s.x.other * 2 + h.s.x.skills.reduce(function(a, s) { return a + Math.max(0, PS_XP_TABLE[s.need - 1] - PS_XP_TABLE[s.have - 1]) / 1e5; }, 0); };
-  held.sort(function(a, b) { return effort(a) - effort(b); });
-  var tonight = ready.length ? '<ul class="pg-list">' + ready.slice(0, 8).map(function(r) {
-    var w = r.fresh.length === ms.length ? 'Nobody has kills yet' : 'New for ' + _psEsc(psNiceList(r.fresh.map(function(m) { return m.rsn; })));
-    return '<li><button class="ps-link" onclick="psOpenEntry(' + r.e.order + ')">' + _psEsc(r.e.name) + '</button><span>' + w + '</span></li>'; }).join('') + '</ul>'
-    : '<p class="ps-hist-empty">Nothing new that everyone meets the requirements for.</p>';
-  var close = held.length ? '<ul class="pg-list">' + held.slice(0, 8).map(function(h) {
-    return '<li><button class="ps-link" onclick="psOpenEntry(' + h.e.order + ')">' + _psEsc(h.e.name) + '</button><span><strong>' + _psEsc(h.s.m.rsn) + '</strong> needs ' + _psEsc(need(h.s.x)) + '</span></li>'; }).join('') + '</ul>'
-    : '<p class="ps-hist-empty">No boss is waiting on just one person.</p>';
-  // table
-  var F = { all: 'Everything', none: 'Nobody has', some: 'Some have', every: 'Everyone has' }, T = { all: 'All types', Quest: 'Quests', Diary: 'Diaries', Boss: 'Bosses' };
-  var rows = list.filter(function(e) {
-    if (!synced(e)) return false;
-    if (_psGroup.type !== 'all' && e.type !== _psGroup.type && !(_psGroup.type === 'Quest' && e.type === 'Miniquest')) return false;
-    var known = e.type === 'Boss' ? ms : ms.filter(function(m) { return m.plugin; }), n = known.filter(function(m) { return m.done.has(e.order); }).length;
-    return _psGroup.filter === 'all' || (_psGroup.filter === 'none' && n === 0) || (_psGroup.filter === 'every' && n === known.length && n > 0) || (_psGroup.filter === 'some' && n > 0 && n < known.length); });
-  var lim = _psGroup.more ? rows.length : 60;
-  var chips = function(o, k) { return Object.keys(o).map(function(x) { return '<button class="chip' + (_psGroup[k] === x ? ' active' : '') + '" onclick="psGroupSet(\'' + k + '\',\'' + x + '\')">' + o[x] + '</button>'; }).join(''); };
-  out.innerHTML = warn + '<div class="pg-cards">' + cards + '</div>' +
-    (Object.keys(logAll).length ? '<p class="ps-note">Between you: ' + psPlural(Object.keys(logAll).length, 'different collection log item') + '.</p>' : '') +
-    '<div class="ps-peer-cols"><div class="ps-panel"><h3 class="ps-panel-title">You can all do these</h3><p class="ps-note">Everyone meets the requirements, and it\'s new for someone.</p>' + tonight + '</div>' +
-    '<div class="ps-panel"><h3 class="ps-panel-title">Waiting on one person</h3><p class="ps-note">Closest first.</p>' + close + '</div></div>' +
-    '<div class="ps-panel"><h3 class="ps-panel-title">Who has what</h3><div class="pg-chips">' + chips(F, 'filter') + '</div><div class="pg-chips">' + chips(T, 'type') + '</div>' +
-    (rows.length ? '<div class="pg-scroll"><table class="pg-table"><thead><tr><th scope="col">Entry</th>' + ms.map(function(m) { return '<th scope="col">' + _psEsc(m.rsn) + '</th>'; }).join('') + '</tr></thead><tbody>' +
-      rows.slice(0, lim).map(function(e) { return '<tr><th scope="row"><button class="ps-link" onclick="psOpenEntry(' + e.order + ')">' + _psEsc(e.name) + '</button></th>' + ms.map(function(m) {
-        var d = m.done.has(e.order), u = !m.plugin && e.type !== 'Boss';
-        return '<td class="' + (d ? 'y' : u ? 'u' : 'n') + '">' + (d ? '✓<span class="ps-sr">done</span>' : u ? '?<span class="ps-sr">not known</span>' : '–<span class="ps-sr">not done</span>') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>' +
-      (rows.length > lim ? '<button class="btn btn-ghost" onclick="psGroupSet(\'more\',true)">Show all ' + rows.length + '</button>' : '')
-      : '<p class="ps-hist-empty">Nothing matches.</p>') + '</div>' +
-    '<p class="ps-hist-note">Boss kills come from the hiscores, which only list a player after a minimum number of kills.</p>';
-}
-
 // ============================================================
-// WELCOME BACK (welcome-back.html)
+// CATCH UP (welcome-back.html)
 // ============================================================
 var _psWb = { from: '', hideDone: false };
 function psWbInit() {
@@ -584,10 +523,12 @@ function psWbInit() {
   sel.innerHTML = h;
   mon.innerHTML = Array.from({ length: 12 }, function(_, i) { return '<option value="' + String(i + 1).padStart(2, '0') + '">' + new Date(Date.UTC(2020, i, 15)).toLocaleDateString(undefined, { month: 'long' }) + '</option>'; }).join('');
   var q = new URLSearchParams(location.search).get('from');
-  if (!/^20\d\d-(0[1-9]|1[0-2])$/.test(q || '')) { var d = new Date(); d.setFullYear(d.getFullYear() - 1); q = d.toISOString().slice(0, 7); }
+  if (!/^20\d\d-(0[1-9]|1[0-2])$/.test(q || '')) { q = psWbMonth(12); }
+  document.querySelectorAll('.wb-ago').forEach(function(c) { c.dataset.from = psWbMonth(+c.dataset.months); c.onclick = function() { psWbSet(c.dataset.from); }; });
   psWbSet(q);
+  document.addEventListener('ps:data', psWbDraw);      // a lookup or the Ironman switch changes what's ready
 }
-function psWbAgo(months) { var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - months); psWbSet(d.toISOString().slice(0, 7)); }
+function psWbMonth(ago) { var d = new Date(); d = new Date(Date.UTC(d.getFullYear(), d.getMonth() - ago, 1)); return d.toISOString().slice(0, 7); }
 function psWbPick() { psWbSet(document.getElementById('wb-year').value + '-' + document.getElementById('wb-month').value); }
 function psWbSet(from) {
   _psWb.from = from;
@@ -600,23 +541,26 @@ function psWbDraw() {
   getActiveData().forEach(function(e) { pos[e.order] = e._pos; });
   var items = SPINE_DATA.filter(function(e) { return pos[e.order] && RELEASE_DATA[e.order] >= from; })
     .map(function(e) { return { e: e, d: RELEASE_DATA[e.order], done: completedSet.has(e.order), ready: me.hasStats ? psReady(e, me) : null }; });
-  var q = items.filter(function(x) { return x.e.type !== 'Boss'; }).length, b = items.length - q;
+  var q = items.filter(function(x) { return x.e.type !== 'Boss'; }).length, b = items.length - q, done = items.filter(function(x) { return x.done; }).length;
   var since = new Date(_psWb.from + '-15T00:00:00Z').toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
-  if (!items.length) { out.innerHTML = '<p class="ps-hist-empty">No new quests or bosses in the list since ' + since + '.</p>'; return; }
+  document.querySelectorAll('.wb-ago').forEach(function(c) { var on = c.dataset.from === _psWb.from; c.classList.toggle('active', on); c.setAttribute('aria-pressed', on); });
+  if (!items.length) { out.innerHTML = '<p class="hm-muted">No new quests or bosses in the list since ' + since + '.</p>'; return; }
   var can = items.filter(function(x) { return x.ready && !x.done; }).sort(function(a, c) { return pos[a.e.order] - pos[c.e.order]; });
+  var link = function(x) { return 'progression.html#entry-' + x.e.order; };
   var line = function(x) {
     var s = x.done ? '<span class="ps-up">✓ Done</span>' : x.ready ? '<span class="ps-up">Ready now</span>' : x.ready === false ? '<span class="ps-dn">Not yet</span>' : '';
-    return '<li><span class="wb-t">' + _psEsc(x.e.type) + '</span><button class="ps-link" onclick="psOpenEntry(' + x.e.order + ')">' + _psEsc(x.e.name) + '</button><span class="wb-p">#' + pos[x.e.order] + ' in your list</span>' + s + '</li>'; };
+    return '<li><a href="' + link(x) + '"><span><b>' + _psEsc(x.e.name) + '</b><small>' + _psEsc(x.e.type) + ' · #' + pos[x.e.order] + ' in your list</small></span>' + s + '</a></li>'; };
   var byMonth = {}, order = [];
   items.filter(function(x) { return !_psWb.hideDone || !x.done; }).sort(function(a, c) { return a.d < c.d ? 1 : a.d > c.d ? -1 : pos[a.e.order] - pos[c.e.order]; }).forEach(function(x) {
     var k = x.d.slice(0, 7); if (!byMonth[k]) { byMonth[k] = []; order.push(k); } byMonth[k].push(x); });
-  out.innerHTML = '<div class="ps-hist-gains"><div class="ps-hist-gain"><div class="ps-hist-gain-l">New quests</div><div class="ps-hist-gain-v">' + q + '</div></div><div class="ps-hist-gain"><div class="ps-hist-gain-l">New bosses</div><div class="ps-hist-gain-v">' + b + '</div></div>' +
-    (me.hasStats ? '<div class="ps-hist-gain"><div class="ps-hist-gain-l">Ready for you now</div><div class="ps-hist-gain-v">' + can.length + '</div></div>' : '') + '</div>' +
-    (me.hasStats ? (can.length ? '<div class="ps-panel"><h3 class="ps-panel-title">Start with these</h3><p class="ps-note">New since ' + since + ', you meet the requirements, in the order they come in your list.</p><ul class="wb-list">' + can.slice(0, 5).map(line).join('') + '</ul></div>' : '')
-      : '<p class="ps-warn">Look up your username on <a href="stats.html">My Stats</a> first to see which of these you can do now.</p>') +
-    '<div class="ps-panel"><h3 class="ps-panel-title">Everything added since ' + since + '</h3><label class="wb-hide"><input type="checkbox"' + (_psWb.hideDone ? ' checked' : '') + ' onchange="_psWb.hideDone=this.checked;psWbDraw()"> Hide what I\'ve done</label>' +
-    order.map(function(k) { return '<div class="ps-hist-day"><div class="ps-hist-date">' + new Date(k + '-15T00:00:00Z').toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) + '</div><ul class="wb-list">' + byMonth[k].map(line).join('') + '</ul></div>'; }).join('') + '</div>' +
-    '<p class="ps-hist-note">Covers quests, miniquests and bosses. Release dates from the OSRS Wiki.</p>';
+  var stat = function(n, l) { return '<div><b>' + n + '</b><small>' + l + '</small></div>'; }, first = can[0];
+  out.innerHTML = '<div class="hm-stats">' + stat(q, q === 1 ? 'new quest' : 'new quests') + stat(b, b === 1 ? 'new boss' : 'new bosses') + (me.hasStats ? stat(can.length, 'ready for you now') : '') + (done ? stat(done, 'already done') : '') + '</div>' +
+    (!me.hasStats ? '<div class="hm-card hm-next"><h2>See which ones you can do</h2><p>Look yourself up and each one will say if you meet the requirements.</p><div class="hm-btns"><button type="button" class="hm-btn" onclick="psOpenLookup()">Look up player</button></div></div>'
+      : first ? '<div class="hm-grid hm-grid-even"><section class="hm-card hm-next"><div class="hm-k">Start with this one</div><h2>' + _psEsc(first.e.name) + '</h2><p>' + _psEsc(first.e.type) + (first.e.location ? ' in ' + _psEsc(first.e.location) : '') + '. You meet every requirement.</p><div class="hm-btns"><a class="hm-btn" href="' + link(first) + '">Details</a></div></section>' +
+        (can.length > 1 ? '<section><h2 class="hm-h">Then these</h2><ul class="wb-rows">' + can.slice(1, 5).map(line).join('') + '</ul></section>' : '') + '</div>' : '') +
+    '<section class="hm-sec"><div class="hm-hrow"><h2 class="hm-h">Everything added since ' + since + '</h2><label class="wb-hide"><input type="checkbox"' + (_psWb.hideDone ? ' checked' : '') + ' onchange="_psWb.hideDone=this.checked;psWbDraw()"> Hide what I\'ve done</label></div>' +
+    '<div class="wb-months">' + order.map(function(k) { return '<div class="wb-month"><h3>' + new Date(k + '-15T00:00:00Z').toLocaleDateString(undefined, { month: 'long', year: 'numeric' }) + '</h3><ul class="wb-rows">' + byMonth[k].map(line).join('') + '</ul></div>'; }).join('') + '</div></section>' +
+    '<p class="hm-muted">Covers quests, miniquests and bosses. Release dates from the OSRS Wiki.</p>';
 }
 // Progression page: tells a returning visitor when the list itself has grown
 function psNewEntriesNote() {

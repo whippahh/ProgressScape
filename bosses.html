@@ -39,85 +39,89 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
   gtag('js', new Date());
   gtag('config', 'G-8YXGC1W0GW');
 </script>
+<style>
+/* Boss tracker */
+.bo-top { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:1.2rem 2.5rem; } .bo-top p { color:var(--text-muted); margin-top:.35rem; } #bo-nums { display:flex; flex-wrap:wrap; gap:1rem 2.2rem; } #bo-nums small { display:block; color:var(--text-muted); font-size:.92rem; } #bo-nums b { display:block; font-size:1.55rem; line-height:1.2; } #bo-nums i { font-style:normal; color:var(--text-muted); font-size:.9rem; }
+#bo-next { margin-top:1.7rem; } #bo-next[hidden] { display:none; } .bo-nh { display:flex; justify-content:space-between; align-items:baseline; } #bo-nextl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; }
+.bo-n { display:flex; align-items:center; gap:1.2rem; padding:1.1rem 1.2rem; background:var(--stone-mid); border:1px solid var(--gold-dark); border-radius:6px; color:var(--text-muted); font:.96rem/1.35 'Source Sans 3',sans-serif; text-align:left; cursor:pointer; } .bo-n:hover b { color:var(--gold-light); text-decoration:underline; } .bo-n > span:last-child { flex:1; min-width:0; } .bo-n > span:last-child > span { display:block; } .bo-n b { display:block; font:700 1.2rem/1.2 'Cinzel',serif; color:var(--gold-light); margin-bottom:.2rem; } .bo-n .hm-bar { margin:.45rem 0; } .bo-m { color:var(--text-light); }
+.bo-np { flex:none; display:flex; align-items:center; justify-content:center; width:112px; height:112px; } .bo-np img, .bo-p img { max-width:100%; max-height:100%; object-fit:contain; border-radius:4px; filter:drop-shadow(0 4px 6px rgba(0,0,0,.45)); }
+.bo-tabs { display:flex; gap:1.6rem; margin-top:1.8rem; border-bottom:1px solid var(--stone-light); overflow-x:auto; scrollbar-width:none; } .bo-tabs button { flex:none; min-height:46px; padding:0; background:none; border:none; border-bottom:2px solid transparent; color:var(--text-muted); font:600 1rem 'Source Sans 3',sans-serif; cursor:pointer; } .bo-tabs button:hover { color:var(--text-light); } .bo-tabs [aria-pressed="true"] { color:var(--gold); border-color:var(--gold); } .bo-tabs small { font-weight:400; font-size:.88rem; color:var(--text-muted); margin-left:.4rem; }
+.bo-tools { display:flex; flex-wrap:wrap; gap:.7rem; margin:1.1rem 0 1.3rem; } .bo-tools input, .bo-tools select { min-height:42px; padding:0 .8rem; background:var(--stone); border:1px solid var(--stone-lighter); border-radius:4px; color:var(--text-light); font:1rem 'Source Sans 3',sans-serif; } .bo-tools input { flex:0 1 300px; min-width:0; } .bo-tools select:first-of-type { margin-left:auto; }
+.bo-gh { margin:1.8rem 0 .8rem; } #bo-main > .bo-gh:first-child { margin-top:0; } .bo-gh small { font:400 .95rem 'Source Sans 3',sans-serif; color:var(--text-muted); margin-left:.3rem; }
+.bo-g { display:grid; grid-template-columns:repeat(auto-fill,minmax(212px,1fr)); gap:.9rem; align-items:start; grid-auto-flow:row dense; }
+@media (min-width:701px) { .bo-c.open { grid-column:1/-1; display:grid; grid-template-columns:200px minmax(0,1fr); gap:0 2rem; border-color:var(--gold-dark); } .bo-c.open .bo-dl { grid-column:2; grid-row:1/span 4; columns:3 220px; column-gap:2rem; margin:0; } .bo-c.open .bo-dl li { break-inside:avoid; } }
+.bo-c { padding:.9rem 1rem .5rem; background:var(--stone-mid); border:1px solid var(--stone-light); border-radius:6px; text-align:center; }
+.bo-f { display:block; width:100%; padding:0; background:none; border:none; color:var(--text-muted); font:.93rem/1.25 'Source Sans 3',sans-serif; cursor:pointer; } .bo-f b { display:flex; align-items:flex-end; justify-content:center; min-height:2.5em; font-size:1.08rem; font-weight:600; line-height:1.2; color:var(--text-light); } .bo-f small { display:block; font-size:.92rem; margin-top:.15rem; min-height:1.25em; } .bo-f:hover b { color:var(--gold-light); text-decoration:underline; }
+.bo-p { display:flex; align-items:center; justify-content:center; height:128px; } .locked .bo-p img { opacity:.45; filter:grayscale(.7); } .done .bo-f b { color:var(--success-1); } .done .hm-bar i { background:var(--success-1); }
+.bo-kc { display:flex; justify-content:center; gap:1rem; margin:.45rem 0 .55rem; } .bo-kc label { display:flex; flex-direction:column; align-items:center; color:var(--text-muted); font-size:.88rem; line-height:1.2; } .bo-kc input { width:4.6em; min-height:36px; padding:0; background:none; border:none; border-bottom:1px solid transparent; color:var(--text-light); font:700 1.4rem 'Source Sans 3',sans-serif; text-align:center; appearance:textfield; -moz-appearance:textfield; } .bo-kc input::-webkit-inner-spin-button { display:none; } .bo-kc input::placeholder { color:var(--text-muted); opacity:.7; } .bo-kc input:hover, .bo-kc input:focus { border-color:var(--gold); }
+.bo-d { display:block; width:100%; min-height:44px; padding:.2rem 0 .3rem; background:none; border:none; color:var(--text-muted); font:.93rem 'Source Sans 3',sans-serif; cursor:pointer; } .bo-d > span:last-child { display:flex; justify-content:space-between; margin-top:.35rem; } .bo-d .hm-bar { display:block; height:6px; } .bo-d b { color:var(--text-light); font-weight:600; } .bo-d span b { margin-right:.25em; } .bo-d > span:last-child { gap:.25em; } .bo-d em { margin-left:auto; font-style:normal; color:var(--gold); font-weight:600; }
+.bo-dl { list-style:none; margin:.2rem 0 .3rem; padding:0; text-align:left; } .bo-dl button { display:flex; align-items:center; gap:.6rem; width:100%; min-height:46px; padding:.3rem 0; background:none; border:none; border-top:1px solid var(--stone-light); color:var(--text-muted); font:.96rem/1.2 'Source Sans 3',sans-serif; text-align:left; cursor:pointer; } .bo-dl img { flex:none; width:28px; height:28px; object-fit:contain; opacity:.4; } .bo-dl button > span { flex:1; min-width:0; } .bo-dl small { display:block; font-size:.85rem; } .bo-dl em { font-style:normal; margin-left:.35rem; color:var(--gold); } .bo-dl [aria-pressed="true"] { color:var(--text-light); } .bo-dl [aria-pressed="true"] img { opacity:1; }
+.bo-ck { flex:none; width:20px; height:20px; border:1.5px solid var(--stone-lighter); border-radius:4px; } [aria-pressed="true"] > .bo-ck { background:var(--success-1); border-color:var(--success-1); position:relative; } [aria-pressed="true"] > .bo-ck::after { content:''; position:absolute; left:6px; top:2px; width:4px; height:9px; border:solid var(--stone-mid); border-width:0 2px 2px 0; transform:rotate(45deg); }
+@media (max-width:980px) { #bo-nextl { grid-template-columns:minmax(0,1fr); } }
+@media (max-width:700px) { #bo-nums { display:grid; grid-template-columns:repeat(4,auto); gap:.6rem 1rem; width:100%; } #bo-nums b { font-size:1.25rem; } #bo-nums small, #bo-nums i { font-size:.84rem; } .bo-np { width:84px; height:84px; } .bo-n { gap:.9rem; padding:.9rem; } .bo-g { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem; } .bo-c { padding:.7rem .6rem .3rem; } .bo-c.open { grid-column:1/-1; } .bo-p { height:96px; } .bo-f b { font-size:1rem; } .bo-tools input { flex:1 1 100%; } .bo-tools select { flex:1; min-width:0; } .bo-kc { gap:.4rem; } .bo-kc input { width:3.6em; font-size:1.2rem; } }
+</style>
 </head>
 <body>
 
 <header>
   <div class="header-inner">
-    <a href="index.html" title="Home"><img src="./ProgressionScape_Logo_v1.png" alt="ProgressScape" class="site-title-img"></a>
-        <nav>
-      <a href="progression.html" class="nav-btn">Progression</a>
-      <a href="stats.html"  class="nav-btn">My Stats</a>
-      <a href="bosses.html" class="nav-btn active">Bosses</a>
-      <a href="combat.html" class="nav-btn">Combat Tasks</a>
-      <a href="clog.html"   class="nav-btn">Collection Log</a>
-      <a href="planner.html" class="nav-btn">Custom Path</a>
-      <a href="compare.html" class="nav-btn">Compare</a>
-    </nav>
-    <div class="header-right">
-      <button id="ironman-toggle-btn" class="ironman-toggle-btn" onclick="toggleIronman()" title="Ironman Mode: OFF">
-        <img class="im-icon" src="https://oldschool.runescape.wiki/images/Ironman_chat_badge.png" alt="Ironman" style="width:16px;height:16px;object-fit:contain;image-rendering:pixelated;vertical-align:middle;margin-right:2px;"> Ironman
-      </button>
+    <a href="index.html" class="site-logo" title="Home"><img src="./ProgressionScape_Logo_v1.png" alt="ProgressScape" class="site-title-img"></a>
+    <button type="button" class="ps-burger" id="ps-burger" aria-expanded="false" aria-controls="ps-menu">Menu</button>
+    <div class="ps-menu" id="ps-menu">
+      <nav aria-label="Main">
+        <a href="progression.html" class="nav-btn">Progression</a>
+        <details class="ps-dd" data-menu="track">
+          <summary class="nav-btn active">Trackers</summary>
+          <div class="ps-dd-menu">
+            <a class="ps-dd-row" href="bosses.html" aria-current="page"><span>Bosses</span><span class="ps-dd-val" data-count="boss"></span></a>
+            <a class="ps-dd-row" href="combat.html"><span>Combat tasks</span><span class="ps-dd-val" data-count="ca"></span></a>
+            <a class="ps-dd-row" href="clog.html"><span>Collection log</span><span class="ps-dd-val" data-count="clog"></span></a>
+          </div>
+        </details>
+        <details class="ps-dd" data-menu="play">
+          <summary class="nav-btn">Players</summary>
+          <div class="ps-dd-menu">
+            <button type="button" class="ps-dd-row" onclick="psOpenLookup()"><span class="ps-lk-label">Look up a player</span><span class="ps-dd-val ps-rsn"></span></button>
+            <a class="ps-dd-row" href="stats.html"><span>My stats</span></a>
+            <a class="ps-dd-row" href="compare.html"><span>Compare</span></a>
+            <a class="ps-dd-row" href="group.html"><span>Group</span></a>
+            <a class="ps-dd-row" href="welcome-back.html"><span>Catch up</span></a>
+          </div>
+        </details>
+        <details class="ps-dd" data-menu="tools">
+          <summary class="nav-btn">Tools</summary>
+          <div class="ps-dd-menu">
+            <a class="ps-dd-row" href="oracles.html"><span>Oracles</span></a>
+            <a class="ps-dd-row" href="planner.html"><span>Custom path</span></a>
+            <a class="ps-dd-row" href="bank.html"><span>Bank sorter</span></a>
+          </div>
+        </details>
+      </nav>
+      <div class="header-right">
+        <button type="button" class="ps-who" onclick="psOpenLookup()" title="Look up or switch player"><span class="ps-who-name">Look up player</span></button>
+        <details class="ps-dd ps-dd-right" data-menu="settings">
+          <summary class="nav-btn">Settings</summary>
+          <div class="ps-dd-menu">
+            <button type="button" class="ps-dd-row" id="ironman-toggle-btn" role="switch" aria-checked="false" onclick="toggleIronman()"><span>Ironman mode</span><span class="ps-dd-val">Off</span></button>
+            <button type="button" class="ps-dd-row" id="theme-toggle-btn" role="switch" aria-checked="false" onclick="psToggleTheme()"><span>Light mode</span><span class="ps-dd-val">Off</span></button>
+            <button type="button" class="ps-dd-row" onclick="psOpenBackup()"><span>Back up progress</span></button>
+            <button type="button" class="ps-dd-row ps-dd-danger" id="ps-clear-btn" onclick="psClearAllData()"><span>Clear data</span></button>
+          </div>
+        </details>
+      </div>
     </div>
   </div>
 </header>
 
-<div id="page-bosses" class="page active">
-  <div class="boss-tracker-page">
-
-    <div class="boss-tracker-toolbar">
-      <input type="text" class="boss-tracker-search" id="bt-search"
-        placeholder="Search bosses…" oninput="renderBossTracker()">
-      <button class="chip active" data-btfilter="all"    onclick="setBtFilter('all',this)">All</button>
-      <button class="chip" data-btfilter="easy"          onclick="setBtFilter('easy',this)">Easy</button>
-      <button class="chip" data-btfilter="medium"        onclick="setBtFilter('medium',this)">Medium</button>
-      <button class="chip" data-btfilter="hard"          onclick="setBtFilter('hard',this)">Hard</button>
-      <button class="chip" data-btfilter="elite"         onclick="setBtFilter('elite',this)">Elite</button>
-      <button class="chip" data-btfilter="master"        onclick="setBtFilter('master',this)">Master</button>
-      <button class="chip" data-btfilter="grandmaster"   onclick="setBtFilter('grandmaster',this)">GM</button>
-      <button class="chip chip-cankill" id="bt-cankill" onclick="toggleBtCanKill(this)" title="Only show bosses you currently meet the requirements for">⚔ Can Kill</button>
-      <select class="bt-sort-select" onchange="setBtSort(this.value)" title="Sort bosses">
-        <option value="az">A → Z</option>
-        <option value="za">Z → A</option>
-        <option value="difficulty-asc">Easiest first</option>
-        <option value="difficulty-desc">Hardest first</option>
-        <option value="kc-desc">Most KC</option>
-        <option value="kc-asc">Least KC</option>
-      </select>
-      <span class="bt-summary" id="bt-summary"></span>
-      <button class="bt-rotation-btn" id="bt-rotation-btn" onclick="toggleRotationPanel(this)" title="Open boss rotation suggester">⚙ Rotation</button>
-    </div>
-
-    <div class="bt-main-layout" id="bt-main-layout">
-      <div class="boss-cards-grid" id="bt-grid"></div>
-
-      <!-- Boss Rotation Sidebar — floats over the grid -->
-      <div class="bt-rotation-sidebar" id="bt-rotation-sidebar" style="display:none">
-        <div class="bt-rotation-sidebar-header">
-          <span>⚔ Rotation Suggester</span>
-          <button class="bt-rotation-close" onclick="toggleRotationPanel(document.getElementById('bt-rotation-btn'))">✕</button>
-        </div>
-        <div class="bt-rotation-controls">
-          <label class="bt-rotation-label">
-            <input type="checkbox" id="rot-cankill-only" onchange="renderRotation()" checked>
-            Can kill
-          </label>
-          <label class="bt-rotation-label">
-            <input type="checkbox" id="rot-missing-only" onchange="renderRotation()" checked>
-            Missing drops
-          </label>
-          <label class="bt-rotation-label">
-            <input type="checkbox" id="rot-started-only" onchange="renderRotation()">
-            Started only
-          </label>
-        </div>
-        <div id="bt-rotation-body" class="bt-rotation-body-scroll"></div>
-      </div>
-    </div>
-
-  </div>
-</div>
-
+<main class="hm-page" id="page-bosses">
+  <div class="bo-top"><div><h1 class="hm-title">Bosses</h1><p id="bo-sub"></p></div><div id="bo-nums"></div></div>
+  <section id="bo-next" hidden><div class="bo-nh"><h2 class="hm-h">Worth finishing</h2><button type="button" class="hm-link" id="bo-nextm" onclick="_bo.more=!_bo.more;boDraw()">Show more</button></div><div id="bo-nextl"></div></section>
+  <div class="bo-tabs" id="bo-show"></div>
+  <div class="bo-tools"><input type="search" id="bo-q" placeholder="Search bosses" aria-label="Search bosses" oninput="boDraw()">
+    <select aria-label="Difficulty" onchange="_bo.tier=this.value;boDraw()"><option value="">Any difficulty</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option><option value="elite">Elite</option><option value="master">Master</option><option value="grandmaster">Grandmaster</option></select>
+    <select aria-label="Order" onchange="_bo.sort=this.value;boDraw()"><option value="mine">Your kills first</option><option value="near">Closest to finished</option><option value="easy">Easiest first</option><option value="hard">Hardest first</option><option value="az">A to Z</option></select></div>
+  <div id="bo-main"></div>
+</main>
 
 <!-- ===== DETAIL MODAL ===== -->
 <div class="detail-overlay" id="detail-overlay" onclick="closeDetail(event)">
@@ -143,19 +147,8 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 <script src="clog_data.js"></script>
 <script src="ca_data.js"></script>
 <script src="shared.js"></script>
-<script>
-// Bosses page init
-(function() {
-  function init() {
-    renderBossTracker();
-  }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
-})();
-</script>
+<script src="insights.js"></script>
+<script src="bosses.js"></script>
 
 </body>
 </html>

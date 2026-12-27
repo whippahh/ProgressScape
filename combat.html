@@ -39,97 +39,99 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
   gtag('js', new Date());
   gtag('config', 'G-8YXGC1W0GW');
 </script>
+<style>
+/* Combat tasks */
+.ct-top { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:1.2rem 2.5rem; } .ct-top p { color:var(--text-muted); margin-top:.35rem; } #ct-nums { display:flex; flex-wrap:wrap; gap:1rem 2.2rem; } #ct-nums small { display:block; color:var(--text-muted); font-size:.92rem; } #ct-nums b { display:block; font-size:1.55rem; line-height:1.2; } #ct-nums i { font-style:normal; color:var(--text-muted); font-size:.9rem; }
+.ct-tabs { display:flex; gap:1.6rem; margin-top:1.8rem; border-bottom:1px solid var(--stone-light); overflow-x:auto; scrollbar-width:none; } .ct-tabs button { flex:none; min-height:46px; padding:0; background:none; border:none; border-bottom:2px solid transparent; color:var(--text-muted); font:600 1rem 'Source Sans 3',sans-serif; cursor:pointer; } .ct-tabs button:hover { color:var(--text-light); } .ct-tabs [aria-pressed="true"] { color:var(--gold); border-color:var(--gold); } .ct-tabs small { font-weight:400; font-size:.88rem; color:var(--text-muted); margin-left:.4rem; }
+.ct-tools { display:flex; flex-wrap:wrap; gap:.7rem; margin:1.1rem 0 1.3rem; } .ct-tools input, .ct-tools select { min-height:42px; padding:0 .8rem; background:var(--stone); border:1px solid var(--stone-lighter); border-radius:4px; color:var(--text-light); font:1rem 'Source Sans 3',sans-serif; } .ct-tools input { flex:0 1 300px; min-width:0; } .ct-tools select:first-of-type { margin-left:auto; }
+#ct-steps { list-style:none; margin:1.7rem 0 0; padding:0; display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.8rem; } #ct-steps button { display:block; width:100%; min-height:44px; padding:.2rem 0; background:none; border:none; color:var(--text-muted); font:.95rem 'Source Sans 3',sans-serif; text-align:left; cursor:pointer; } #ct-steps button:disabled { cursor:default; } #ct-steps .hm-bar { display:block; height:10px; margin-bottom:.55rem; } #ct-steps b { display:block; color:var(--text-light); font-size:1.05rem; } #ct-steps small { font-size:.92rem; } #ct-steps .got .hm-bar i { background:var(--success-1); } #ct-steps button:not(:disabled):hover b, #ct-steps [aria-pressed="true"] b { color:var(--gold-light); text-decoration:underline; }
+#ct-view { margin-top:1.6rem; } #ct-view button { font-size:1.12rem; } #ct-all[hidden], #ct-route[hidden], #ct-next[hidden] { display:none; } #ct-next { margin-top:1.4rem; }
+.ct-nh { display:flex; justify-content:space-between; align-items:baseline; } #ct-nextl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; }
+.ct-n { display:flex; align-items:center; gap:1.1rem; padding:1rem 1.2rem; background:var(--stone-mid); border:1px solid var(--gold-dark); border-radius:6px; } .ct-n > div { flex:1; min-width:0; } .ct-n b { display:block; font:700 1.15rem/1.2 'Cinzel',serif; color:var(--gold-light); } .ct-m { display:block; margin:.25rem 0; line-height:1.35; } .ct-n small { display:block; color:var(--text-muted); font-size:.92rem; } .ct-n .hm-link { min-height:36px; }
+.ct-np, .ct-p, .ct-rp { flex:none; display:flex; align-items:center; justify-content:center; width:96px; height:96px; } .ct-np img, .ct-p img, .ct-rp img { max-width:100%; max-height:100%; object-fit:contain; border-radius:4px; filter:drop-shadow(0 4px 6px rgba(0,0,0,.45)); } .none img { max-height:62%; opacity:.45; }
+.ct-tabs.ct-ti { margin-top:0; gap:1.4rem; } #ct-next:not([hidden]) + .ct-ti { margin-top:1.8rem; }
+.ct-g { display:grid; grid-template-columns:repeat(auto-fill,minmax(212px,1fr)); gap:.9rem; align-items:start; grid-auto-flow:row dense; }
+.ct-c { background:var(--stone-mid); border:1px solid var(--stone-light); border-radius:6px; } .ct-c.open { grid-column:1/-1; border-color:var(--gold-dark); }
+.ct-f { display:block; width:100%; padding:.9rem 1rem .8rem; background:none; border:none; color:var(--text-muted); font:.95rem/1.25 'Source Sans 3',sans-serif; text-align:center; cursor:pointer; } .ct-f > b { display:flex; align-items:flex-end; justify-content:center; min-height:2.5em; margin-bottom:.6rem; font-size:1.08rem; font-weight:600; line-height:1.2; color:var(--text-light); } .ct-f:hover > b { color:var(--gold-light); text-decoration:underline; } .ct-f .hm-bar { display:block; height:6px; } .ct-p { width:100%; height:120px; } .ct-l { display:flex; justify-content:space-between; gap:.4rem; margin-top:.45rem; } .ct-l b { color:var(--text-light); font-weight:600; } .done .ct-f > b { color:var(--success-1); } .done .hm-bar i { background:var(--success-1); }
+.ct-tl { list-style:none; margin:0; padding:0; } .ct-t { display:flex; align-items:flex-start; gap:.4rem; padding:.55rem 0; border-top:1px solid var(--stone-light); } .ct-t > div { flex:1; min-width:0; padding-top:.35rem; } .ct-t b { color:var(--text-light); font-weight:600; font-size:1.05rem; } .ct-t p { line-height:1.35; color:var(--text-light); margin:.05rem 0 .15rem; } .ct-t small { display:flex; flex-wrap:wrap; gap:0 1.1rem; color:var(--text-muted); font-size:.92rem; } .ct-t .path-add-btn { flex:none; min-height:38px; margin-top:.2rem; } .ct-t.on b, .ct-t.on p { color:var(--text-muted); }
+.ct-tk { flex:none; display:flex; align-items:center; justify-content:center; width:44px; height:44px; margin-left:-.6rem; padding:0; background:none; border:none; cursor:pointer; } .ct-ck { position:relative; width:22px; height:22px; border:1.5px solid var(--stone-lighter); border-radius:4px; } .ct-tk:hover .ct-ck { border-color:var(--gold); } [aria-checked="true"] > .ct-ck { background:var(--success-1); border-color:var(--success-1); } [aria-checked="true"] > .ct-ck::after { content:''; position:absolute; left:7px; top:3px; width:4px; height:9px; border:solid var(--stone-mid); border-width:0 2px 2px 0; transform:rotate(45deg); }
+@media (min-width:701px) { .ct-c.open { display:grid; grid-template-columns:200px minmax(0,1fr); gap:0 1.5rem; } .ct-c.open .ct-f { align-self:start; } .ct-c .ct-tl { padding:.3rem 1.2rem .4rem 0; } .ct-c .ct-t:first-child { border-top:none; } }
+.ct-rt p { color:var(--text-muted); line-height:1.5; max-width:62ch; } .ct-rt b { color:var(--text-light); } .ct-rt .hm-h { margin-top:1.4rem; }
+.ct-sk { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin:1rem 0 1.2rem; color:var(--text-muted); } .ct-sk span { margin-right:.3rem; } .ct-sk button { min-height:40px; padding:0 .9rem; background:none; border:1px solid var(--stone-lighter); border-radius:4px; color:var(--text-light); font:600 .95rem 'Source Sans 3',sans-serif; cursor:pointer; } .ct-sk button:hover { border-color:var(--gold); } .ct-sk [aria-pressed="true"] { background:var(--gold); border-color:var(--gold); color:var(--stone); text-decoration:line-through; }
+.ct-note { margin:0 0 1.2rem; line-height:1.5; } .ct-have { display:flex; flex-wrap:wrap; align-items:center; gap:.4rem 1.2rem; margin-bottom:1.2rem; padding:.9rem 1.2rem .3rem; background:var(--stone-mid); border:1px solid var(--gold-dark); border-radius:6px; } .ct-have > div:first-child { flex:1; min-width:220px; } .ct-have > div:first-child b { display:block; font-size:1.08rem; } .ct-have > div:first-child span { color:var(--text-muted); } .ct-have .ct-r { flex:1 0 100%; margin:0; padding:0; background:none; border:none; } .ct-have .ct-r summary { min-height:40px; color:var(--gold); font-weight:600; }
+.ct-r { margin-bottom:.7rem; padding:0 1.2rem; background:var(--stone-mid); border:1px solid var(--stone-light); border-radius:6px; } .ct-r summary { display:flex; align-items:center; gap:1rem; min-height:72px; cursor:pointer; list-style:none; } .ct-r summary::-webkit-details-marker { display:none; } .ct-r summary::after { content:''; width:9px; height:9px; margin:0 .3rem 0 auto; border:solid var(--gold); border-width:0 2px 2px 0; transform:rotate(45deg); } .ct-r[open] > summary::after { transform:rotate(-135deg); } .ct-have summary::after { margin-left:.2rem; } .ct-rp { width:56px; height:56px; } .ct-rh b { display:block; font:700 1.12rem/1.2 'Cinzel',serif; color:var(--gold-light); } .ct-rh span { color:var(--text-muted); } .ct-r > .hm-link { min-height:44px; }
+.ct-lk { list-style:none; margin:.8rem 0 1.6rem; padding:0; } .ct-lk li { display:flex; align-items:center; gap:1rem; padding:.6rem 0; border-top:1px solid var(--stone-light); } .ct-lk div { flex:1; min-width:0; } .ct-lk b { display:block; } .ct-lk div span { display:block; color:var(--text-muted); font-size:.95rem; } .ct-lk .path-add-btn { min-height:38px; } .ct-src { margin-top:1.2rem; } .ct-src a { color:var(--gold); }
+@media (max-width:980px) { #ct-nextl { grid-template-columns:minmax(0,1fr); } }
+@media (max-width:700px) { #ct-nums { display:grid; grid-template-columns:repeat(4,auto); gap:.6rem 1rem; width:100%; } #ct-nums b { font-size:1.25rem; } #ct-nums small, #ct-nums i { font-size:.84rem; } #ct-steps { grid-template-columns:repeat(3,minmax(0,1fr)); gap:.7rem .9rem; } .ct-np { width:64px; height:64px; } .ct-n { padding:.8rem .9rem; } .ct-g { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem; } .ct-f { padding:.7rem .6rem .6rem; font-size:.9rem; } .ct-f > b { font-size:1rem; } .ct-p { height:92px; } .ct-c .ct-tl { padding:0 .9rem .4rem; } .ct-t { flex-wrap:wrap; } .ct-t .path-add-btn { margin:0 0 .2rem 2.35rem; } .ct-t > div { flex:1 1 calc(100% - 60px); } .ct-tools input { flex:1 1 100%; } .ct-tools select { flex:1 1 40%; min-width:0; } .ct-r { padding:0 .9rem; } }
+</style>
 </head>
 <body>
 
 <header>
   <div class="header-inner">
-    <a href="index.html" title="Home"><img src="./ProgressionScape_Logo_v1.png" alt="ProgressScape" class="site-title-img"></a>
-        <nav>
-      <a href="progression.html" class="nav-btn">Progression</a>
-      <a href="stats.html"  class="nav-btn">My Stats</a>
-      <a href="bosses.html" class="nav-btn">Bosses</a>
-      <a href="combat.html" class="nav-btn active">Combat Tasks</a>
-      <a href="clog.html"   class="nav-btn">Collection Log</a>
-      <a href="planner.html" class="nav-btn">Custom Path</a>
-      <a href="compare.html" class="nav-btn">Compare</a>
-    </nav>
-    <div class="header-right">
-      <button id="ironman-toggle-btn" class="ironman-toggle-btn" onclick="toggleIronman()" title="Ironman Mode: OFF">
-        <img class="im-icon" src="https://oldschool.runescape.wiki/images/Ironman_chat_badge.png" alt="Ironman" style="width:16px;height:16px;object-fit:contain;image-rendering:pixelated;vertical-align:middle;margin-right:2px;"> Ironman
-      </button>
+    <a href="index.html" class="site-logo" title="Home"><img src="./ProgressionScape_Logo_v1.png" alt="ProgressScape" class="site-title-img"></a>
+    <button type="button" class="ps-burger" id="ps-burger" aria-expanded="false" aria-controls="ps-menu">Menu</button>
+    <div class="ps-menu" id="ps-menu">
+      <nav aria-label="Main">
+        <a href="progression.html" class="nav-btn">Progression</a>
+        <details class="ps-dd" data-menu="track">
+          <summary class="nav-btn active">Trackers</summary>
+          <div class="ps-dd-menu">
+            <a class="ps-dd-row" href="bosses.html"><span>Bosses</span><span class="ps-dd-val" data-count="boss"></span></a>
+            <a class="ps-dd-row" href="combat.html" aria-current="page"><span>Combat tasks</span><span class="ps-dd-val" data-count="ca"></span></a>
+            <a class="ps-dd-row" href="clog.html"><span>Collection log</span><span class="ps-dd-val" data-count="clog"></span></a>
+          </div>
+        </details>
+        <details class="ps-dd" data-menu="play">
+          <summary class="nav-btn">Players</summary>
+          <div class="ps-dd-menu">
+            <button type="button" class="ps-dd-row" onclick="psOpenLookup()"><span class="ps-lk-label">Look up a player</span><span class="ps-dd-val ps-rsn"></span></button>
+            <a class="ps-dd-row" href="stats.html"><span>My stats</span></a>
+            <a class="ps-dd-row" href="compare.html"><span>Compare</span></a>
+            <a class="ps-dd-row" href="group.html"><span>Group</span></a>
+            <a class="ps-dd-row" href="welcome-back.html"><span>Catch up</span></a>
+          </div>
+        </details>
+        <details class="ps-dd" data-menu="tools">
+          <summary class="nav-btn">Tools</summary>
+          <div class="ps-dd-menu">
+            <a class="ps-dd-row" href="oracles.html"><span>Oracles</span></a>
+            <a class="ps-dd-row" href="planner.html"><span>Custom path</span></a>
+            <a class="ps-dd-row" href="bank.html"><span>Bank sorter</span></a>
+          </div>
+        </details>
+      </nav>
+      <div class="header-right">
+        <button type="button" class="ps-who" onclick="psOpenLookup()" title="Look up or switch player"><span class="ps-who-name">Look up player</span></button>
+        <details class="ps-dd ps-dd-right" data-menu="settings">
+          <summary class="nav-btn">Settings</summary>
+          <div class="ps-dd-menu">
+            <button type="button" class="ps-dd-row" id="ironman-toggle-btn" role="switch" aria-checked="false" onclick="toggleIronman()"><span>Ironman mode</span><span class="ps-dd-val">Off</span></button>
+            <button type="button" class="ps-dd-row" id="theme-toggle-btn" role="switch" aria-checked="false" onclick="psToggleTheme()"><span>Light mode</span><span class="ps-dd-val">Off</span></button>
+            <button type="button" class="ps-dd-row" onclick="psOpenBackup()"><span>Back up progress</span></button>
+            <button type="button" class="ps-dd-row ps-dd-danger" id="ps-clear-btn" onclick="psClearAllData()"><span>Clear data</span></button>
+          </div>
+        </details>
+      </div>
     </div>
   </div>
 </header>
 
-<div id="page-combat" class="page active">
-  <div class="ca-page">
-
-    <!-- Overview toggle header -->
-    <div class="ca-overview-toggle" onclick="toggleCaOverview()" id="ca-overview-toggle">
-      <h2>Combat Achievements</h2>
-      <div style="display:flex;align-items:center;gap:1rem">
-        <span class="ca-pts-summary" id="ca-pts-summary"></span>
-        <span class="ca-chevron" id="ca-chevron">▼</span>
-      </div>
-    </div>
-
-    <!-- Collapsible overview panel -->
-    <div class="ca-overview-panel" id="ca-overview-panel">
-
-      <!-- Reward bar -->
-      <div class="ca-reward-bar-wrap">
-        <div class="ca-reward-bar-labels">
-          <span>Points progress</span>
-          <span id="ca-bar-label"></span>
-        </div>
-        <div class="ca-reward-bar-track">
-          <div class="ca-reward-bar-fill" id="ca-reward-fill" style="width:0%"></div>
-        </div>
-        <div class="ca-reward-milestones" id="ca-milestones"></div>
-      </div>
-
-      <!-- Two-col: tier grid + combat profile -->
-      <div class="ca-overview-cols">
-        <div>
-          <div class="ca-tier-grid-title">Difficulty Tiers</div>
-          <div class="ca-tier-grid" id="ca-tier-grid"></div>
-        </div>
-        <div>
-          <div class="ca-profile-title">Combat Profile</div>
-          <div class="ca-profile-card" id="ca-profile-card"></div>
-        </div>
-      </div>
-
-    </div>
-
-    <!-- Tier tabs -->
-    <div class="ca-tab-bar" id="ca-tab-bar"></div>
-
-    <!-- Filters -->
-    <div class="ca-filters-row">
-      <input type="text" class="ca-search" id="ca-search" placeholder="Search tasks or boss…" oninput="renderCaTaskList()">
-      <select class="ca-filter-select" id="ca-type-filter" onchange="renderCaTaskList()">
-        <option value="">All types</option>
-        <option value="Kill Count">Kill Count</option>
-        <option value="Mechanical">Mechanical</option>
-        <option value="Speed">Speed</option>
-        <option value="Restriction">Restriction</option>
-        <option value="Perfection">Perfection</option>
-        <option value="Stamina">Stamina</option>
-      </select>
-      <button class="ca-hide-done-btn" id="ca-hide-done-btn" onclick="toggleCaHideDone()">Hide Completed</button>
-    </div>
-
-    <!-- Tier summary stats -->
-    <div class="ca-tier-summary" id="ca-tier-summary"></div>
-
-    <!-- Task list -->
-    <div id="ca-task-list"></div>
-
+<main class="hm-page" id="page-combat">
+  <div class="ct-top"><div><h1 class="hm-title">Combat tasks</h1><p id="ct-sub"></p></div><div id="ct-nums"></div></div>
+  <ol id="ct-steps" aria-label="Rewards"></ol>
+  <div class="ct-tabs" id="ct-view"><button type="button" data-v="all" onclick="rtSave({on:false})">All tasks</button><button type="button" data-v="route" onclick="rtSave({on:true})">Route</button></div>
+  <div id="ct-all">
+    <section id="ct-next" hidden><div class="ct-nh"><h2 class="hm-h">Easiest for you next</h2><button type="button" class="hm-link" onclick="rtSave({on:true})">See the whole route</button></div><div id="ct-nextl"></div></section>
+    <div class="ct-tabs ct-ti" id="ct-tiers"></div>
+    <div class="ct-tools"><input type="search" id="ct-q" placeholder="Search tasks or bosses" aria-label="Search tasks or bosses" oninput="ctDraw()">
+      <select aria-label="Done or not" onchange="_ct.show=this.value;ctDraw()"><option value="">Every task</option><option value="todo">Still to do</option><option value="done">Done</option></select>
+      <select aria-label="Task type" onchange="_ct.type=this.value;ctDraw()"><option value="">Any type</option><option>Kill Count</option><option>Mechanical</option><option>Speed</option><option>Restriction</option><option>Perfection</option><option>Stamina</option></select>
+      <select aria-label="Order" onchange="_ct.sort=this.value;ctDraw()"><option value="easy">Easiest first</option><option value="near">Closest to finished</option><option value="left">Most points left</option><option value="az">A to Z</option></select></div>
+    <div id="ct-main"></div>
   </div>
-</div>
-
+  <div id="ct-route" hidden></div>
+</main>
 
 <!-- ===== BACK TO TOP ===== -->
 <button id="back-to-top" class="back-to-top" onclick="scrollToTop()" title="Back to top">&#9650;</button>
@@ -140,20 +142,9 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 <script src="clog_data.js"></script>
 <script src="ca_data.js"></script>
 <script src="shared.js"></script>
-<script>
-// Combat Achievements page init
-(function() {
-  function init() {
-    loadCaStorage();
-    renderCaPage();
-  }
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
-})();
-</script>
+<script src="insights.js"></script>
+<script src="ca_rates.js"></script>
+<script src="combat.js"></script>
 
 </body>
 </html>

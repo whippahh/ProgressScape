@@ -29,132 +29,45 @@
 <script>
 (function(){try{var t=localStorage.getItem('ps_theme');
 if(!t)t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
-document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
+document.documentElement.setAttribute('data-theme',t);
+var c=localStorage.getItem('osrs_spine_completed');
+if(localStorage.getItem('ps_last_rsn')||(c&&c!=='[]'))document.documentElement.setAttribute('data-home','you');}catch(e){}})();
 </script>
 <meta name="color-scheme" content="dark light">
 <link rel="stylesheet" href="shared.css">
 
 <style>
-/* ---- landing page only. All colours come from shared.css tokens. ---- */
-.lp-hero { position:relative; overflow:hidden; text-align:center; padding:3.2rem 1.5rem 2.4rem;
-  border-bottom:1px solid var(--stone-light); }
-.lp-hero::before { content:""; position:absolute; inset:0;
-  background: radial-gradient(ellipse at 50% -10%, var(--tint-1) 0%, transparent 60%); opacity:.5; }
-.lp-hero-inner { position:relative; z-index:1; max-width:820px; margin:0 auto; }
-.lp-eyebrow { font-family:'Cinzel',serif; font-size:0.7rem; letter-spacing:.26em;
-  text-transform:uppercase; color:var(--gold); margin-bottom:1rem; }
-.lp-hero h1 { font-family:'Cinzel',serif; font-weight:700; color:var(--gold);
-  font-size:clamp(1.9rem,4.6vw,2.9rem); line-height:1.12; letter-spacing:.03em; }
-.lp-hero h1 em { font-style:normal; color:var(--gold-light); }
-.lp-tag { font-family:'IM Fell English',serif; font-size:clamp(1rem,2vw,1.18rem);
-  color:var(--parchment-dark); margin-top:.8rem; }
-.lp-rule { display:flex; align-items:center; justify-content:center; gap:.9rem;
-  margin:1.6rem auto 1.4rem; max-width:440px; }
-.lp-rule i { flex:1; height:1px; background:linear-gradient(90deg,transparent,var(--gold-dark),transparent); }
-.lp-rule b { color:var(--gold); font-size:0.7rem; }
-.lp-cta { display:flex; gap:.55rem; justify-content:center; flex-wrap:wrap; margin-bottom:1rem; }
-.lp-btn { background:linear-gradient(180deg,var(--gold) 0%,var(--gold-dark) 100%);
-  border:1px solid var(--gold-dark); border-radius:3px; color:var(--stone);
-  font-family:'Cinzel',serif; font-size:.78rem; font-weight:700; letter-spacing:.06em;
-  padding:.62rem 1.3rem; cursor:pointer; text-decoration:none; display:inline-block;
-  transition:all .15s; }
-.lp-btn:hover { background:linear-gradient(180deg,var(--gold-light) 0%,var(--gold) 100%); }
-.lp-btn-ghost { background:transparent; border:1px solid var(--stone-lighter); color:var(--text-muted); }
-.lp-btn-ghost:hover { background:var(--tint-1); border-color:var(--gold-dark); color:var(--gold-light); }
-.lp-note { font-size:.82rem; color:var(--text-muted); }
-
-.lp-notice { background:linear-gradient(90deg,var(--gold-dark) 0%,var(--gold) 50%,var(--gold-dark) 100%);
-  border-top:1px solid var(--gold-light); border-bottom:1px solid var(--gold-dark);
-  padding:.72rem 1.5rem; box-shadow:0 1px 10px rgba(0,0,0,.18); position:relative; }
-.lp-notice-inner { max-width:1320px; margin:0 auto; display:flex; align-items:center;
-  gap:.7rem; font-size:.88rem; font-weight:600; color:var(--stone); }
-.lp-notice-tag { font-family:'Cinzel',serif; font-size:0.7rem; letter-spacing:.1em;
-  text-transform:uppercase; background:var(--stone); color:var(--gold-light);
-  padding:.24rem .6rem; border-radius:3px; font-weight:700; flex-shrink:0;
-  box-shadow:0 0 0 1px var(--gold-light) inset; }
-
-.header-discord-link { display:flex; align-items:center; justify-content:center;
-  color:var(--text-muted); transition:color .15s, transform .15s; }
-.header-discord-link:hover { color:#5865f2; transform:scale(1.08); }
-
-.lp-devnote-wrap { max-width:860px; margin:1.8rem auto 0; padding:0 1.5rem; }
-.lp-devnote { background:var(--stone-mid); border:1px solid var(--stone-light);
-  border-left:3px solid var(--gold); border-radius:4px; padding:1.3rem 1.6rem; }
-.lp-devnote-eyebrow { font-family:'Cinzel',serif; font-size:0.7rem; font-weight:700;
-  letter-spacing:.12em; text-transform:uppercase; color:var(--gold-light); }
-.lp-devnote p { font-size:.92rem; line-height:1.65; color:var(--text-light); margin:.7rem 0 0; }
-.lp-devnote-sign { color:var(--text-muted); font-size:.85rem; font-style:italic; margin-top:1.1rem !important; }
-.lp-devnote-sign a { color:var(--gold-light); text-decoration:none; }
-.lp-devnote-sign a:hover { text-decoration:underline; }
-
-.lp-wrap { max-width:1320px; margin:0 auto; padding:2.2rem 1.5rem 3.5rem;
-  display:grid; grid-template-columns:1fr 320px; gap:2rem; align-items:start; }
-.lp-sechead { display:flex; align-items:baseline; gap:.85rem; margin-bottom:1.1rem; }
-.lp-sechead h2 { font-family:'Cinzel',serif; font-size:1.05rem; font-weight:700;
-  color:var(--gold); letter-spacing:.06em; white-space:nowrap; }
-.lp-sechead i { flex:1; height:1px; background:linear-gradient(90deg,var(--gold-dark),transparent); }
-.lp-sechead small { color:var(--text-muted); font-size:.74rem; white-space:nowrap; }
-
-.lp-tiles { display:grid; grid-template-columns:repeat(2,1fr); gap:.9rem; }
-.lp-tile { display:block; background:var(--stone-mid); border:1px solid var(--stone-light);
-  border-radius:4px; padding:1rem 1.1rem 1rem 1.2rem; position:relative; overflow:hidden;
-  transition:border-color .18s, transform .18s; text-decoration:none; }
-.lp-tile::after { content:""; position:absolute; left:0; top:0; bottom:0; width:3px;
-  background:var(--gold-dark); opacity:.55; transition:opacity .18s; }
-.lp-tile:hover { border-color:var(--gold-dark); transform:translateY(-2px); }
-.lp-tile:hover::after { opacity:1; }
-.lp-tile-top { display:flex; align-items:center; gap:.6rem; margin-bottom:.4rem; }
-.lp-tile h3 { font-family:'Cinzel',serif; font-size:.95rem; font-weight:700;
-  color:var(--gold-light); letter-spacing:.03em; }
-.lp-tile p { font-size:.85rem; line-height:1.5; color:var(--text-muted); }
-.lp-tile-meta { margin-top:.65rem; font-family:'Cinzel',serif; font-size:0.7rem;
-  letter-spacing:.09em; color:var(--text-muted); text-transform:uppercase; }
-.lp-tile-wide { grid-column:1 / -1; border-color:var(--gold-dark); }
-
-.lp-steps { display:grid; grid-template-columns:repeat(3,1fr); gap:.9rem; }
-.lp-step { background:var(--stone-mid); border:1px solid var(--stone-light);
-  border-left:3px solid var(--gold-dark); border-radius:3px; padding:.95rem 1rem; }
-.lp-step-n { font-family:'Cinzel',serif; font-size:0.7rem; letter-spacing:.14em;
-  color:var(--gold); text-transform:uppercase; margin-bottom:.35rem; }
-.lp-step h4 { font-family:'Cinzel',serif; font-size:.88rem; color:var(--gold-light);
-  font-weight:700; margin-bottom:.3rem; }
-.lp-step p { font-size:.82rem; color:var(--text-muted); line-height:1.5; }
-
-.lp-side { display:flex; flex-direction:column; gap:1.1rem; position:sticky; top:84px; }
-.lp-card { background:var(--stone-mid); border:1px solid var(--stone-light);
-  border-radius:4px; overflow:hidden; }
-.lp-card-head { padding:.62rem .85rem; background:var(--stone); border-bottom:1px solid var(--gold-dark);
-  font-family:'Cinzel',serif; font-size:.74rem; font-weight:600; color:var(--gold);
-  letter-spacing:.08em; text-transform:uppercase; display:flex; justify-content:space-between; }
-.lp-card-head span { font-family:'Source Sans 3',sans-serif; font-size:0.7rem;
-  color:var(--text-muted); text-transform:none; letter-spacing:0; }
-.lp-card-body { padding:.85rem; }
-.lp-log { padding:.6rem 0; border-bottom:1px solid var(--stone-light); }
-.lp-log:last-child { border-bottom:none; padding-bottom:0; }
-.lp-log:first-child { padding-top:0; }
-.lp-log a { color:var(--gold-light); }
-.lp-log-older { padding-top:.6rem; }
-.lp-log-older summary { cursor:pointer; font-size:.84rem; color:var(--gold-light); }
-.lp-log-date { font-family:'Cinzel',serif; font-size:0.7rem; letter-spacing:.08em;
-  color:var(--text-muted); text-transform:uppercase; }
-.lp-log-badge { display:inline-block; font-family:'Cinzel',serif; font-size:0.7rem;
-  letter-spacing:.06em; padding:.1rem .4rem; border-radius:2px; margin-left:.4rem;
-  text-transform:uppercase; font-weight:700; }
-.lp-log-badge.new { background:var(--tint-2); color:var(--success-1); border:1px solid var(--success-3); }
-.lp-log-badge.fix { background:var(--tint-4); color:var(--info-1); border:1px solid var(--info-3); }
-.lp-log-badge.data{ background:var(--tint-1); color:var(--gold); border:1px solid var(--gold-dark); }
-.lp-log p { font-size:.84rem; color:var(--text-muted); line-height:1.5; margin-top:.22rem; }
-.lp-ministats { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; }
-.lp-ministat { background:var(--stone); border:1px solid var(--stone-light);
-  border-radius:3px; padding:.55rem; text-align:center; }
-.lp-ministat b { display:block; font-family:'Cinzel',serif; font-size:1.05rem; color:var(--gold); }
-.lp-ministat small { font-size:0.7rem; color:var(--text-muted); letter-spacing:.04em; text-transform:uppercase; }
-
+/* ---- front page only. Shared pieces (.hm-*) are in shared.css. ---- */
+/* Which version shows is decided before the page draws, so nothing flashes */
+#hm-you { display:none; }
+html[data-home="you"] #hm-you { display:block; }
+html[data-home="you"] #hm-new { display:none; }
+.lp-hero { display:grid; grid-template-columns:1fr 1fr; gap:2rem 3rem; align-items:center; }
+.lp-hero h1 { font-family:'Cinzel',serif; font-weight:700; color:var(--gold-light); font-size:clamp(2rem,4.4vw,3rem); line-height:1.12; }
+.lp-hero p { font-size:1.12rem; line-height:1.55; color:var(--text-light); margin-top:.8rem; max-width:34em; }
+.lp-look label { display:block; font-weight:600; font-size:1rem; margin-bottom:.6rem; }
+.lp-look-foot { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.3rem 1rem; margin-top:.7rem; font-size:.9rem; color:var(--text-muted); }
+#lookup-status { margin-top:.7rem; }
+.lp-tiles { display:grid; grid-template-columns:repeat(4,1fr); gap:.75rem; }
+.lp-tile { display:flex; align-items:center; gap:.85rem; min-height:72px; padding:.8rem 1rem; background:var(--stone-mid);
+  border:1px solid var(--stone-light); border-radius:6px; text-decoration:none; color:var(--text-light); transition:border-color .15s; }
+.lp-tile:hover { border-color:var(--gold); }
+.lp-tile svg { flex-shrink:0; color:var(--gold); }
+.lp-tile b { display:block; font-size:1rem; font-weight:600; }
+.lp-tile small { display:block; font-size:.86rem; color:var(--text-muted); }
+.lp-tile-wide { grid-column:1/-1; border-color:var(--gold-dark); padding:1.1rem 1.2rem; }
+.lp-tile-wide b { font-family:'Cinzel',serif; font-size:1.2rem; color:var(--gold-light); }
+.lp-chips { display:flex; flex-wrap:wrap; gap:.6rem; margin-top:.75rem; }
+.lp-chips a { display:inline-flex; align-items:center; min-height:44px; padding:0 1rem; border:1px solid var(--stone-lighter);
+  border-radius:4px; color:var(--text-light); text-decoration:none; font-size:.95rem; }
+.lp-chips a:hover { border-color:var(--gold); color:var(--gold-light); }
+.header-discord-link { display:flex; align-items:center; justify-content:center; min-width:40px; min-height:40px; color:var(--text-muted); text-decoration:none; }
+.header-discord-link:hover { color:var(--gold-light); }
+.header-discord-link span { display:none; }
 .lp-foot { border-top:1px solid var(--stone-light); padding:1.7rem 1.5rem; text-align:center;
   font-size:.78rem; color:var(--text-muted); line-height:1.7; }
 .lp-foot a { color:var(--parchment-dark); text-decoration:underline; text-underline-offset:2px; }
 .lp-foot a:hover { color:var(--gold-light); }
-
 .lp-overlay { position:fixed; inset:0; background:var(--shade-1); z-index:300;
   display:none; align-items:center; justify-content:center; padding:1.25rem; }
 .lp-overlay.open { display:flex; }
@@ -176,12 +89,34 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 .lp-faq-icon.open { transform:rotate(90deg); }
 .lp-faq-a { display:none; padding:0 0 .9rem 1.2rem; font-size:.88rem; line-height:1.65; color:var(--text-muted); }
 .lp-faq-a.open { display:block; }
-
-@media (max-width:1040px){ .lp-wrap{grid-template-columns:1fr} .lp-side{position:static} }
+.lp-modal-body p { font-size:.95rem; line-height:1.65; color:var(--text-light); margin:.9rem 0 0; }
+.lp-modal-body .lp-faq-a, .lp-modal-body .lp-log p { color:var(--text-muted); }
+.lp-modal-body .lp-log p { margin-top:.22rem; font-size:.9rem; }
+.lp-modal-body a { color:var(--gold-light); }
+.lp-modal-close { min-width:44px; min-height:44px; }
+.lp-log { padding:.6rem 0; border-bottom:1px solid var(--stone-light); }
+.lp-log:last-child { border-bottom:none; padding-bottom:0; }
+.lp-log:first-child { padding-top:0; }
+.lp-log a { color:var(--gold-light); }
+.lp-log-older { padding-top:.6rem; }
+.lp-log-older summary { cursor:pointer; font-size:.84rem; color:var(--gold-light); }
+.lp-log-date { font-family:'Cinzel',serif; font-size:0.7rem; letter-spacing:.08em;
+  color:var(--text-muted); text-transform:uppercase; }
+.lp-log-badge { display:inline-block; font-family:'Cinzel',serif; font-size:0.7rem;
+  letter-spacing:.06em; padding:.1rem .4rem; border-radius:2px; margin-left:.4rem;
+  text-transform:uppercase; font-weight:700; }
+.lp-log-badge.new { background:var(--tint-2); color:var(--success-1); border:1px solid var(--success-3); }
+.lp-log-badge.fix { background:var(--tint-4); color:var(--info-1); border:1px solid var(--info-3); }
+.lp-log-badge.data{ background:var(--tint-1); color:var(--gold); border:1px solid var(--gold-dark); }
+.lp-log p { font-size:.84rem; color:var(--text-muted); line-height:1.5; margin-top:.22rem; }
+@media (max-width:1040px){ .lp-tiles{grid-template-columns:1fr 1fr} }
 @media (max-width:700px){
-  .lp-tiles{grid-template-columns:1fr} .lp-steps{grid-template-columns:1fr}
-  .lp-hero{padding:2.2rem 1rem 1.8rem}
+  .lp-hero{grid-template-columns:minmax(0,1fr); gap:1.3rem}
+  .lp-tile{flex-direction:row; padding:.75rem .8rem; gap:.65rem}
+  .header-discord-link{justify-content:flex-start; gap:.6rem; min-height:44px; padding:0 .75rem; margin-top:.5rem}
+  .header-discord-link span{display:inline; font-size:1rem; color:var(--text-light)}
 }
+@media (max-width:360px){ .lp-tile svg{display:none} }
 </style>
 <!-- Google Analytics -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-8YXGC1W0GW"></script>
@@ -223,155 +158,148 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 
 <header>
   <div class="header-inner">
-    <a href="index.html" title="Home"><img src="./ProgressionScape_Logo_v1.png" alt="ProgressScape" class="site-title-img"></a>
-    <nav>
-      <a href="progression.html" class="nav-btn">Progression</a>
-      <a href="stats.html"  class="nav-btn">My Stats</a>
-      <a href="bosses.html" class="nav-btn">Bosses</a>
-      <a href="combat.html" class="nav-btn">Combat Tasks</a>
-      <a href="clog.html"   class="nav-btn">Collection Log</a>
-      <a href="planner.html" class="nav-btn">Custom Path</a>
-      <a href="compare.html" class="nav-btn">Compare</a>
-    </nav>
-    <div class="header-right">
-      <a class="header-discord-link" href="https://discord.gg/P4Gnn9jmGe" target="_blank" rel="noopener noreferrer" title="Join the ProgressScape Discord" aria-label="Join the ProgressScape Discord">
-        <svg viewBox="0 0 127.14 96.36" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1A105.25,105.25,0,0,0,126.6,80.22h0C129.24,52.84,122.09,29.11,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74S54,46,53.89,53,48.84,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.25,60,73.25,53s5-12.74,11.44-12.74S96.23,46,96.12,53,91.08,65.69,84.69,65.69Z"/></svg>
-      </a>
+    <a href="index.html" class="site-logo" title="Home"><img src="./ProgressionScape_Logo_v1.png" alt="ProgressScape" class="site-title-img"></a>
+    <button type="button" class="ps-burger" id="ps-burger" aria-expanded="false" aria-controls="ps-menu">Menu</button>
+    <div class="ps-menu" id="ps-menu">
+      <nav aria-label="Main">
+        <a href="progression.html" class="nav-btn">Progression</a>
+        <details class="ps-dd" data-menu="track">
+          <summary class="nav-btn">Trackers</summary>
+          <div class="ps-dd-menu">
+            <a class="ps-dd-row" href="bosses.html"><span>Bosses</span><span class="ps-dd-val" data-count="boss"></span></a>
+            <a class="ps-dd-row" href="combat.html"><span>Combat tasks</span><span class="ps-dd-val" data-count="ca"></span></a>
+            <a class="ps-dd-row" href="clog.html"><span>Collection log</span><span class="ps-dd-val" data-count="clog"></span></a>
+          </div>
+        </details>
+        <details class="ps-dd" data-menu="play">
+          <summary class="nav-btn">Players</summary>
+          <div class="ps-dd-menu">
+            <button type="button" class="ps-dd-row" onclick="psOpenLookup()"><span class="ps-lk-label">Look up a player</span><span class="ps-dd-val ps-rsn"></span></button>
+            <a class="ps-dd-row" href="stats.html"><span>My stats</span></a>
+            <a class="ps-dd-row" href="compare.html"><span>Compare</span></a>
+            <a class="ps-dd-row" href="group.html"><span>Group</span></a>
+            <a class="ps-dd-row" href="welcome-back.html"><span>Catch up</span></a>
+          </div>
+        </details>
+        <details class="ps-dd" data-menu="tools">
+          <summary class="nav-btn">Tools</summary>
+          <div class="ps-dd-menu">
+            <a class="ps-dd-row" href="oracles.html"><span>Oracles</span></a>
+            <a class="ps-dd-row" href="planner.html"><span>Custom path</span></a>
+            <a class="ps-dd-row" href="bank.html"><span>Bank sorter</span></a>
+          </div>
+        </details>
+      </nav>
+      <div class="header-right">
+        <a class="header-discord-link" href="https://discord.gg/P4Gnn9jmGe" target="_blank" rel="noopener noreferrer" title="Join the ProgressScape Discord" aria-label="Join the ProgressScape Discord"><svg viewBox="0 0 127.14 96.36" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1A105.25,105.25,0,0,0,126.6,80.22h0C129.24,52.84,122.09,29.11,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74S54,46,53.89,53,48.84,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.25,60,73.25,53s5-12.74,11.44-12.74S96.23,46,96.12,53,91.08,65.69,84.69,65.69Z"/></svg><span>Discord</span></a>
+        <button type="button" class="ps-who" onclick="psOpenLookup()" title="Look up or switch player"><span class="ps-who-name">Look up player</span></button>
+        <details class="ps-dd ps-dd-right" data-menu="settings">
+          <summary class="nav-btn">Settings</summary>
+          <div class="ps-dd-menu">
+            <button type="button" class="ps-dd-row" id="ironman-toggle-btn" role="switch" aria-checked="false" onclick="toggleIronman()"><span>Ironman mode</span><span class="ps-dd-val">Off</span></button>
+            <button type="button" class="ps-dd-row" id="theme-toggle-btn" role="switch" aria-checked="false" onclick="psToggleTheme()"><span>Light mode</span><span class="ps-dd-val">Off</span></button>
+            <button type="button" class="ps-dd-row" onclick="psOpenBackup()"><span>Back up progress</span></button>
+            <button type="button" class="ps-dd-row ps-dd-danger" id="ps-clear-btn" onclick="psClearAllData()"><span>Clear data</span></button>
+          </div>
+        </details>
+      </div>
     </div>
   </div>
 </header>
 
-<section class="lp-hero">
-  <div class="lp-hero-inner">
-    <div class="lp-eyebrow">Fan-made · Old School RuneScape Tracker</div>
-    <h1>OSRS <em>Progression</em> Tracker</h1>
-    <p class="lp-tag">Every quest, boss, diary and log slot in one list — built on the community's optimal quest order, with bosses, tasks and activities slotted in where they make sense.</p>
-    <div class="lp-rule"><i></i><b>◆</b><i></i></div>
-    <div class="lp-cta">
-      <a class="lp-btn" href="progression.html">Start tracking</a>
-      <button class="lp-btn lp-btn-ghost" onclick="lpOpenHelp()">How to use the site</button>
+<main class="hm-page">
+
+<!-- New visitor -->
+<div id="hm-new">
+  <section class="lp-hero">
+    <div>
+      <h1>OSRS Progression Tracker</h1>
+      <p>Every quest, boss, diary and log slot in one list, in the order that makes sense for your account.</p>
     </div>
-    <p class="lp-note">No account needed. Your progress saves in your browser.</p>
-  </div>
-</section>
-
-<div class="lp-notice">
-  <div class="lp-notice-inner">
-    <span class="lp-notice-tag">Notice</span>
-    <span>The ProgressScape RuneLite plugin is live on the Plugin Hub. Install it, hit sync, then look yourself up here — quests, diaries, KC and combat tasks come across automatically.</span>
-  </div>
-</div>
-
-<div class="lp-devnote-wrap">
-  <div class="lp-devnote">
-    <span class="lp-devnote-eyebrow">A note from the dev</span>
-    <p>Hey! Thanks for stopping by ProgressScape. I hope you are finding it helpful.</p>
-    <p>This is the biggest update so far. The site can now tell you what to go for next, show how you compare with players at your stage, and keep a history of your progress. There's also a page for groups, and one for anyone coming back after a break.</p>
-    <p>I also went back through what the plugin has been syncing and fixed a lot that wasn't ticking off properly: some Recipe for Disaster quests, raid and Wilderness boss KC, and a bunch of collection log items. Look yourself up again and they should fill in.</p>
-    <p>There's a plugin update to go with it, for Karamja diaries, individual diary tasks and exact XP. It has to be approved on the Plugin Hub first, so give it a little while to show up. I'm also taking some time off over Christmas, so I might be a bit slower to reply. Have a good one!</p>
-    <p class="lp-devnote-sign">If you spot anything else broken: a CA that looks wrong, a boss not tracking, etc then <a href="https://discord.gg/P4Gnn9jmGe" target="_blank" rel="noopener noreferrer">Discord</a> is the fastest way to reach me, the link is at the top of the front page. I really appreciate the feedback as it helps me improve the planner for everyone.</p>
-      <p class="lp-devnote-sign" style="margin-top:.4rem !important">Whippahh</p>
-  </div>
-</div>
-
-<div class="lp-wrap">
-  <main>
-    <div class="lp-sechead"><h2>Tools</h2><i></i><small>what's in here</small></div>
-    <div class="lp-tiles">
-      <a class="lp-tile lp-tile-wide" href="progression.html">
-        <div class="lp-tile-top"><span>🗺️</span><h3>Progression</h3></div>
-        <p>The main list. Filter it down to what you can actually do right now, check requirements, or switch to the Ironman route.</p>
-        <div class="lp-tile-meta"><span id="st-spine">479</span> entries · start here</div>
-      </a>
-      <a class="lp-tile" href="stats.html">
-        <div class="lp-tile-top"><span>📊</span><h3>My Stats</h3></div>
-        <p>Pulls your levels and totals off the hiscores and RuneLite Plugin.</p>
-        <div class="lp-tile-meta">Hiscore lookup</div>
-      </a>
-      <a class="lp-tile" href="bosses.html">
-        <div class="lp-tile-top"><span>🐉</span><h3>Bosses</h3></div>
-        <p>KC, drops, how dry you are, and your pet chance so far.</p>
-        <div class="lp-tile-meta"><span id="st-boss">71</span> bosses</div>
-      </a>
-      <a class="lp-tile" href="combat.html">
-        <div class="lp-tile-top"><span>⚔️</span><h3>Combat Tasks</h3></div>
-        <p>All the combat achievements, sorted by boss and tier.</p>
-        <div class="lp-tile-meta"><span id="st-ca">637</span> tasks</div>
-      </a>
-      <a class="lp-tile" href="clog.html">
-        <div class="lp-tile-top"><span>📖</span><h3>Collection Log</h3></div>
-        <p>Tick off your collected items.</p>
-        <div class="lp-tile-meta"><span id="st-clog">1,712</span> items</div>
-      </a>
-      <a class="lp-tile" href="planner.html">
-        <div class="lp-tile-top"><span>📜</span><h3>Custom Path</h3></div>
-        <p>Pick a goal and get everything you need to do to get there.</p>
-        <div class="lp-tile-meta">Drag to reorder · export</div>
-      </a>
-      <a class="lp-tile" href="compare.html">
-        <div class="lp-tile-top"><span>🤝</span><h3>Compare</h3></div>
-        <p>Up to six accounts side by side.</p>
-      </a>
-      <a class="lp-tile" href="bank.html">
-        <div class="lp-tile-top"><span>🏦</span><h3>Bank Sorter</h3></div>
-        <p>Paste your bank and see what to keep, sell, alch, combine or store, and where it all goes.</p>
-        <div class="lp-tile-meta">Works with RuneLite</div>
-      </a>
-      <a class="lp-tile" href="group.html">
-        <div class="lp-tile-top"><span>👥</span><h3>Group</h3></div>
-        <p>What your group can do together, and what's waiting on one person.</p>
-        <div class="lp-tile-meta">2 to 5 players</div>
-      </a>
-      <a class="lp-tile" href="welcome-back.html">
-        <div class="lp-tile-top"><span>👋</span><h3>Welcome Back</h3></div>
-        <p>Been away? See every quest and boss added since you last played.</p>
-      </a>
-    </div>
-
-    <section style="margin-top:2.4rem">
-      <div class="lp-sechead"><h2>Getting started</h2><i></i></div>
-      <div class="lp-steps">
-        <div class="lp-step"><div class="lp-step-n">Step one</div><h4>Look up your RSN</h4>
-          <p>Autofill your levels and achievements.</p></div>
-        <div class="lp-step"><div class="lp-step-n">Step two</div><h4>Tick off what's done</h4>
-          <p>As goals are completed, mark them off.</p></div>
-        <div class="lp-step"><div class="lp-step-n">Step three</div><h4>Follow the list</h4>
-          <p>Start wherever you are and work down. Filter out anything you can't do yet.</p></div>
+    <form class="hm-card lp-look" onsubmit="lookupRSN().catch(function(){});return false">
+      <label for="rsn-input">Look yourself up to fill in your levels and KC</label>
+      <div class="ps-lk-row"><input type="text" id="rsn-input" placeholder="Your RuneScape name" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="hm-btn" type="submit">Look up</button></div>
+      <div id="lookup-status" style="display:none" role="status"><div id="lookup-status-inner" class="status-inner"></div></div>
+      <div class="lp-look-foot"><a class="hm-link" href="progression.html">Start without a name</a><span>No account. Saves in this browser.</span></div>
+    </form>
+  </section>
+  <div class="hm-strip"><span>The RuneLite plugin fills in quests, diaries, KC and your log for you.</span> <a href="https://runelite.net/plugin-hub/show/progressscape" target="_blank" rel="noopener noreferrer">Get the plugin</a></div>
+  <div class="hm-grid">
+    <section>
+      <h2 class="hm-h">Pick up where you like</h2>
+      <div class="lp-tiles">
+      <a class="lp-tile lp-tile-wide" href="progression.html"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg><span><b>Progression</b><small>Every quest, boss, diary and unlock, in order</small></span></a>
+      <a class="lp-tile" href="bosses.html"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19M5 5v4M5 5h4M19 5v4M19 5h-4M4 16l4 4M20 16l-4 4"/></svg><span><b>Bosses</b><small><span id="st-boss">73</span> to track</small></span></a>
+      <a class="lp-tile" href="combat.html"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.2l2.4 2.4 4.6-4.9"/></svg><span><b>Combat tasks</b><small><span id="st-ca">655</span> tasks</small></span></a>
+      <a class="lp-tile" href="clog.html"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12v17H6zM9 8h6M9 12h6M9 16h3"/></svg><span><b>Collection log</b><small><span id="st-clog">1,738</span> slots</small></span></a>
+      <a class="lp-tile" href="stats.html"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span><b>My stats</b><small>Levels and XP</small></span></a>
+      <a class="lp-tile lp-tile-wide" href="group.html"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="3.5"/><path d="M2.5 20c0-3.6 2.7-6 6-6s6 2.4 6 6M15.5 5.3a3.5 3.5 0 0 1 0 6.4M17.5 14.4c2.4.7 4 2.8 4 5.6"/></svg><span><b>What should we do tonight?</b><small>Playing with mates or a Group Ironman team? See the bosses you can all do</small></span></a>
       </div>
+      <div class="lp-chips"><a href="oracles.html">Oracles</a><a href="planner.html">Custom path</a><a href="compare.html">Compare</a><a href="bank.html">Bank sorter</a><a href="welcome-back.html">Catch up</a></div>
     </section>
-  </main>
-
-  <aside class="lp-side">
-    <div class="lp-card">
-      <div class="lp-card-head">Latest updates <span>changelog</span></div>
-      <div class="lp-card-body" id="lp-changelog"></div>
-    </div>
-    <div class="lp-card">
-      <div class="lp-card-head">Tracked in ProgressScape</div>
-      <div class="lp-card-body">
-        <div class="lp-ministats">
-          <div class="lp-ministat"><b id="st-spine2">479</b><small>Entries</small></div>
-          <div class="lp-ministat"><b id="st-boss2">71</b><small>Bosses</small></div>
-          <div class="lp-ministat"><b id="st-ca2">637</b><small>CA tasks</small></div>
-          <div class="lp-ministat"><b id="st-clog2">1,712</b><small>Clog slots</small></div>
-        </div>
-      </div>
-    </div>
-  </aside>
+    <aside>
+      <h2 class="hm-h">What's new</h2>
+      <ul class="hm-list">
+        <li><b>Next unlock</b><small>See which quest or skill opens the most for you.</small></li>
+        <li><b>Players like you</b><small>Compare with others at your stage.</small></li>
+        <li><b>My Stats</b><small>XP graphs, a timeline and a monthly recap card.</small></li>
+      </ul>
+      <div class="hm-links lp-more"></div>
+    </aside>
+  </div>
 </div>
+
+<!-- Someone with progress saved: drawn by lpDrawYou() below -->
+<div id="hm-you">
+  <div class="hm-top"><h1 class="hm-title" id="you-title">Welcome back</h1><div class="hm-count" id="you-count"></div></div>
+  <div class="hm-tiers" id="you-tiers"></div>
+  <div class="hm-strip" id="you-plugin" hidden><span>The RuneLite plugin fills in quests, diaries, KC and your log for you.</span> <a href="https://runelite.net/plugin-hub/show/progressscape" target="_blank" rel="noopener noreferrer">Get the plugin</a></div>
+  <div class="hm-grid">
+    <div>
+      <section class="hm-card hm-next" id="you-next" aria-live="polite"></section>
+      <section id="you-week" class="hm-sec" hidden></section>
+      <section id="you-or" class="hm-sec"></section>
+      <section class="hm-sec"><h2 class="hm-h">Your trackers</h2><div class="hm-track" id="you-track"></div></section>
+      <div class="hm-strip"><span>Playing with mates? See the bosses you can all do.</span> <a href="group.html">What should we do tonight?</a></div>
+    </div>
+    <aside>
+      <h2 class="hm-h" id="you-new-h">What's new</h2>
+      <ul class="hm-list" id="you-new"></ul>
+      <div class="hm-links lp-more"></div>
+    </aside>
+  </div>
+</div>
+
+</main>
 
 <footer class="lp-foot">
   ProgressScape is a fan-made project and is not affiliated with or endorsed by Jagex Ltd.<br>
-  <a href="privacy.html">Privacy</a> · <a href="progression.html">Progression</a>
+  <a href="#" onclick="lpOpen('help');return false">How to use the site</a> · <a href="privacy.html">Privacy</a>
 </footer>
 
-<div class="lp-overlay" id="lp-help" onclick="if(event.target===this)lpCloseHelp()">
-  <div class="lp-modal" role="dialog" aria-modal="true" aria-label="How to use ProgressScape">
-    <div class="lp-modal-head">
-      <h3>How to use ProgressScape</h3>
-      <button class="lp-modal-close" onclick="lpCloseHelp()" aria-label="Close">✕</button>
-    </div>
+<div class="lp-overlay" id="lp-help" onclick="if(event.target===this)lpClose()">
+  <div class="lp-modal" role="dialog" aria-modal="true" aria-labelledby="lp-help-t">
+    <div class="lp-modal-head"><h3 id="lp-help-t">How to use ProgressScape</h3><button type="button" class="lp-modal-close" onclick="lpClose()" aria-label="Close">✕</button></div>
     <div class="lp-modal-body" id="lp-faq"></div>
+  </div>
+</div>
+<div class="lp-overlay" id="lp-updates" onclick="if(event.target===this)lpClose()">
+  <div class="lp-modal" role="dialog" aria-modal="true" aria-labelledby="lp-updates-t">
+    <div class="lp-modal-head"><h3 id="lp-updates-t">All updates</h3><button type="button" class="lp-modal-close" onclick="lpClose()" aria-label="Close">✕</button></div>
+    <div class="lp-modal-body" id="lp-changelog"></div>
+  </div>
+</div>
+<div class="lp-overlay" id="lp-note" onclick="if(event.target===this)lpClose()">
+  <div class="lp-modal" role="dialog" aria-modal="true" aria-labelledby="lp-note-t">
+    <div class="lp-modal-head"><h3 id="lp-note-t">A note from Whippahh</h3><button type="button" class="lp-modal-close" onclick="lpClose()" aria-label="Close">✕</button></div>
+    <div class="lp-modal-body">
+      <p>Hey! Thanks for stopping by ProgressScape. I hope you are finding it helpful.</p>
+      <p>This is the biggest update so far. The site can now tell you what to go for next, show how you compare with players at your stage, and keep a history of your progress. There's also a page for groups, and one for anyone coming back after a break. The menu and front page are new too.</p>
+      <p>I also went back through what the plugin has been syncing and fixed a lot that wasn't ticking off properly: some Recipe for Disaster quests, raid and Wilderness boss KC, and a bunch of collection log items. Look yourself up again and they should fill in.</p>
+      <p>The plugin update that goes with it is live on the Plugin Hub, with Karamja diaries, individual diary tasks and exact XP. I'm also taking some time off over Christmas, so I might be a bit slower to reply. Have a good one!</p>
+      <p>If you spot anything else broken: a CA that looks wrong, a boss not tracking, etc then <a href="https://discord.gg/P4Gnn9jmGe" target="_blank" rel="noopener noreferrer">Discord</a> is the fastest way to reach me. I really appreciate the feedback as it helps me improve the planner for everyone.</p>
+      <p><em>Whippahh</em></p>
+    </div>
   </div>
 </div>
 
@@ -381,42 +309,35 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 <script src="ca_data.js"></script>
 <script src="clog_data.js"></script>
 <script src="shared.js"></script>
+<script src="insights.js"></script>
 <script>
 
-/* Landing page figures are derived from the data files, never typed by hand -
-   they were wrong before because the data grew and the markup did not. */
+/* Totals come from the data files, never typed by hand */
 (function () {
-  var fmt = function (n) { return n.toLocaleString('en-GB'); };
-  var set = function (id, v) { var e = document.getElementById(id); if (e) e.textContent = v; };
-  try {
-    if (typeof SPINE_DATA !== 'undefined') {
-      var ne = SPINE_DATA.filter(function (e) { return !e.ironOnly; }).length;   // same total the normal list shows
-      set('st-spine', fmt(ne)); set('st-spine2', fmt(ne));
-    }
-    if (typeof BOSS_DATA !== 'undefined') {
-      var b = Object.keys(BOSS_DATA).length;
-      set('st-boss', fmt(b)); set('st-boss2', fmt(b));
-    }
-    if (typeof CA_DATA !== 'undefined') {
-      set('st-ca', fmt(CA_DATA.length)); set('st-ca2', fmt(CA_DATA.length));
-    }
-    if (typeof CLOG_DATA !== 'undefined') {
-      // a slot is a name plus its slotNo; pets appear under both their boss and
-      // All Pets, so rows are counted once per distinct slot
-      var slots = {};
-      CLOG_DATA.forEach(function (x) { slots[x.name + '#' + (x.slotNo || 1)] = 1; });
-      var n = Object.keys(slots).length;
-      set('st-clog', fmt(n)); set('st-clog2', fmt(n));
-    }
-  } catch (e) { /* markup keeps its fallback values */ }
+  var set = function (id, n) { var e = document.getElementById(id); if (e && n) e.textContent = n.toLocaleString('en-GB'); };
+  try { set('st-boss', SPINE_DATA.filter(function (e) { return e.type === 'Boss' && !e.ironOnly; }).length); set('st-ca', CA_DATA.length); set('st-clog', psClogTotals().total); } catch (e) { /* keeps the number in the page */ }
 })();
 
 /* Changelog — edit this array by hand. */
 var LP_CHANGELOG = [
+  { date:'28 Dec 2026', type:'new',  text:'<strong>New <a href="group.html">Group</a> page:</strong> add your mates and it picks a boss you can all do tonight, shows who\'s one level away, and who has the best level in each skill.' },
+  { date:'28 Dec 2026', type:'new',  text:'<strong>New <a href="combat.html">Combat tasks</a> page:</strong> every task by boss, what each reward needs, and a route to your next one that starts with the tasks most players manage.' },
+  { date:'28 Dec 2026', type:'new',  text:'<strong>New look for the <a href="bosses.html">Boss tracker</a>:</strong> every boss with its kills and drops, which ones are worth finishing, and which you can fight now. Drop rates corrected on 16 bosses too.' },
+  { date:'28 Dec 2026', type:'new',  text:'<strong>New <a href="compare.html">Compare</a> page:</strong> a scoreboard, a race graph for the last 7, 30 or 90 days, and a picture you can save and post.' },
+  { date:'28 Dec 2026', type:'new',  text:'<strong>New <a href="clog.html">Collection log</a> page:</strong> an icon grid like the one in game, your latest items, and a sort for the sections closest to done.' },
+  { date:'28 Dec 2026', type:'new',  text:'<strong>New <a href="stats.html">My Stats</a> page:</strong> XP for every skill, a progress graph, where your XP went, your most-killed bosses and your next milestones.' },
+  { date:'28 Dec 2026', type:'fix',  text:'<strong>Drop rates corrected</strong> for Barrows, Moons of Peril, the raids and Lost Schematics.' },
+  { date:'27 Dec 2026', type:'new',  text:'<strong>The Oracles have <a href="oracles.html">their own page</a>:</strong> roll a random task, combat task or log item, or ask for something you can do right now.' },
+  { date:'27 Dec 2026', type:'new',  text:'<strong>Back up progress:</strong> save everything to a file from the Settings menu, and load it on any device.' },
+  { date:'26 Dec 2026', type:'new',  text:'<strong>New menu and front page:</strong> everything is in four short menus, and the front page shows your own progress once you look yourself up.' },
+  { date:'26 Dec 2026', type:'new',  text:'<strong>Your last 7 days:</strong> XP, quests, diaries, log items and KC milestones, on the front page.' },
+  { date:'26 Dec 2026', type:'new',  text:'<strong>Welcome Back is now <a href="welcome-back.html">Catch up</a>,</strong> with a new look. Your old links still work.' },
+  { date:'27 Dec 2026', type:'fix',  text:'<strong>Your collection log now ticks unlocks on Progression:</strong> Fire Cape, Dragon Defender, outfits, armour sets and more.' },
+  { date:'26 Dec 2026', type:'fix',  text:'Progress history could say "no change" for the last 7 days when you had gained XP.' },
   { date:'23 Dec 2026', type:'new',  text:'<strong>Next unlock:</strong> the Progression page now shows which quest or skill goal opens up the most for you.' },
   { date:'23 Dec 2026', type:'new',  text:'<strong>Players like you:</strong> see how many players at your stage have finished each entry, and how you compare on My Stats.' },
   { date:'23 Dec 2026', type:'new',  text:'<strong>Progress history:</strong> XP gains, graphs, a timeline and a monthly recap card you can share. It starts from your next sync or lookup.' },
-  { date:'23 Dec 2026', type:'new',  text:'<strong>Two new pages:</strong> <a href="group.html">Group</a> shows what you and your friends can do together, and <a href="welcome-back.html">Welcome Back</a> shows what was added while you were away.' },
+  { date:'23 Dec 2026', type:'new',  text:'<strong>Two new pages:</strong> <a href="group.html">Group</a> shows what you and your friends can do together, and <a href="welcome-back.html">Catch up</a> shows what was added while you were away.' },
   { date:'23 Dec 2026', type:'new',  text:'The newest quests and bosses are in, quest and diary entries have fuller details, and the Ironman order has been reworked.' },
   { date:'23 Dec 2026', type:'fix',  text:'Recipe for Disaster quests, raid and Wilderness boss KC, and some collection log items now sync properly. Look yourself up again to fill them in.' },
   { date:'23 Dec 2026', type:'fix',  text:'Looking up a different player no longer mixes their progress into yours. The site asks first and keeps yours saved.' },
@@ -427,21 +348,30 @@ var LP_CHANGELOG = [
   { date:'13 Sep 2026', type:'new',  text:'The ProgressScape RuneLite plugin is live on the Plugin Hub — install it, hit sync, then look yourself up here.' },
   { date:'2 Aug 2026',  type:'new',  text:'New home page, plus light and dark mode across the whole site.' }
 ];
-var lpLogHtml = function(list) { return list.map(function(c){
+document.getElementById('lp-changelog').innerHTML = LP_CHANGELOG.map(function(c){
   return '<div class="lp-log"><span class="lp-log-date">' + c.date + '</span>' +
          '<span class="lp-log-badge ' + c.type + '">' + c.type + '</span><p>' + c.text + '</p></div>';
-}).join(''); };
-// The latest update shows in full; everything older folds away
-var lpNewest = LP_CHANGELOG.filter(function(c){ return c.date === LP_CHANGELOG[0].date; });
-var lpOlder  = LP_CHANGELOG.slice(lpNewest.length);
-document.getElementById('lp-changelog').innerHTML = lpLogHtml(lpNewest) +
-  (lpOlder.length ? '<details class="lp-log-older"><summary>Older updates</summary>' + lpLogHtml(lpOlder) + '</details>' : '');
+}).join('');
+document.querySelectorAll('.lp-more').forEach(function(e) {
+  e.innerHTML = '<button type="button" onclick="lpOpen(\'updates\')">All updates</button><button type="button" onclick="lpOpen(\'note\')">Note from Whippahh</button>' +
+    '<a href="https://discord.gg/P4Gnn9jmGe" target="_blank" rel="noopener noreferrer">Discord</a>';
+});
+
+/* The short list beside a returning player's progress. Edit by hand: newest first, and change LP_NEWS_ID when it changes. */
+var LP_NEWS_ID = '2026-12-27';
+var LP_NEWS = [
+  ['What should we do tonight?', 'Add your mates to <a href="group.html">Group</a> and get a boss you can all do.'],
+  ['New menu and front page', 'Everything in four short menus, and your own progress up front.'],
+  ['The Oracles have their own page', 'Can\'t decide? <a href="oracles.html">Roll for something to do</a>.'],
+  ['New My Stats page', '<a href="stats.html">See your XP</a>, progress graph, top bosses and next milestones in one place.'],
+  ['The newest quests and bosses are in', '<a href="welcome-back.html">Catch up</a> shows which ones you can do now.']
+];
 
 var LP_HELP = [
   { q:'What is ProgressScape?', a:"A progression tracker for OSRS. Everything in one list so you're not keeping it in your head or in a spreadsheet." },
   { q:'Why is the list in this order?', a:'Prerequisites always come before the thing that needs them. <strong>Bosses sit where most accounts are actually ready for them</strong> rather than strictly by difficulty.' },
-  { q:'Do I need an account?', a:'No. It all saves in your browser. Look up your RSN to fill in levels and KC, or just tick things off yourself.' },
-  { q:'Will I lose my progress?', a:'Progress lives in this browser\'s storage, so clearing site data or switching device will lose it. Use <strong>Export</strong> on the Progression page to save a file you can import anywhere.' },
+  { q:'Do I need an account?', a:'No. It all saves in this browser. Look up your RSN to fill in levels and KC, or just tick things off yourself.' },
+  { q:'Will I lose my progress?', a:'It is saved in this browser, so clearing site data or switching device will lose it. Looking your name up again brings back your levels, KC and anything the plugin has synced, but not things you ticked by hand. To keep those, use Back up progress in the Settings menu. It saves a file you can load on any device.' },
   { q:'What does Ironman mode change?', a:'You get a different route built around being self-sufficient, so early gear, unlocks and skilling milestones come up sooner.' }
 ];
 document.getElementById('lp-faq').innerHTML = LP_HELP.map(function(f,i){
@@ -454,14 +384,24 @@ function lpToggleFaq(i){
   document.getElementById('lp-fa-'+i).classList.toggle('open');
   document.getElementById('lp-fi-'+i).classList.toggle('open');
 }
-function lpOpenHelp(){ document.getElementById('lp-help').classList.add('open'); psTrack('help_opened'); }
+var _lpBack = null;
+function lpOpen(id){
+  _lpBack = document.activeElement;
+  var o = document.getElementById('lp-' + id); o.classList.add('open'); o.querySelector('.lp-modal-close').focus();
+  psTrack(id === 'help' ? 'help_opened' : 'front_' + id + '_opened');
+}
+function lpClose(){
+  document.querySelectorAll('.lp-overlay.open').forEach(function(o){ o.classList.remove('open'); });
+  if (_lpBack) { _lpBack.focus(); _lpBack = null; }
+}
+
 
 /* Which tool people actually pick from the front page, plus outbound
    clicks. Delegated so new tiles are covered automatically. */
 document.addEventListener('click', function (e) {
-  var tile = e.target.closest && e.target.closest('.lp-tile');
+  var tile = e.target.closest && e.target.closest('.lp-tile, .lp-chips a, .hm-track a');
   if (tile) {
-    var h = tile.querySelector('h3');
+    var h = tile.querySelector('b') || tile;
     psTrack('tool_tile_click', { tool: h ? h.textContent.trim() : (tile.getAttribute('href') || 'unknown') });
     return;
   }
@@ -474,11 +414,124 @@ document.addEventListener('click', function (e) {
                  : 'other'
     });
   }
-  var cta = e.target.closest && e.target.closest('.lp-btn');
+  var cta = e.target.closest && e.target.closest('.hm-btn');
   if (cta) psTrack('hero_cta_click', { label: cta.textContent.trim() });
 });
-function lpCloseHelp(){ document.getElementById('lp-help').classList.remove('open'); }
-document.addEventListener('keydown', function(e){ if(e.key==='Escape') lpCloseHelp(); });
+document.addEventListener('keydown', function(e){
+  var o = document.querySelector('.lp-overlay.open'); if (!o) return;
+  if (e.key === 'Escape') lpClose();
+  if (e.key === 'Tab') {
+    var f = o.querySelectorAll('button, a, summary'), a = f[0], z = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
+    else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+  }
+});
+
+// ============================================================
+// WELCOME BACK: the front page for someone with progress saved
+// ============================================================
+var _you = { skip: [], undo: null, weekKey: '' };
+var $you = function(id) { return document.getElementById('you-' + id); };
+
+// Things this player can do now, in list order. Skilling goals and unlocks can't be read from the
+// game, so unless the player ticks those by hand they'd always look unfinished: leave them out.
+function lpNextList(list, me) {
+  var log = []; try { log = JSON.parse(localStorage.getItem('ps_log_unlocks') || '{}').auto || []; } catch (e) {}     // ticked from the collection log, not by hand
+  var byHand = list.some(function(e) { return e.type === 'Unlock' && completedSet.has(e.order) && log.indexOf(e.order) < 0; }), seen = {};
+  var open = list.filter(function(e) {
+    if (seen[e.order] || completedSet.has(e.order)) return false; seen[e.order] = 1;
+    return !me.hasStats || psReady(e, me); });
+  var known = open.filter(function(e) { return /^(Quest|Miniquest|Diary|Boss)$/.test(e.type) && e.order !== 13; });   // 13: Natural History Quiz isn't in the game's quest list either
+  return me.hasStats && !byHand && known.length ? known : open;
+}
+function lpNextHtml(list, me) {
+  var all = lpNextList(list, me), left = all.filter(function(e) { return _you.skip.indexOf(e.order) < 0; });
+  if (!left.length) { _you.skip = []; left = all; }
+  var e = left[0]; _you.next = e ? e.order : 0;
+  var undo = _you.undo ? '<p class="hm-undo">Marked ' + _psEsc(_you.undo.name) + ' done. <button type="button" class="ps-link" onclick="lpUndo()">Undo</button></p>' : '';
+  if (!e) return undo + '<div class="hm-k">Do this next</div><h2>' + (list.every(function(x) { return completedSet.has(x.order); }) ? 'Everything is done. Congratulations!' : 'Train a skill to open more') +
+    '</h2><p>' + 'See what is left on your list.</p><div class="hm-btns"><a class="hm-btn" href="progression.html">Open your list</a></div>';
+  var kind = e.type === 'Activity/Goal' ? 'Goal' : e.type, loc = String(e.location || '').trim();
+  return undo + '<div class="hm-k">Do this next</div><h2>' + _psEsc(e.name) + '</h2><p>' + _psEsc(kind) + (loc ? ' in ' + _psEsc(loc) : '') + '.' +
+    (me.hasStats ? ' You meet every requirement.' : '') + '</p><div class="hm-btns"><a class="hm-btn" href="progression.html#entry-' + e.order + '">Details</a>' +
+    // marking a boss done also ticks every drop, so that stays on its own page
+    (e.type === 'Boss' ? '' : '<button type="button" class="hm-btn hm-btn-2" onclick="lpDone()">Mark done</button>') +
+    (all.length > 1 ? '<button type="button" class="hm-skip" onclick="lpSkip()">Show another</button>' : '') + '</div>';
+}
+function lpDone() {
+  var e = psEntry(_you.next); if (!e) return;
+  toggleDone(e.order); _you.undo = e; lpDrawYou();
+}
+function lpUndo() {
+  var e = _you.undo; _you.undo = null;
+  if (e && completedSet.has(e.order)) toggleDone(e.order);
+  lpDrawYou();
+}
+function lpSkip() { _you.skip.push(_you.next); _you.undo = null; lpDrawYou(); }
+
+// The biggest single unlock, then things one skill away
+function lpOrHtml(me) {
+  var opts = psUnlockOptions(me); if (!opts || !opts.length) return '';
+  var rows = [], used = {}; used[_you.next] = 1;
+  var add = function(order, name, why) { rows.push('<li><a href="progression.html' + (order ? '#entry-' + order : '') + '"><b>' + _psEsc(name) + '</b><span>' + _psEsc(why) + '</span></a></li>'); used[order] = 1; };
+  var top = opts.filter(function(o) { return o.kind !== 'quest' || !used[o.quest.order]; })[0];
+  if (top) add(top.kind === 'quest' ? top.quest.order : top.opens[0].order, top.kind === 'quest' ? top.quest.name : top.opens[0].name, top.kind === 'quest' ? 'Biggest unlock' : lpAway(top));
+  opts.filter(function(o) { return o.kind === 'skill' && o !== top; }).sort(function(a, b) { return a.xp - b.xp; }).forEach(function(o) {
+    var e = o.opens.filter(function(x) { return !used[x.order]; })[0];
+    if (e && rows.length < 4) add(e.order, e.name, lpAway(o)); });
+  return rows.length ? '<h2 class="hm-h">Or go for one of these</h2><ul class="hm-or">' + rows.join('') + '</ul>' : '';
+}
+function lpAway(o) { return psPlural(o.level - o.have, o.skill + ' level') + ' away'; }
+
+function lpDrawYou() {
+  var rsn = psGetLastRsn(), you = !!(rsn || completedSet.size), root = document.documentElement;
+  if (you) root.setAttribute('data-home', 'you'); else { root.removeAttribute('data-home'); return; }
+  var me = psMe(), list = getActiveData(), ranges = psTierRanges(list), seen = {}, focus = document.activeElement && document.activeElement.className;
+  var uniq = list.filter(function(e) { if (seen[e.order]) return false; seen[e.order] = 1; return true; });
+  var done = uniq.filter(function(e) { return completedSet.has(e.order); }).length;
+  $you('title').textContent = rsn ? 'Welcome back, ' + rsn : 'Welcome back';
+  $you('count').innerHTML = '<span><strong>' + done + '</strong> of ' + uniq.length + ' done</span><a class="hm-link" href="progression.html">Open your list</a>';
+  $you('tiers').innerHTML = TIERS.map(function(t) {
+    var x = uniq.filter(function(e) { return psInTier(e, t, ranges); }), d = x.filter(function(e) { return completedSet.has(e.order); }).length;
+    return '<div class="hm-tier hm-tier-' + t.id + '" style="flex-grow:' + x.length + '"><div class="hm-bar"><i style="width:' + (x.length ? d / x.length * 100 : 0).toFixed(1) + '%"></i></div>' +
+      '<div class="hm-tier-l"><b>' + t.label.replace(' Game Content', '') + '</b> <span>' + d + '/' + x.length + '</span></div></div>'; }).join('');
+  $you('next').innerHTML = lpNextHtml(list, me);
+  $you('or').innerHTML = lpOrHtml(me);
+  var q = psQuestCount(completedSet), cl = psClogTotals(), bosses = uniq.filter(function(e) { return e.type === 'Boss'; });
+  $you('track').innerHTML = [['bosses.html', 'Bosses', bosses.filter(function(e) { return completedSet.has(e.order); }).length, bosses.length],
+    ['combat.html', 'Combat tasks', CA_DATA.filter(function(t) { return caCompleted[t.id]; }).length, CA_DATA.length],
+    ['clog.html', 'Collection log', cl.got, cl.total], ['progression.html?filter=Quest', 'Quests', q.done, q.total]].map(function(t) {
+      return '<a class="hm-card" href="' + t[0] + '"><b>' + t[1] + '</b><small>' + t[2].toLocaleString() + ' of ' + t[3].toLocaleString() + '</small><div class="hm-bar"><i style="width:' + (t[2] / t[3] * 100).toFixed(1) + '%"></i></div></a>'; }).join('');
+  var plug = ''; try { plug = localStorage.getItem('ps_has_plugin'); } catch (e) {}
+  $you('plugin').hidden = plug !== '0';
+  // keep the keyboard where it was after Mark done, Undo or Show another
+  if (focus && /hm-skip|hm-btn-2|ps-link/.test(focus)) { var f = $you('next').querySelector(focus.indexOf('hm-skip') >= 0 ? '.hm-skip' : '.hm-undo button, .hm-btn'); if (f) f.focus(); }
+  lpWeek(rsn);
+}
+
+function lpWeek(rsn) {
+  var el = $you('week'), sync = ''; try { sync = localStorage.getItem(PS_LAST_SYNC_KEY) || ''; } catch (e) {}
+  if (!rsn) { el.hidden = true; return; }
+  if (_you.weekKey === rsn + sync) return;      // already up to date
+  _you.weekKey = rsn + sync;
+  var key = _you.weekKey, first = el.hidden || el.dataset.rsn !== rsn;
+  if (first) { el.dataset.rsn = rsn; el.hidden = false; el.innerHTML = '<h2 class="hm-h">Your last 7 days</h2><p class="hm-muted">Loading…</p>'; }
+  psWeek(rsn).then(function(w) {
+    if (_you.weekKey !== key) return;
+    el.innerHTML = '<div class="hm-hrow"><h2 class="hm-h">' + (w && w.label || 'Your last 7 days') + '</h2><a class="hm-link" href="stats.html">My Stats</a></div>' +
+      (!w ? '<p class="hm-muted">Could not load your history just now.</p>' : w.msg ? '<p class="hm-muted">' + w.msg + '</p>' :
+        '<div class="hm-stats">' + w.stats.map(function(s) { return '<div><b>' + _psEsc(String(s[0])) + '</b><small>' + _psEsc(s[1]) + '</small></div>'; }).join('') + '</div>' +
+        (w.lines.length ? '<ul class="hm-lines">' + w.lines.map(function(l) { return '<li><span>' + _psEsc(l[0]) + '</span> ' + _psEsc(l[1]) + '</li>'; }).join('') + '</ul>' : ''));
+  });
+}
+
+(function() {
+  var seen = ''; try { seen = sessionStorage.getItem('ps_news_was') || localStorage.getItem('ps_seen_news') || 'none'; sessionStorage.setItem('ps_news_was', seen); localStorage.setItem('ps_seen_news', LP_NEWS_ID); } catch (e) {}
+  if (seen !== LP_NEWS_ID) $you('new-h').textContent = 'New since your last visit';
+  $you('new').innerHTML = LP_NEWS.map(function(n) { return '<li><b>' + n[0] + '</b><small>' + n[1] + '</small></li>'; }).join('');
+})();
+document.addEventListener('ps:data', lpDrawYou);
+lpDrawYou();
 </script>
 </body>
 </html>

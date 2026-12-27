@@ -109,27 +109,14 @@ let playerQP = 0;
 let completedSet = new Set();
 let activeFilters = new Set(['all']);
 let showCompleted = true;
-let randFilters = new Set(['Quest','Boss','Activity/Goal','Unlock','Miniquest','Diary','incomplete']);
 let bossKC = {};
 let obtainedDrops = {};
-let spinHistory = [];
-let currentSpinItem = null;
-
-// Combat Oracle state
-var caFilters = new Set(['Easy','Medium','Hard','Elite','Master','Grandmaster','ca-incomplete']);
-var currentCombatItem = null;
-var combatHistory = [];
-
-// Collection Oracle state
-var clogOracleFilters = new Set(['Bosses','Raids','Clues','Minigames','Other','clog-missing']);
-var currentClogOracleItem = null;
-var clogOracleHistory = [];
+let spinHistory = [];      // recent Oracle rolls, drawn by oracles.js
 let userNotes = {};
 let ironmanMode = false;
 var currentDetailOrder = null;
 // Track which accordion tiers are open (by tier id)
 let openTiers = new Set();
-let planMode = 'custom'; // tracks current planner modal mode
 
 const SKILLS = [
   {name:'Attack',       icon:'https://oldschool.runescape.wiki/images/Attack_icon.png'},
@@ -193,7 +180,6 @@ function init() {
   renderTable();
   updateProgress();
   updateCombatDisplay();
-  renderFloatingHistory();
   setTimeout(updateHeaderHeight, 50);
   loadPlan();
   renderPlanner();
@@ -329,7 +315,7 @@ function syncClogToBossDrops(itemName, obtained) {
   if (entries.length) {
     saveToStorage();
     // Refresh boss cards if on bosses page
-    var bossGrid = document.getElementById('bt-grid');
+    var bossGrid = document.getElementById('bo-main');
     if (bossGrid && bossGrid.children.length) {
       var affectedOrders = [...new Set(entries.map(function(e) { return e.order; }))];
       affectedOrders.forEach(function(order) { refreshBossCard(order); });
@@ -406,7 +392,7 @@ async function fetchGEPrices() {
 
 function refreshGEPriceSurfaces() {
   // Always re-render boss tracker if on bosses page (prices affect cards)
-  var bossGrid = document.getElementById('bt-grid');
+  var bossGrid = document.getElementById('bo-main');
   if (bossGrid) {
     renderBossTracker();
   }
@@ -428,6 +414,9 @@ function refreshGEPriceSurfaces() {
 // Parses a drop rate string into a decimal probability.
 // Returns null if the rate cannot be meaningfully converted to a number
 // (e.g. point-based rewards, raid invocation weights, untradeable-only drops).
+// Raid uniques: how the drop is shared out once you hit a unique. The chance of that depends on points
+// and team, so these are listed but never turned into kill counts, dryness or GP/hr.
+function psRateIsShare(rate) { return /unique/i.test(String(rate || '')); }
 function parseDropRate(rateStr) {
   if (!rateStr) return null;
   var s = String(rateStr).trim().toLowerCase();
@@ -437,7 +426,7 @@ function parseDropRate(rateStr) {
     'kill all four awakened bosses', 'kill all 4 awakened',
     'bought with spirit flakes', '150 pts (each role)', '375 pts (each role)',
     ' pts', 'gamble', 'wave 12', 'of unique', 'common',
-    'untradeable', 'take pages', 'per run', 'milestone'
+    'untradeable', 'take pages', 'per run', 'milestone', 'completions', 'only', 'needs'
   ];
   for (var i = 0; i < skip.length; i++) {
     if (s.indexOf(skip[i]) !== -1) return null;
@@ -543,17 +532,26 @@ function getDriestDrop(drops, obtainedDrops, bossOrder, kc) {
 
 // Expected kills to obtain all drops (un-obtained ones for 'remaining').
 // Returns { remaining: N, total: N, drops: [{name, expected, obtained}] }
+// Average kills until the last of these drops lands. Every kill rolls for all of them, so it's far less than adding
+// their averages together. rates: chances per kill, e.g. [1/512, 1/3000]
+function psKillsToGet(rates) {
+  if (!rates.length) return 0;
+  var top = 12 / Math.min.apply(null, rates), st = top / 400, sum = 0;
+  for (var k = 0; k < 400; k++) { var t = (k + 0.5) * st, all = 1; rates.forEach(function(q) { all *= 1 - Math.exp(-q * t); }); sum += (1 - all) * st; }
+  return Math.max(1, Math.round(sum));
+}
 function calcAvgKillsToCompletion(drops, obtainedDrops, bossOrder) {
-  var result = { remaining: 0, total: 0, drops: [] };
+  var result = { remaining: 0, total: 0, drops: [] }, all = [], left = [];
+  result.shares = drops.some(function(d) { return psRateIsShare(d.rate); });
   drops.forEach(function(drop) {
     var rate = parseDropRate(drop.rate);
     if (!rate || rate >= 1) return;
     var expected = Math.round(1 / rate);
     var obtained = !!obtainedDrops[bossOrder + '-' + drop.name];
-    result.total += expected;
+    all.push(rate); if (!obtained) left.push(rate);
     result.drops.push({ name: drop.name, expected: expected, obtained: obtained });
-    if (!obtained) result.remaining += expected;
   });
+  result.total = psKillsToGet(all); result.remaining = psKillsToGet(left);
   return result;
 }
 
@@ -604,6 +602,7 @@ function saveToStorage() {
   localStorage.setItem('osrs_spine_notes', JSON.stringify(userNotes));
   localStorage.setItem('osrs_spine_kc', JSON.stringify(bossKC));
   if (typeof psInsightsRefresh === 'function') psInsightsRefresh();   // unlocks, rarity, tier moments
+  psDataChanged();
   localStorage.setItem('osrs_spine_drops', JSON.stringify(obtainedDrops));
   localStorage.setItem('osrs_spine_spinhistory', JSON.stringify(spinHistory));
   localStorage.setItem('osrs_spine_ironman', JSON.stringify(ironmanMode));
@@ -638,11 +637,6 @@ function saveNote(order, text) {
 function toggleIronman() {
   ironmanMode = !ironmanMode;
   psTrack('ironman_toggle', { state: ironmanMode ? 'on' : 'off' });
-  const btn = document.getElementById('ironman-toggle-btn');
-  if (btn) {
-    btn.classList.toggle('active', ironmanMode);
-    btn.title = ironmanMode ? 'Ironman Mode: ON' : 'Ironman Mode: OFF';
-  }
   saveToStorage();
   autoDetectOpenTier();
   renderTable();
@@ -781,6 +775,8 @@ function parseSkillReqs(reqStr) {
       let skillName = m[1].trim();
       if (/^combat\s+level$/i.test(skillName)) skillName = 'combat';
       else if (/^total\s+level$/i.test(skillName)) skillName = 'total level';
+      else if (/^rc$/i.test(skillName)) skillName = 'Runecraft';
+      else if (/^wc$/i.test(skillName)) skillName = 'Woodcutting';
       results.push({
         skill: skillName,
         level: parseInt(m[2]),
@@ -838,21 +834,14 @@ function meetsReqs(item) {
       if (have < req.level) return false;
     }
   }
-  if (item.questPrereqs) {
-    const prereqs = item.questPrereqs.split(';').map(s => s.trim()).filter(Boolean);
-    for (const prereq of prereqs) {
-      const found = SPINE_DATA.find(d => d.name.toLowerCase() === prereq.toLowerCase());
-      if (found && !completedSet.has(found.order)) return false;
-    }
-  }
-  return true;
+  return psListPrereqs(item).every(e => psPrereqMetFor(item, e));
 }
 
 // Long prerequisite lists (e.g. Quest point cape = every quest): incomplete
 // first, a done count, the first few shown and the rest behind "Show more".
 function psPrereqDone(p) {
-  var f = SPINE_DATA.find(function(d) { return d.name.toLowerCase() === p.toLowerCase(); });
-  return !!(f && completedSet.has(f.order));
+  var f = psPrereqFind(p);
+  return f.length > 0 && f.every(psPrereqMet);
 }
 function psPrereqOrder(names) {
   if (names.length <= 8) return names;
@@ -878,30 +867,6 @@ function isAutoAchievable(item) {
 }
 
 // Check if item is within ±10 of player's skill levels (for Suggest Task)
-function isAchievableNear(item) {
-  const reqs = parseSkillReqs(item.skillReqs);
-  if (!reqs.length) return meetsReqs(item) !== false;
-  const hasStats = Object.keys(playerStats).length > 0;
-  if (!hasStats) return false;
-  let hasAnySkillReq = false;
-  for (const req of reqs) {
-    if (req.isQP || req.skill.toLowerCase() === 'combat' || req.skill.toLowerCase() === 'total') continue;
-    hasAnySkillReq = true;
-    const have = playerStats[req.skill.toLowerCase()] || 1;
-    if (have < req.level) {
-      if (req.level - have > 10) return false; // more than 10 levels away
-    }
-  }
-  // Also must not fail QP or quest prereqs
-  if (item.questPrereqs) {
-    const prereqs = item.questPrereqs.split(';').map(s=>s.trim()).filter(Boolean);
-    for (const prereq of prereqs) {
-      const found = SPINE_DATA.find(d => d.name.toLowerCase() === prereq.toLowerCase());
-      if (found && !completedSet.has(found.order)) return false;
-    }
-  }
-  return true;
-}
 
 // ============================================================
 // RSN LOOKUP
@@ -1200,6 +1165,7 @@ function psSaveLastRsn(rsn) {
     localStorage.setItem(PS_RSN_STORAGE_KEY, rsn);
     localStorage.setItem(PS_LAST_SYNC_KEY, String(Date.now()));
   } catch (e) { /* localStorage unavailable — persistence just won't stick */ }
+  psDataChanged();
 }
 
 function psGetLastRsn() {
@@ -1413,6 +1379,7 @@ async function lookupRSN(inputId, statusDivId, statusInnerId, opts) {
     // if the plugin isn't installed or the user doesn't have it.
     let pluginSource = false;
     let pluginStat = null;
+    try { if (pluginData) localStorage.setItem('ps_has_plugin', '1'); else if (!localStorage.getItem('ps_has_plugin')) localStorage.setItem('ps_has_plugin', '0'); } catch (e) {}
     if (pluginData) {
       pluginStat = psApplyPluginData(pluginData, bossKC);
       if (pluginStat.kc) kcUpdated = pluginStat.kc;
@@ -1460,8 +1427,6 @@ async function lookupRSN(inputId, statusDivId, statusInnerId, opts) {
     // target, so it's safe to call all of them regardless of which page
     // triggered the sync (including a silent background refresh).
     renderDashboard();
-    renderClogSidebar();
-    renderClogMain();
     renderCaPage();
     renderBossTracker();
     renderPlanner();
@@ -1611,11 +1576,18 @@ function buildRowHtml(item) {
   let reqHtml = '';
   if (item.skillReqs) {
     const reqs = parseSkillReqs(item.skillReqs);
-    reqHtml = reqs.map(r => {
+    const line = r => {
       const have = r.isQP ? playerQP : r.skill.toLowerCase() === 'combat' ? getCombatLevel() : (playerStats[r.skill.toLowerCase()] || 1);
-      const fail = hasStats && have < r.level;
-      return `<span class="${fail ? 'req-unmet' : ''}">${r.isQP ? 'QP' : r.skill} ${r.level}${r.boostable ? ' (b)' : r.unboostable ? ' (u)' : ''}</span>`;
-    }).join('<br>');
+      r._fail = hasStats && have < r.level;
+      return `<span class="${r._fail ? 'req-unmet' : ''}">${r.isQP ? 'QP' : r.skill} ${r.level}${r.boostable ? ' (b)' : r.unboostable ? ' (u)' : ''}</span>`;
+    };
+    const lines = reqs.map(line);
+    if (reqs.length <= 8) reqHtml = lines.join('<br>');
+    else {   // diaries can need 20 levels: show the ones still missing, the card has them all
+      const left = lines.filter((l, i) => reqs[i]._fail), show = hasStats ? left : lines;
+      reqHtml = show.slice(0, 4).join('<br>') + (show.length ? '<br>' : '') +
+        `<span style="font-size:0.72rem;color:var(--text-muted)">${show.length > 4 ? '+' + (show.length - 4) + ' more' + (hasStats ? ' · ' : '') : ''}${hasStats ? (reqs.length - left.length) + '/' + reqs.length + ' met' : ''}</span>`;
+    }
   }
 
   const _rowPre = item.questPrereqs ? item.questPrereqs.split(';').map(p => p.trim()).filter(Boolean) : [];
@@ -1628,9 +1600,8 @@ function buildRowHtml(item) {
     : item.questPrereqs
     ? item.questPrereqs.split(';').map(p => p.trim()).filter(Boolean)
         .map(p => {
-          const found = SPINE_DATA.find(d => d.name.toLowerCase() === p.toLowerCase());
-          const prereqDone = found && completedSet.has(found.order);
-          return `<span class="${found && !prereqDone ? 'req-unmet' : ''}" style="font-size:0.78rem">${p}</span>`;
+          const unmet = !psPrereqOptional(p) && psPrereqFind(p).some(e => !psPrereqMet(e) && !(PS_STARTED.test(p) && meetsReqs(e) !== false));
+          return `<span class="${unmet ? 'req-unmet' : ''}" style="font-size:0.78rem">${p}</span>`;
         }).join('<br>')
     : '';
 
@@ -1744,7 +1715,8 @@ function toggleDone(order) {
   renderTable();
   updateProgress();
   // Refresh boss card if on bosses page
-  if (document.getElementById('bt-grid')) refreshBossCard(order);
+  if (document.getElementById('bo-main')) refreshBossCard(order);
+  planEntryChanged(order);
 }
 
 function markTierDone(tierId, e) {
@@ -1833,7 +1805,7 @@ function clearProgress() {
 // DETAIL MODAL
 // ============================================================
 // ── Lazy-loaded wiki data: the big files load the first time a card of that kind opens ──
-var PS_LAZY = { quest: ['Quests/quest_data.js', 'QUEST_DATA'], diary: ['Diaries/diary_data.js', 'DIARY_DATA'], boss: ['Bosses/boss_wiki.js', 'BOSS_WIKI'] };
+var PS_LAZY = { quest: ['Quests/quest_data.js', 'QUEST_DATA'], diary: ['Diaries/diary_data.js', 'DIARY_DATA'], boss: ['Bosses/boss_wiki.js', 'BOSS_WIKI'], items: ['bank_data.js', 'BANK_ITEMS'] };
 var _psLazy = {};
 function psLazy(kind, cb) {
   var d = PS_LAZY[kind];
@@ -1932,8 +1904,8 @@ function psReqRowHtml(label, have, need, boostable) {
     '<span class="qreq-name">' + _qe(label) + ' ' + need + (boostable === false ? ' <small>(unboostable)</small>' : boostable ? ' <small>(boostable)</small>' : '') + '</span>' +
     '<span class="qreq-have">you: ' + have + '</span></div>';
 }
-function psPreqRowHtml(name, found) {
-  var done = !!(found && completedSet.has(found.order));
+function psPreqRowHtml(name, found, doneAll) {   // doneAll: a line that stands for several entries
+  var done = !!(doneAll || (found && psPrereqDone(name)));
   return '<div class="qreq ' + (done ? 'ok' : 'todo') + (found ? ' qprereq' : '') + '"' +
     (found ? ' onclick="closeDetailBtn(); setTimeout(function(){openDetail(' + found.order + ')},50)"' : '') + '>' +
     '<span class="qreq-mark">' + (done ? '✓' : '○') + '</span><span class="qreq-name">' + _qe(name) + '</span></div>';
@@ -2083,11 +2055,16 @@ function psDiaryCardHtml(item, d) {
     }).join('') + '</div>';
 
   var rq = '';
-  var sk = (d.skills || []).map(function(s) { return psReqRowHtml(s.skill, playerStats[s.skill.toLowerCase()] || 1, s.level, s.boostable === false ? false : null); });
+  var sk = parseSkillReqs(item.skillReqs).map(function(s) {
+    var k = s.skill.toLowerCase(), cb = k === 'combat';
+    return psReqRowHtml(s.isQP ? 'Quest Points' : cb ? 'Combat Level' : s.skill, s.isQP ? playerQP : cb ? getCombatLevel() : (playerStats[k] || 1), s.level, s.unboostable ? false : null);
+  });
   if (sk.length) rq += row('Skill Reqs', sk.join(''));
-  var qs = (d.quests || []).map(function(q) { return psPreqRowHtml(q, SPINE_DATA.find(function(x) { return x.name.toLowerCase() === q.toLowerCase(); })); });
-  (d.started || []).forEach(function(q) { qs.push('<div class="qreq todo"><span class="qreq-mark">○</span><span class="qreq-name">' + _qe(q) + ' <small>(started)</small></span></div>'); });
+  var qs = String(item.questPrereqs || '').split(';').map(function(q) { return q.trim(); }).filter(Boolean)
+    .map(function(q) { var f = psPrereqFind(q); return psPreqRowHtml(q, f.length === 1 ? f[0] : null, f.length > 1 && psPrereqDone(q)); });
   if (qs.length) rq += row('Quest Prereqs', qs.join(''));
+  if (item.otherReqs) rq += row('Also needs', '<div class="qlist qplain">' + item.otherReqs.split('; ').map(function(t) { return '<div>' + _qe(t) + '</div>'; }).join('') + '</div>');
+  if (rq) rq += '<p class="dreq-note">Includes what the earlier tiers and the quests need. You claim a tier\u2019s rewards after finishing the tiers before it.</p>';
   if (!rq) rq = '<div class="qempty">No skill or quest requirements.</div>';
 
   var rw = '<div class="qlist">' + (d.rewards || []).map(function(x) { return '<div>' + _qe(psQTxt(x)) + psQSubs(x) + '</div>'; }).join('') + '</div>';
@@ -2207,6 +2184,7 @@ function psRateOf(w, name) {
   return d ? d.rate : '';
 }
 function psParseRate(r) {
+  if (psRateIsShare(r)) return null;
   var m = String(r || '').replace(/,/g, '').match(/^~?(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)/);
   return m ? parseFloat(m[1]) / parseFloat(m[2]) : null;
 }
@@ -2310,7 +2288,7 @@ function psBossCardHtml(item, w, rich, kc, tab) {
     }).join('') : _qe(item.skillReqs));
   }
   if (item.questPrereqs) ov += row('Quest Prereqs', item.questPrereqs.split(';').map(function(p) { p = p.trim();
-    return psPreqRowHtml(p, SPINE_DATA.find(function(d) { return d.name.toLowerCase() === p.toLowerCase(); })); }).join(''));
+    return psPreqRowHtml(p, psPrereqFind(p)[0]); }).join(''));
   if (rich.petName) {
     var pet = (w.clog || []).find(function(c) { return c.name.toLowerCase() === String(rich.petName).toLowerCase(); });
     var pr = psParseRate(rich.petRate), pct = pr && kcAll ? Math.round((1 - Math.pow(1 - pr, kcAll)) * 100) : null;
@@ -2361,7 +2339,7 @@ function psBossCardHtml(item, w, rich, kc, tab) {
         '<span class="dtask-req">' + _qe(x.desc) + '</span>' +
         '<span class="bmeta"><span class="btier t-' + x.tier.toLowerCase() + '">' + _qe(x.tier) + ' &middot; ' + (x.points || '?') + ' pt' + (x.points === 1 ? '' : 's') + '</span>' +
         '<span class="btype">' + _qe(x.type) + '</span>' + (x.pct ? '<span class="bpct">' + _qe(x.pct) + ' of players</span>' : '') + '</span></span></div>';
-    }).join('') + '</div>' : '<div class="qempty">No combat tasks for this boss.</div>';
+    }).join('') + '</div><a class="hm-link" href="combat.html?boss=' + item.order + '">See these on Combat tasks</a>' : '<div class="qempty">No combat tasks for this boss.</div>';
 
   var tabs = [['bo', 'Overview', ov], ['bc', 'Log ' + got + '/' + clog.length, cl], ['bd', 'Drops', dr], ['bt', 'Tasks ' + done.length + '/' + tasks.length, ct]];
   tab = tab || 'bo';
@@ -2409,7 +2387,7 @@ function psSimpleCardHtml(item, tab) {
   var qs = [];
   String(item.questPrereqs || '').split(';').map(function(s) { return s.trim(); }).filter(Boolean).forEach(function(p) {
     var m = p.match(/^(.*?)\s*\(([^)]*)\)\s*$/), nm = m ? m[1] : p;
-    var found = SPINE_DATA.find(function(d) { return d.name.toLowerCase() === nm.toLowerCase(); });
+    var found = /^none\b/i.test(p) ? null : psPrereqFind(p)[0];
     if (found) qs.push(psPreqRowHtml(nm, found) + (m ? note(m[2]) : ''));
     else loose.push(p);
   });
@@ -2539,11 +2517,7 @@ function openDetail(order) {
     if (item.questPrereqs) {
       const prereqs = item.questPrereqs.split(';').map(s => s.trim()).filter(Boolean);
       const _pp = psPrereqOrder(prereqs);
-      const html = psLongList(_pp, _pp.map(p => {
-        const found = SPINE_DATA.find(d => d.name.toLowerCase() === p.toLowerCase());
-        const done = found && completedSet.has(found.order);
-        return psPreqRowHtml(p, found);
-      }));
+      const html = psLongList(_pp, _pp.map(p => psPreqRowHtml(p, psPrereqFind(p)[0])));
       infoRows.push(['Quest Prereqs', html]);
     }
     if (item.info) infoRows.push(['Notes', `<span style="font-family:'IM Fell English',serif;font-style:italic">${item.info}</span>`]);
@@ -2562,7 +2536,9 @@ function openDetail(order) {
     if (modalDrops.length) {
       var completion = calcAvgKillsToCompletion(modalDrops, obtainedDrops, item.order);
       var completionBar = '';
-      if (completion.total > 0) {
+      if (completion.shares) {
+        completionBar = '<p style="font-size:0.8rem;color:var(--text-muted);margin:0 0 0.75rem">"Of uniques" is the share once you hit a unique. How often you hit one depends on points and team, so there\'s no average kill count.</p>';
+      } else if (completion.total > 0) {
         var cpct = Math.round((completion.total - completion.remaining) / completion.total * 100);
         completionBar = '<div style="margin-bottom:0.75rem">' +
           '<div style="display:flex;justify-content:space-between;font-size:0.72rem;color:var(--text-muted);margin-bottom:4px">' +
@@ -2613,7 +2589,7 @@ function openDetail(order) {
         '<div class="detail-ca-header">' +
           '<div class="detail-ca-bar"><div class="detail-ca-bar-fill" style="width:' + caPct + '%"></div></div>' +
           '<span class="detail-ca-frac">' + caDone + ' / ' + caTotal + ' tasks</span>' +
-          '<button class="detail-ca-link" onclick="closeDetailBtn();setCaBossFilter(\'' + item.name + '\');showPage(\'combat\');event.stopPropagation()">↗ View all CAs</button>' +
+          '<button class="detail-ca-link" onclick="location.href=\'combat.html?boss=' + item.order + '\'">↗ View all CAs</button>' +
         '</div>' +
         caTasks.map(function(t) {
           var done = !!caCompleted[t.id];
@@ -2681,11 +2657,7 @@ function openDetail(order) {
     if (item.questPrereqs) {
       const prereqs = item.questPrereqs.split(';').map(s => s.trim()).filter(Boolean);
       const _pp = psPrereqOrder(prereqs);
-      const html = psLongList(_pp, _pp.map(p => {
-        const found = SPINE_DATA.find(d => d.name.toLowerCase() === p.toLowerCase());
-        const done = found && completedSet.has(found.order);
-        return psPreqRowHtml(p, found);
-      }));
+      const html = psLongList(_pp, _pp.map(p => psPreqRowHtml(p, psPrereqFind(p)[0])));
       rows.push(['Quest Prereqs', html]);
     }
     if (item.info) rows.push(['Notes', `<span style="font-family:'IM Fell English',serif;font-style:italic">${item.info}</span>`]);
@@ -2719,7 +2691,7 @@ function openDetail(order) {
 
   const done = completedSet.has(item.order);
   // Check if we're on the bosses standalone page (planner overlay doesn't exist here)
-  var onBossesPage = !!document.getElementById('bt-grid');
+  var onBossesPage = !!document.getElementById('bo-main');
 
   document.getElementById('detail-actions').innerHTML = `
     <div class="detail-actions-row">
@@ -2754,36 +2726,9 @@ var _kcDebounceTimers = {};
 function updateKC(order, value) {
   bossKC[order] = Math.max(0, parseInt(value) || 0);
   saveToStorage();
-  // Update in-place what we can without destroying the input
-  var kc = bossKC[order];
-  var card = document.getElementById('bc-' + order);
-  if (card) {
-    var kc = bossKC[order];
-    var spine = SPINE_DATA.find(function(d){ return d.order === order; });
-    var rich = spine ? getBossRichData(spine) : null;
-    // Milestones
-    var milestonesEl = card.querySelector('.bc-milestones');
-    if (milestonesEl) {
-      var MILESTONES = [100, 500, 1000, 5000];
-      milestonesEl.innerHTML = MILESTONES.filter(function(m){ return kc >= m; }).map(function(m){
-        return '<span class="bc-milestone">' + (m >= 1000 ? (m/1000)+'K' : m) + '</span>';
-      }).join('');
-    }
-    // Pet row
-    if (rich && rich.petRate) {
-      var petEl = card.querySelector('.bc-pet-row');
-      var petRate = parseDropRate(rich.petRate);
-      if (petEl && petRate && kc > 0) {
-        var petPctEl = petEl.querySelector('.bc-pet-pct');
-        if (petPctEl) petPctEl.textContent = Math.round(dropProbability(petRate, kc) * 100) + '%';
-      }
-    }
-  }
-  // Full re-render after user stops typing (for dry tracker etc)
   clearTimeout(_kcDebounceTimers[order]);
   _kcDebounceTimers[order] = setTimeout(function() {
     refreshBossCard(order);
-    if (btRotationOpen) renderRotation();
   }, 1200);
 }
 
@@ -2885,7 +2830,7 @@ function generateBossCard(order) {
 
   drops.forEach(function(drop, i) {
     var rate = parseDropRate(drop.rate);
-    if (!rate || rate >= 1) return;
+    if (!psRateIsShare(drop.rate) && (!rate || rate >= 1)) return;
     totalDrops++;
     var obtained = !!obtainedDrops[order + '-' + drop.name];
     if (obtained) doneDrops++;
@@ -2924,7 +2869,7 @@ function generateBossCard(order) {
     ctx.fillStyle = 'rgba(180,160,100,0.6)';
     ctx.font = '9px sans-serif';
     ctx.textAlign = 'right';
-    ctx.fillText(drop.rate.replace(/\s+.*/,''), x + colW - 2, y);
+    ctx.fillText(psRateIsShare(drop.rate) || /completions|only|needs|varies/.test(drop.rate) ? '' : drop.rate.replace(/\s+.*/,''), x + colW - 2, y);
 
     // Dry indicator
     if (!obtained && kc > 0 && rate) {
@@ -3050,7 +2995,7 @@ function toggleDropDone(dropKey, sourceOrder, mainEntryOrder) {
   saveToStorage();
   renderTable();
   updateProgress();
-  var bossGrid = document.getElementById('bt-grid');
+  var bossGrid = document.getElementById('bo-main');
   if (bossGrid) {
     refreshBossCard(sourceOrder);
   } else {
@@ -3073,7 +3018,7 @@ function closeDetail(e) {
 }
 
 function closeDetailBtn() {
-  document.getElementById('detail-overlay').classList.remove('open');
+  var o = document.getElementById('detail-overlay'); if (o) o.classList.remove('open');
   currentDetailOrder = null;
 }
 
@@ -3084,28 +3029,13 @@ function buildPathTo(goalOrder) {
   const goalItem = SPINE_DATA.find(d => d.order === goalOrder);
   if (!goalItem) return;
 
-  // ── Step 1: Recursively collect all incomplete spine items ──
-  const visited = new Set();
-  const needed = []; // spine orders in dependency-first order
 
-  function collect(order) {
-    if (visited.has(order)) return;
-    visited.add(order);
-    const item = SPINE_DATA.find(d => d.order === order);
-    if (!item) return;
-    // Recurse quest prereqs depth-first so deps come before the task
-    if (item.questPrereqs) {
-      item.questPrereqs.split(';').map(s => s.trim()).filter(Boolean).forEach(prereqName => {
-        const prereqItem = SPINE_DATA.find(d => d.name.toLowerCase() === prereqName.toLowerCase());
-        if (prereqItem) collect(prereqItem.order);
-      });
-    }
-    if (!completedSet.has(order)) needed.push(order);
-  }
-
-  collect(goalOrder);
-  // Stable sort by spine order (preserves dep ordering within same tier)
-  needed.sort((a, b) => a - b);
+  // ── Step 1: Everything unfinished it needs, in order ──
+  const byHand = [];   // requirements that aren't an entry on the list, shown in the preview
+  const needed = planChain(goalOrder).map(e => {
+    psPrereqs(e).other.forEach(t => byHand.push(t + ' (' + e.name + ')'));
+    return e.order;
+  });
 
   // ── Step 2: Build spine plan items ──
   const spineItems = needed.map(order => {
@@ -3128,34 +3058,47 @@ function buildPathTo(goalOrder) {
   // For each unique skill gap across all needed items, create one training task
   // at the highest level required for that skill.
   const skillNeeds = {}; // skillLower -> { skill, level, neededFor }
+  const totals = {};     // 'qp' | 'combat' | 'total level' -> { level, neededFor }
+  const real = {};
+  SKILLS.forEach(k => { real[k.name.toLowerCase()] = k.name; });
+  let qpByThen = playerQP;   // quest points you'll have when you get to each entry
   needed.forEach(order => {
     const sp = SPINE_DATA.find(d => d.order === order);
-    if (!sp.skillReqs) return;
+    const want = (key, level) => {
+      if ((parseInt(playerStats[key]) || 1) >= level) return; // already meets it
+      if (!skillNeeds[key] || skillNeeds[key].level < level) skillNeeds[key] = { skill: real[key], level: level, neededFor: sp.name };
+    };
+    const wantTotal = (key, have, level) => {
+      if (have < level && (!totals[key] || totals[key].level < level)) totals[key] = { level: level, neededFor: sp.name };
+    };
     parseSkillReqs(sp.skillReqs).forEach(req => {
-      if (req.isQP) return;
       const key = req.skill.toLowerCase();
-      if (['combat', 'total level'].includes(key)) return;
-      const have = parseInt(playerStats[key]) || 1;
-      if (have >= req.level) return; // already meets it
-      if (!skillNeeds[key] || skillNeeds[key].level < req.level) {
-        skillNeeds[key] = { skill: req.skill, level: req.level, neededFor: sp.name };
-      }
+      if (req.isQP) wantTotal('qp', qpByThen, req.level);
+      else if (key === 'combat') wantTotal('combat', getCombatLevel(), req.level);
+      else if (key === 'total level') wantTotal('total level', getTotalLevel(), req.level);
+      else if (/^all \d+ skills/.test(key)) Object.keys(real).forEach(k => want(k, req.level));
+      else if (real[key]) want(key, req.level);
     });
+    qpByThen += sp.qp || 0;
   });
 
+  const trainStep = (name, neededFor) => ({
+    id: planUid(),
+    itemType: 'custom',
+    name: name,
+    type: 'Activity/Goal',
+    skillReqs: '',
+    location: '',
+    notes: 'Required for: ' + neededFor,
+    done: false,
+    _isSkillTask: true
+  });
   const skillItems = Object.values(skillNeeds)
     .sort((a, b) => a.skill.localeCompare(b.skill))
-    .map(req => ({
-      id: planUid(),
-      itemType: 'custom',
-      name: 'Train ' + req.skill + ' to ' + req.level,
-      type: 'Activity/Goal',
-      skillReqs: '',
-      location: '',
-      notes: 'Required for: ' + req.neededFor,
-      done: false,
-      _isSkillTask: true
-    }));
+    .map(req => trainStep('Train ' + req.skill + ' to ' + req.level, req.neededFor));
+  if (totals.combat) skillItems.push(trainStep('Reach combat level ' + totals.combat.level, totals.combat.neededFor));
+  if (totals['total level']) skillItems.push(trainStep('Reach total level ' + totals['total level'].level, totals['total level'].neededFor));
+  if (totals.qp) skillItems.push(trainStep('Reach ' + totals.qp.level + ' quest points', totals.qp.neededFor));
 
   // Skill tasks first, then spine tasks in order
   const fullPath = skillItems.concat(spineItems);
@@ -3167,10 +3110,77 @@ function buildPathTo(goalOrder) {
 
   // ── Step 4: Show preview modal ──
   window._pendingPath = fullPath;
-  showPathPreview(goalItem.name, fullPath);
+  showPathPreview(goalItem.name, fullPath, byHand);
 }
 
-function showPathPreview(goalName, items) {
+// ── What an entry needs, matched to real entries ─────────────
+// questPrereqs is hand-written, so a name may carry a note ("Song of the Elves (for Gauntlet
+// access)") or be spelt a little differently ("Legends Quest"). Used by Build Path and the tree.
+var PS_PREREQ_ALIAS = {
+  'fairy tale ii cure a queen': ['Fairytale II - Cure a Queen'],
+  'garden of tranquility': ['Garden of Tranquillity'],
+  'mournings end ii': ["Mourning's End Part II"],
+  'monkey madness i & ii': ['Monkey Madness I', 'Monkey Madness II'],
+  'mage arena i': ['Mage Arena'],
+  'mage arena ii': ['Imbued God Cape (Magic)'],
+  'knight waves training grounds': ['Knight Waves Training Grounds (miniquest)'],
+  'full void knight set': ['Void Knight Set'],
+  'freed awowogei': ['Recipe for Disaster/Freeing King Awowogei'],
+  'recipe for disaster started': ["Recipe for Disaster/Another Cook's Quest"],
+  'recipe for disaster': ['Recipe for Disaster/Defeating the Culinaromancer']
+};
+function psPrereqKey(t) {
+  return t.toLowerCase().replace(/['\u2019!?.,]/g, '').replace(/[-\u2013:\/]/g, ' ').replace(/\s+/g, ' ').trim();
+}
+function psPrereqFind(text) {
+  if (!psPrereqFind._m) {
+    psPrereqFind._m = {};
+    SPINE_DATA.forEach(function(d) { psPrereqFind._m[psPrereqKey(d.name)] = d; });
+  }
+  var m = psPrereqFind._m, k = psPrereqKey(text);
+  if (m[k]) return [m[k]];
+  if (k === 'all quests') return SPINE_DATA.filter(function(d) { return d.type === 'Quest'; });
+  if (/^all recipe for disaster/.test(k)) return SPINE_DATA.filter(function(d) { return d.name.indexOf('Recipe for Disaster/') === 0; });
+  if (/^recipe for disaster \(started\)/.test(k)) k = 'recipe for disaster started';
+  // drop "(notes)", anything after a long dash, and "started / completed / obtained..." wording
+  else k = k.replace(/\(.*?\)/g, ' ').replace(/\u2014.*$/, '').replace(/ \+ .*$/, '').replace(/^started /, '')
+            .replace(/ (completed|completion|defeated|required|obtained|miniquest)\s*$/, '').replace(/\s+/g, ' ').trim();
+  if (PS_PREREQ_ALIAS[k]) return PS_PREREQ_ALIAS[k].map(function(n) { return m[psPrereqKey(n)]; }).filter(Boolean);
+  var hit = m[k] || m['the ' + k];
+  return hit ? [hit] : [];
+}
+function psPrereqOptional(t) { return /^none\b/i.test(t) || /recommended|only\)|if completed/i.test(t); }
+// A boss as a prerequisite means "defeated", so one kill is enough. Its own tick means every drop.
+function psPrereqMet(e) { return completedSet.has(e.order) || (e.type === 'Boss' && bossKC[e.order] > 0); }
+// "X (started)" only needs X under way, so it's met once you're able to start X.
+var PS_STARTED = /\((started|partial completion)\)/i;
+function psOnlyStarted(item, e) {
+  return String(item.questPrereqs || '').split(';').some(function(p) { return PS_STARTED.test(p) && psPrereqFind(p.trim())[0] === e; });
+}
+function psPrereqMetFor(item, e) { return psPrereqMet(e) || (psOnlyStarted(item, e) && meetsReqs(e) !== false); }
+// The entries an item's questPrereqs text needs. Used everywhere the site decides if something is
+// available. The text never changes, so each answer is kept.
+function psListPrereqs(item) {
+  var m = psListPrereqs._m = psListPrereqs._m || {};
+  return m[item.order] || (m[item.order] = psPrereqs(item).entries);
+}
+// { entries: [entry], other: [text that isn't an entry on the list] }. Diary requirements come from
+// the wiki's overview tabs: updatselfdiary_reqs.py writes them into data.js.
+function psPrereqs(item) {
+  var out = { entries: [], other: [] }, seen = {};
+  function add(e) { if (e.order !== item.order && !seen[e.order]) { seen[e.order] = 1; out.entries.push(e); } }
+  // split on ; but not inside brackets
+  String(item.questPrereqs || '').split(/;(?![^(]*\))/).forEach(function(p) {
+    p = p.trim();
+    if (!p || psPrereqOptional(p)) return;
+    var hits = psPrereqFind(p);
+    if (hits.length) hits.forEach(add); else out.other.push(p);
+  });
+  if (item.otherReqs) out.other = out.other.concat(item.otherReqs.split('; '));
+  return out;
+}
+
+function showPathPreview(goalName, items, byHand) {
   const overlay = document.getElementById('path-preview-overlay');
   if (!overlay) return;
 
@@ -3199,7 +3209,9 @@ function showPathPreview(goalName, items) {
       '<span class="path-preview-name">' + item.name + goalTag + '</span>' +
       badge +
     '</div>';
-  }).join('');
+  }).join('') + ((byHand || []).length
+    ? '<p style="margin:0.75rem 0 0;font-size:0.82rem;color:var(--text-muted)"><strong>Check these yourself:</strong> ' + byHand.map(esc).join('; ') + '</p>'
+    : '');
 
   const footerEl = document.getElementById('path-preview-footer');
   if (planItems.length) {
@@ -3228,8 +3240,12 @@ function closePathPreview() {
 }
 
 function commitPath(mode) {
-  const newItems = window._pendingPath;
-  if (!newItems) return;
+  if (!window._pendingPath) return;
+  // Training isn't stored: the path page works it out from your levels
+  const newItems = window._pendingPath.filter(i => !i._isSkillTask);
+  newItems.forEach(i => { i.notes = ''; if (!i._isGoal) i.auto = true; });
+  loadPlan();
+  if (mode === 'replace' || !planItems.length) planSetMeta(false);
 
   if (mode === 'replace' || !planItems.length) {
     planItems = newItems;
@@ -3279,12 +3295,10 @@ function buildQuestTree(name, visitedPath) {
   var item = SPINE_DATA.find(function(d) { return d.name.toLowerCase() === key; });
   if (!item) return { name: name, type: null, order: -1, completed: false, children: [] };
   var completed = completedSet.has(item.order);
-  var prereqNames = item.questPrereqs
-    ? item.questPrereqs.split(';').map(function(s) { return s.trim(); }).filter(Boolean)
-    : [];
+  var pre = psPrereqs(item);
   var newVisited = new Set(visitedPath);
   newVisited.add(key);
-  var children = prereqNames
+  var children = pre.entries.map(function(e) { return e.name; }).concat(pre.other)
     .map(function(p) { return buildQuestTree(p, newVisited); })
     .filter(Boolean);
   // Sort: incomplete first, completed last
@@ -3384,21 +3398,8 @@ var _downstreamIndex = null;
 function getDownstreamIndex() {
   if (_downstreamIndex) return _downstreamIndex;
   var idx = {}; // order → [child orders that list it as a prereq]
-  var nameToOrder = {};
   SPINE_DATA.forEach(function(item) {
-    nameToOrder[item.name.toLowerCase().trim()] = item.order;
-  });
-  SPINE_DATA.forEach(function(item) {
-    var prereqsRaw = (item.questPrereqs || '').trim();
-    if (!prereqsRaw) return;
-    prereqsRaw.split(';').forEach(function(raw) {
-      raw = raw.trim();
-      if (!raw) return;
-      var parentOrder = nameToOrder[raw.toLowerCase()];
-      if (parentOrder === undefined) return; // unresolvable freetext — skip
-      if (!idx[parentOrder]) idx[parentOrder] = [];
-      idx[parentOrder].push(item.order);
-    });
+    psListPrereqs(item).forEach(function(p) { (idx[p.order] = idx[p.order] || []).push(item.order); });
   });
   _downstreamIndex = idx;
   return idx;
@@ -3415,25 +3416,9 @@ function buildDownstreamNode(order, cameFromOrder, visitedPath) {
   var completed = completedSet.has(order);
 
   // Co-prereqs: other prerequisites of this node besides the one we came from
-  var nameToItem = {};
-  SPINE_DATA.forEach(function(d) { nameToItem[d.name.toLowerCase().trim()] = d; });
-
-  var coPrereqs = [];
-  if (item.questPrereqs) {
-    item.questPrereqs.split(';').forEach(function(raw) {
-      raw = raw.trim();
-      if (!raw) return;
-      var prereqItem = nameToItem[raw.toLowerCase()];
-      var prereqOrder = prereqItem ? prereqItem.order : -1;
-      if (prereqOrder === cameFromOrder) return; // this is the path we came from — exclude
-      coPrereqs.push({
-        name: prereqItem ? prereqItem.name : raw,
-        order: prereqOrder,
-        completed: prereqOrder >= 0 ? completedSet.has(prereqOrder) : false,
-        resolved: prereqOrder >= 0
-      });
-    });
-  }
+  var coPrereqs = psListPrereqs(item).filter(function(p) { return p.order !== cameFromOrder; }).map(function(p) {
+    return { name: p.name, order: p.order, completed: psPrereqMet(p), resolved: true };
+  }).concat(psPrereqs(item).other.map(function(t) { return { name: t, order: -1, completed: false, resolved: false }; }));
 
   // Build children recursively
   var idx = getDownstreamIndex();
@@ -3558,527 +3543,6 @@ function showDownstreamTree(order) {
 }
 
 
-function toggleRandomPanel() {
-  const panel = document.getElementById('floating-rand-panel');
-  const isOpening = !panel.classList.contains('open');
-  closeAllOraclePanels();
-  if (isOpening) {
-    panel.classList.add('open');
-    renderFloatingHistory();
-  }
-}
-
-function closeRandomPanel() {
-  document.getElementById('floating-rand-panel').classList.remove('open');
-}
-
-function getSpinPool(suggestionMode = false) {
-  return SPINE_DATA.filter(item => {
-    if (!psInMode(item)) return false;
-    if (!randFilters.has(item.type) && !(item.type === 'Activity/Goal' && randFilters.has('Activity/Goal'))) return false;
-    if (randFilters.has('incomplete') && completedSet.has(item.order)) return false;
-    if (suggestionMode) {
-      if (completedSet.has(item.order)) return false;
-      return isAchievableNear(item);
-    }
-    if (randFilters.has('available')) {
-      const met = meetsReqs(item);
-      if (met === false) return false;
-    }
-    return true;
-  });
-}
-
-function floatSpin(suggestionMode = false) {
-  const pool = getSpinPool(suggestionMode);
-  const resultEl = document.getElementById('float-spin-result');
-  const idleEl = document.getElementById('float-spin-idle');
-
-  if (!pool.length) {
-    resultEl.style.display = 'none';
-    idleEl.style.display = 'block';
-    idleEl.textContent = suggestionMode
-      ? 'No tasks found within your skill range. Add stats on My Stats page!'
-      : 'No items match your filters!';
-    return;
-  }
-
-  // Shuffle animation
-  idleEl.style.display = 'none';
-  resultEl.style.display = 'block';
-  const nameEl = document.getElementById('float-spin-name');
-  nameEl.classList.add('spinning');
-
-  let ticks = 0;
-  const interval = setInterval(() => {
-    const rand = pool[Math.floor(Math.random() * pool.length)];
-    nameEl.textContent = rand.name;
-    ticks++;
-    if (ticks > 15) {
-      clearInterval(interval);
-      nameEl.classList.remove('spinning');
-      const chosen = pool[Math.floor(Math.random() * pool.length)];
-      currentSpinItem = chosen;
-      showFloatResult(chosen);
-      addToSpinHistory(chosen);
-    }
-  }, 55);
-}
-
-function showFloatResult(item) {
-  document.getElementById('float-spin-name').textContent = item.name;
-  document.getElementById('float-spin-order').textContent = `#${item.order}`;
-  document.getElementById('float-spin-type').innerHTML =
-    `<span class="type-badge badge-${psTypeClass(item.type)}">${item.type}</span>` +
-    (item.bossTier ? ` <span class="boss-tier tier-${item.bossTier.toLowerCase().replace(' tier','').trim()}">${item.bossTier}</span>` : '');
-
-  const metaEl = document.getElementById('float-spin-meta');
-  const parts = [];
-  if (item.location) parts.push(`📍 ${item.location}`);
-  if (item.skillReqs) parts.push(`⚔ ${item.skillReqs.split(';')[0].trim()}${item.skillReqs.includes(';') ? '…' : ''}`);
-  metaEl.textContent = parts.join('  ·  ');
-
-  document.getElementById('float-spin-result').style.display = 'block';
-  document.getElementById('float-spin-idle').style.display = 'none';
-
-  // Show Build Path bar only for quest-type items (or any item with a spine order)
-  const bpBar = document.getElementById('frand-buildpath-bar');
-  if (bpBar) bpBar.style.display = 'block';
-}
-
-function floatBuildPath() {
-  if (!currentSpinItem) return;
-  closeRandomPanel();
-  buildPathTo(currentSpinItem.order);
-}
-
-function floatMarkDone() {
-  if (currentSpinItem) {
-    completedSet.add(currentSpinItem.order);
-    saveToStorage();
-    updateProgress();
-    renderTable();
-  }
-  floatSpin(false);
-}
-
-function addToSpinHistory(item) {
-  spinHistory = spinHistory.filter(h => h.order !== item.order);
-  spinHistory.unshift({ order: item.order, name: item.name, type: item.type });
-  if (spinHistory.length > 10) spinHistory.pop();
-  saveToStorage();
-  renderFloatingHistory();
-}
-
-function renderFloatingHistory() {
-  const list = document.getElementById('float-history-list');
-  const wrap = document.getElementById('float-history-wrap');
-  if (!list) return;
-  if (!spinHistory.length) { wrap.style.display = 'none'; return; }
-  wrap.style.display = 'block';
-  list.innerHTML = spinHistory.map((h, i) =>
-    `<div class="float-hist-item" onclick="openDetail(${h.order}); closeRandomPanel()">
-      <span class="float-hist-num">${i + 1}</span>
-      <span class="float-hist-name">${h.name}</span>
-      <span class="type-badge badge-${psTypeClass(h.type)}" style="font-size:0.7rem;padding:0.1rem 0.4rem">${h.type}</span>
-    </div>`
-  ).join('');
-}
-
-function clearSpinHistory() {
-  spinHistory = [];
-  currentSpinItem = null;
-  saveToStorage();
-  document.getElementById('float-spin-result').style.display = 'none';
-  document.getElementById('float-spin-idle').style.display = 'block';
-  document.getElementById('float-spin-idle').textContent = 'Press a button to receive your task…';
-  const bpBar = document.getElementById('frand-buildpath-bar');
-  if (bpBar) bpBar.style.display = 'none';
-  renderFloatingHistory();
-}
-
-function toggleRandFilter(f) {
-  if (randFilters.has(f)) {
-    randFilters.delete(f);
-  } else {
-    randFilters.add(f);
-  }
-  // Update chips inside floating panel
-  document.querySelectorAll(`[data-rfilter="${f}"]`).forEach(el => {
-    el.classList.toggle('active', randFilters.has(f));
-  });
-}
-
-// ============================================================
-// CLOSE ALL ORACLES HELPER
-// ============================================================
-function closeAllOraclePanels() {
-  document.getElementById('floating-rand-panel').classList.remove('open');
-  document.getElementById('combat-oracle-panel').classList.remove('open');
-  document.getElementById('clog-oracle-panel').classList.remove('open');
-}
-
-// ============================================================
-// ORACLE LAUNCHER
-// ============================================================
-var oracleLauncherOpen = false;
-
-function toggleOracleLauncher() {
-  oracleLauncherOpen = !oracleLauncherOpen;
-  var launcher = document.getElementById('oracle-launcher');
-  launcher.classList.toggle('open', oracleLauncherOpen);
-
-  if (!oracleLauncherOpen) {
-    collapseOracleTriggers();
-    closeAllOraclePanels();
-    return;
-  }
-
-  var ids = ['trigger-task', 'trigger-combat', 'trigger-clog'];
-  ids.forEach(function(id, i) {
-    var el = document.getElementById(id);
-    el.style.transition = 'none';
-    el.classList.remove('oracle-visible');
-    void el.offsetWidth;
-    el.style.transition = '';
-    setTimeout(function() {
-      el.classList.add('oracle-visible');
-    }, i * 60);
-  });
-
-  setTimeout(function() {
-    document.addEventListener('click', outsideOracleLauncherHandler);
-  }, 0);
-}
-
-function outsideOracleLauncherHandler(e) {
-  var launcher = document.getElementById('oracle-launcher');
-  var t = document.getElementById('trigger-task');
-  var c = document.getElementById('trigger-combat');
-  var g = document.getElementById('trigger-clog');
-  var panels = [
-    document.getElementById('floating-rand-panel'),
-    document.getElementById('combat-oracle-panel'),
-    document.getElementById('clog-oracle-panel')
-  ];
-  var clickedInside = [launcher, t, c, g].some(function(el) { return el && el.contains(e.target); }) ||
-    panels.some(function(p) { return p && p.contains(e.target); });
-  if (!clickedInside) {
-    collapseOracleLauncher();
-  }
-}
-
-function collapseOracleLauncher() {
-  oracleLauncherOpen = false;
-  document.getElementById('oracle-launcher').classList.remove('open');
-  collapseOracleTriggers();
-  closeAllOraclePanels();
-  document.removeEventListener('click', outsideOracleLauncherHandler);
-}
-
-function collapseOracleTriggers() {
-  ['trigger-task','trigger-combat','trigger-clog'].forEach(function(id) {
-    document.getElementById(id).classList.remove('oracle-visible');
-  });
-}
-
-// ============================================================
-// COMBAT ORACLE
-// ============================================================
-function toggleCombatPanel() {
-  var panel = document.getElementById('combat-oracle-panel');
-  var isOpening = !panel.classList.contains('open');
-  closeAllOraclePanels();
-  if (isOpening) {
-    panel.classList.add('open');
-    renderCombatHistory();
-  }
-}
-
-function closeCombatPanel() {
-  document.getElementById('combat-oracle-panel').classList.remove('open');
-}
-
-function toggleCAFilter(f) {
-  psTrack('ca_filter', { filter: String(f) });
-  if (caFilters.has(f)) {
-    caFilters.delete(f);
-  } else {
-    caFilters.add(f);
-  }
-  document.querySelectorAll('[data-cafilter="' + f + '"]').forEach(function(el) {
-    el.classList.toggle('active', caFilters.has(f));
-  });
-}
-
-function getCAPool(suggest) {
-  if (typeof CA_DATA === 'undefined') return [];
-  return CA_DATA.filter(function(ca) {
-    if (!caFilters.has(ca.tier)) return false;
-    if (caFilters.has('ca-incomplete') && caCompleted[ca.id]) return false;
-    if (suggest && caCompleted[ca.id]) return false;
-    return true;
-  });
-}
-
-function getCAPoolSuggested() {
-  if (typeof CA_DATA === 'undefined') return [];
-  var tierOrder = ['Easy','Medium','Hard','Elite','Master','Grandmaster'];
-  for (var i = 0; i < tierOrder.length; i++) {
-    var tier = tierOrder[i];
-    if (!caFilters.has(tier)) continue;
-    var pool = CA_DATA.filter(function(ca) {
-      return ca.tier === tier && !caCompleted[ca.id];
-    });
-    if (pool.length) return pool;
-  }
-  return getCAPool(true);
-}
-
-function combatSpin(suggest) {
-  var pool = suggest ? getCAPoolSuggested() : getCAPool(false);
-  var resultEl = document.getElementById('combat-spin-result');
-  var idleEl   = document.getElementById('combat-spin-idle');
-
-  if (!pool.length) {
-    resultEl.style.display = 'none';
-    idleEl.style.display = 'block';
-    idleEl.textContent = suggest
-      ? 'No incomplete tasks found. Try a higher tier!'
-      : 'No tasks match your filters!';
-    return;
-  }
-
-  idleEl.style.display = 'none';
-  resultEl.style.display = 'block';
-  var nameEl = document.getElementById('combat-spin-name');
-  nameEl.classList.add('spinning');
-
-  var ticks = 0;
-  var interval = setInterval(function() {
-    nameEl.textContent = pool[Math.floor(Math.random() * pool.length)].name;
-    ticks++;
-    if (ticks > 15) {
-      clearInterval(interval);
-      nameEl.classList.remove('spinning');
-      var chosen = pool[Math.floor(Math.random() * pool.length)];
-      currentCombatItem = chosen;
-      showCombatResult(chosen);
-      addToCombatHistory(chosen);
-    }
-  }, 55);
-}
-
-function showCombatResult(ca) {
-  document.getElementById('combat-spin-name').textContent = ca.name;
-  var tierKey = ca.tier.toLowerCase().replace(' ','');
-  document.getElementById('combat-spin-badges').innerHTML =
-    '<span class="ca-tier-badge ca-tier-' + tierKey + '">' + ca.tier + '</span>' +
-    '<span class="ca-type-badge">' + ca.type + '</span>' +
-    (caCompleted[ca.id] ? ' <span style="color:var(--green-light);font-size:0.7rem">✓ Done</span>' : '');
-  document.getElementById('combat-spin-boss').textContent = '👹 ' + ca.boss;
-  document.getElementById('combat-spin-desc').textContent = ca.description;
-  document.getElementById('combat-spin-result').style.display = 'block';
-  document.getElementById('combat-spin-idle').style.display = 'none';
-}
-
-function combatMarkDone() {
-  if (currentCombatItem) {
-    caCompleted[currentCombatItem.id] = true;
-    // Same wrong-key bug as the plugin sync path — this must use the same
-    // key loadCaStorage() reads ('osrs_ca_completed'), not 'ps_ca_completed'.
-    if (typeof saveCaStorage === 'function') saveCaStorage();
-  }
-  combatSpin(false);
-}
-
-function addToCombatHistory(ca) {
-  combatHistory = combatHistory.filter(function(h) { return h.id !== ca.id; });
-  combatHistory.unshift({ id: ca.id, name: ca.name, tier: ca.tier });
-  if (combatHistory.length > 10) combatHistory.pop();
-  renderCombatHistory();
-}
-
-function renderCombatHistory() {
-  var list = document.getElementById('combat-history-list');
-  var wrap = document.getElementById('combat-history-wrap');
-  if (!list) return;
-  if (!combatHistory.length) { wrap.style.display = 'none'; return; }
-  wrap.style.display = 'block';
-  list.innerHTML = combatHistory.map(function(h, i) {
-    var tierKey = h.tier.toLowerCase().replace(' ','');
-    return '<div class="float-hist-item">' +
-      '<span class="float-hist-num">' + (i + 1) + '</span>' +
-      '<span class="float-hist-name">' + h.name + '</span>' +
-      '<span class="ca-tier-badge ca-tier-' + tierKey + '" style="font-size:0.7rem;padding:0.08rem 0.35rem">' + h.tier + '</span>' +
-      '</div>';
-  }).join('');
-}
-
-function clearCombatHistory() {
-  combatHistory = [];
-  currentCombatItem = null;
-  document.getElementById('combat-spin-result').style.display = 'none';
-  document.getElementById('combat-spin-idle').style.display = 'block';
-  document.getElementById('combat-spin-idle').textContent = 'Press a button to receive your task…';
-  renderCombatHistory();
-}
-
-// ============================================================
-// COLLECTION ORACLE
-// ============================================================
-function toggleClogOraclePanel() {
-  var panel = document.getElementById('clog-oracle-panel');
-  var isOpening = !panel.classList.contains('open');
-  closeAllOraclePanels();
-  if (isOpening) {
-    panel.classList.add('open');
-    renderClogOracleHistory();
-  }
-}
-
-function closeClogOraclePanel() {
-  document.getElementById('clog-oracle-panel').classList.remove('open');
-}
-
-function toggleClogOracleFilter(f) {
-  if (clogOracleFilters.has(f)) {
-    clogOracleFilters.delete(f);
-  } else {
-    clogOracleFilters.add(f);
-  }
-  document.querySelectorAll('[data-clogfilter="' + f + '"]').forEach(function(el) {
-    el.classList.toggle('active', clogOracleFilters.has(f));
-  });
-}
-
-function getClogOraclePool(suggest) {
-  if (!window.CLOG_DATA) return [];
-  return CLOG_DATA.filter(function(item) {
-    if (!clogOracleFilters.has(item.category)) return false;
-    if (clogOracleFilters.has('clog-missing') && isObtained(item.name)) return false;
-    if (suggest && isObtained(item.name)) return false;
-    return true;
-  });
-}
-
-function getClogOraclePoolSuggested() {
-  if (!window.CLOG_DATA) return [];
-  var sourceTotals = {};
-  var sourceGot = {};
-  CLOG_DATA.forEach(function(item) {
-    if (!clogOracleFilters.has(item.category)) return;
-    if (!sourceTotals[item.source]) { sourceTotals[item.source] = 0; sourceGot[item.source] = 0; }
-    sourceTotals[item.source]++;
-    if (isObtained(item.name)) sourceGot[item.source]++;
-  });
-  var best = null, bestPct = -1;
-  Object.keys(sourceTotals).forEach(function(src) {
-    var pct = sourceTotals[src] > 0 ? sourceGot[src] / sourceTotals[src] : 0;
-    if (pct < 1 && pct > bestPct) { bestPct = pct; best = src; }
-  });
-  if (!best) return getClogOraclePool(true);
-  return CLOG_DATA.filter(function(item) {
-    return item.source === best && !isObtained(item.name);
-  });
-}
-
-function clogOracleSpin(suggest) {
-  psTrack('clog_oracle_spin', { mode: suggest ? 'suggested' : 'random' });
-  var pool = suggest ? getClogOraclePoolSuggested() : getClogOraclePool(false);
-  var resultEl = document.getElementById('clog-oracle-result');
-  var idleEl   = document.getElementById('clog-oracle-idle');
-
-  if (!pool.length) {
-    resultEl.style.display = 'none';
-    idleEl.style.display = 'block';
-    idleEl.textContent = suggest
-      ? 'No missing items found — you might be done!'
-      : 'No items match your filters!';
-    return;
-  }
-
-  idleEl.style.display = 'none';
-  resultEl.style.display = 'block';
-  var nameEl = document.getElementById('clog-oracle-name');
-  nameEl.classList.add('spinning');
-
-  var ticks = 0;
-  var interval = setInterval(function() {
-    nameEl.textContent = pool[Math.floor(Math.random() * pool.length)].name;
-    ticks++;
-    if (ticks > 15) {
-      clearInterval(interval);
-      nameEl.classList.remove('spinning');
-      var chosen = pool[Math.floor(Math.random() * pool.length)];
-      currentClogOracleItem = chosen;
-      showClogOracleResult(chosen);
-      addToClogOracleHistory(chosen);
-    }
-  }, 55);
-}
-
-function showClogOracleResult(item) {
-  document.getElementById('clog-oracle-name').textContent = item.name;
-  document.getElementById('clog-oracle-source').textContent = '📍 ' + item.source;
-  var srcItems = CLOG_DATA.filter(function(i) { return i.source === item.source; });
-  var got = srcItems.filter(function(i) { return isObtained(i.name); }).length;
-  var total = srcItems.length;
-  var pct = total > 0 ? Math.round(got / total * 100) : 0;
-  document.getElementById('clog-oracle-progress').innerHTML =
-    '<span>' + got + '</span>/' + total + ' obtained from this source (' + pct + '%)' +
-    (isObtained(item.name) ? ' <span style="color:var(--green-light)">✓ Already obtained</span>' : '');
-  document.getElementById('clog-oracle-result').style.display = 'block';
-  document.getElementById('clog-oracle-idle').style.display = 'none';
-}
-
-function clogOracleMarkObtained() {
-  if (currentClogOracleItem) {
-    var key = currentClogOracleItem.name.toLowerCase();
-    clogObtained[key] = true;
-    saveClogObtained();
-    // Same boss-page desync bug as the plugin sync path — without this,
-    // an item marked obtained here never shows as unlocked on Bosses.
-    if (typeof syncClogToBossDrops === 'function') syncClogToBossDrops(currentClogOracleItem.name, true);
-    if (document.getElementById('page-clog') && document.getElementById('page-clog').classList.contains('active')) {
-      renderClogMain();
-      renderClogSidebar();
-      updateClogSummary();
-    }
-  }
-  clogOracleSpin(false);
-}
-
-function addToClogOracleHistory(item) {
-  clogOracleHistory = clogOracleHistory.filter(function(h) { return h.name !== item.name; });
-  clogOracleHistory.unshift({ name: item.name, source: item.source });
-  if (clogOracleHistory.length > 10) clogOracleHistory.pop();
-  renderClogOracleHistory();
-}
-
-function renderClogOracleHistory() {
-  var list = document.getElementById('clog-oracle-history-list');
-  var wrap = document.getElementById('clog-oracle-history-wrap');
-  if (!list) return;
-  if (!clogOracleHistory.length) { wrap.style.display = 'none'; return; }
-  wrap.style.display = 'block';
-  list.innerHTML = clogOracleHistory.map(function(h, i) {
-    return '<div class="float-hist-item">' +
-      '<span class="float-hist-num">' + (i + 1) + '</span>' +
-      '<span class="float-hist-name">' + h.name + '</span>' +
-      '<span style="font-size:0.7rem;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:80px">' + h.source + '</span>' +
-      '</div>';
-  }).join('');
-}
-
-function clearClogOracleHistory() {
-  clogOracleHistory = [];
-  currentClogOracleItem = null;
-  document.getElementById('clog-oracle-result').style.display = 'none';
-  document.getElementById('clog-oracle-idle').style.display = 'block';
-  document.getElementById('clog-oracle-idle').textContent = 'Press a button to receive your task…';
-  renderClogOracleHistory();
-}
 function buildSkillsGrid() {
   const grid = document.getElementById('skills-grid');
   if (!grid) return;
@@ -4318,19 +3782,21 @@ function psDrawHistory(elId) {
     return;
   }
   // ── gains
-  var last = days[days.length - 1];
-  function back(n) {
-    var cut = new Date(Date.now() - n * 864e5).toISOString().slice(0, 10), r = null;
-    days.forEach(function(d) { if (d.day <= cut) r = d; });
-    return r || days[0];
+  // Each number is compared on its own: a day can lack XP (old plugin) or quests (hiscores lookup),
+  // so use the nearest days that actually have it. null = not enough saved yet to say.
+  function gainOver(n, f) {
+    var cut = new Date(Date.now() - n * 864e5).toISOString().slice(0, 10);
+    var has = days.filter(function(d) { return psHistValue(d, f) != null; });
+    if (has.length < 2) return null;
+    var from = has[0], to = has[has.length - 1];
+    has.forEach(function(d) { if (d.day <= cut) from = d; });
+    return from === to ? null : psHistValue(to, f) - psHistValue(from, f);
   }
-  function gain(a, b, f) { var x = psHistValue(a, f), y = psHistValue(b, f); return x != null && y != null ? x - y : null; }
   function gainCard(label, n) {
-    var b = back(n);
-    if (!last || !b || b === last) return '';
-    var gx = gain(last, b, 'total_xp'), gl = gain(last, b, 'total_level'), gq = gain(last, b, 'quests');
+    var gx = gainOver(n, 'total_xp'), gl = gainOver(n, 'total_level'), gq = gainOver(n, 'quests');
+    if (gx === null && gl === null && gq === null) return '';
     var bits = [];
-    if (gx) bits.push('+' + psFmtXp(gx) + ' xp'); if (gl) bits.push('+' + gl + ' levels'); if (gq) bits.push('+' + gq + ' quests');
+    if (gx > 0) bits.push('+' + psFmtXp(gx) + ' xp'); if (gl > 0) bits.push('+' + gl + ' levels'); if (gq > 0) bits.push('+' + gq + ' quests');
     return '<div class="ps-hist-gain"><div class="ps-hist-gain-l">' + label + '</div><div class="ps-hist-gain-v">' + (bits.join(' · ') || 'no change') + '</div></div>';
   }
   // drop a card that says the same as the shorter one (e.g. history shorter than 30 days)
@@ -4457,8 +3923,8 @@ function renderDashboard() {
       { id: 'cb_100',       label: 'CB 100',        desc: 'Combat level 100',                           icon: 'https://oldschool.runescape.wiki/images/Worn_Equipment.png',          earned: cb >= 100,  gold: false },
       { id: 'cb_110',       label: 'CB 110',        desc: 'Combat level 110',                           icon: 'https://oldschool.runescape.wiki/images/Worn_Equipment.png',          earned: cb >= 110,  gold: false },
       { id: 'cb_126',       label: 'Max Combat',    desc: 'Combat level 126',                           icon: 'https://oldschool.runescape.wiki/images/Worn_Equipment.png',          earned: cb >= 126,  gold: true  },
-      { id: 'fire_cape',    label: 'Fire Cape',     desc: 'Defeated TzTok-Jad',                         icon: 'https://oldschool.runescape.wiki/images/Fire_cape.png',               earned: completedSet.has(279),  gold: false },
-      { id: 'infernal_cape',label: 'Infernal Cape', desc: 'Defeated TzKal-Zuk',                         icon: 'https://oldschool.runescape.wiki/images/Infernal_cape.png',           earned: completedSet.has(466),  gold: true  },
+      { id: 'fire_cape',    label: 'Fire Cape',     desc: 'Defeated TzTok-Jad',                         icon: 'https://oldschool.runescape.wiki/images/Fire_cape.png',               earned: completedSet.has(279) || completedSet.has(278),  gold: false },
+      { id: 'infernal_cape',label: 'Infernal Cape', desc: 'Defeated TzKal-Zuk',                         icon: 'https://oldschool.runescape.wiki/images/Infernal_cape.png',           earned: completedSet.has(467) || completedSet.has(461),  gold: true  },
       // ── Combat Achievements ──────────────────────────────────────────────────
       ...psCaThresholds().map(function(r, i) {
         return { id: 'ca_hilt' + (i + 1), label: r.label,
@@ -4649,13 +4115,6 @@ function clearStats() {
 // ============================================================
 // NAV
 // ============================================================
-function setCaBossFilter(bossName) {
-  var searchEl = document.getElementById('ca-search');
-  if (searchEl) { searchEl.value = bossName; }
-  // find which tier this boss has the most tasks in and switch to it
-  caActiveTier = 'All';
-}
-
 function showPage(name) {
   // Multi-page split: navigate to the appropriate standalone HTML file
   if (name === 'progression') { location.href = 'progression.html'; }
@@ -4760,8 +4219,6 @@ updateHeaderHeight();
 // ============================================================
 
 var planItems = [];
-var planDragSrc = null;
-var planEditId = null;
 var planLoaded = false;
 
 // Guarded: shared.js loads on the landing page too, which has no data files.
@@ -4774,9 +4231,35 @@ function planUid() {
 function loadPlan() {
   try {
     var raw = localStorage.getItem('osrs_custom_plan');
-    planItems = raw ? JSON.parse(raw) : [];
+    planItems = raw ? planClean(JSON.parse(raw)) : [];
   } catch (e) { planItems = []; }
   planLoaded = true;
+}
+
+// Paths can come from other people (share code or file), so every item is rebuilt from known fields
+// with known types before it's used. Text is escaped when it's drawn.
+function planClean(arr) {
+  if (!Array.isArray(arr)) throw new Error('bad');
+  function str(v) { return typeof v === 'string' ? v : typeof v === 'number' ? String(v) : ''; }
+  return arr.filter(function(i) { return i && typeof i === 'object'; }).map(function(i) {
+    var out = {
+      id: /^[\w-]+$/.test(str(i.id)) ? str(i.id) : planUid(),
+      itemType: ['existing', 'custom', 'note'].indexOf(i.itemType) >= 0 ? i.itemType : 'custom',
+      done: i.done === true
+    };
+    if (i.synced === true) out.synced = true;
+    if (out.itemType === 'note') { out.text = str(i.text); return out; }
+    ['name', 'type', 'skillReqs', 'location', 'notes'].forEach(function(k) { out[k] = str(i[k]); });
+    var o = parseInt(i.spineOrder, 10);
+    if (o > 0) out.spineOrder = o;
+    if (i.link && (i.link.k === 'clog' || i.link.k === 'ca')) out.link = { k: i.link.k, r: typeof i.link.r === 'number' ? i.link.r : str(i.link.r) };
+    if (i.kc && parseInt(i.kc.o, 10) > 0 && parseInt(i.kc.n, 10) > 0) out.kc = { o: parseInt(i.kc.o, 10), n: Math.min(1e6, parseInt(i.kc.n, 10)) };
+    if (Number(i.mins) > 0) out.mins = Math.min(1e6, Math.round(Number(i.mins)));
+    if (i._isGoal) out._isGoal = true;
+    if (i.auto === true) out.auto = true;
+    if (i._isSkillTask) out._isSkillTask = true;
+    return out;
+  });
 }
 
 function savePlan() {
@@ -4784,56 +4267,127 @@ function savePlan() {
   localStorage.setItem('osrs_custom_plan', JSON.stringify(planItems));
 }
 
-// Auto-tick: plan items that are linked to something we track get marked
-// done when that thing is done, e.g. after a plugin sync:
-//   - progression-list items (spineOrder)   -> completedSet
-//   - Collection Log items (link.k 'clog')  -> clogObtained
-//   - Combat Tasks (link.k 'ca')            -> caCompleted
-// One-way: it only ever ticks, never un-ticks, so manual ticks are safe.
-// Custom tasks and notes have no link, so they are left alone.
+// Plan items linked to something we track share its tick:
+//   - progression-list items (spineOrder)   <-> completedSet
+//   - Collection Log items (link.k 'clog')  <-> clogObtained
+//   - Combat Tasks (link.k 'ca')            <-> caCompleted
+// `synced` marks a tick that both sides have, so clearing it on the other page clears it here.
+// Ticks made only in the path before the two were joined have no `synced` and are left alone.
+// Custom tasks and notes have no link.
+function planLinkedDone(i) {
+  if (i.spineOrder) return completedSet.has(i.spineOrder);
+  // these two aren't set yet on the first draw while this file is still loading: null = don't know
+  if (i.link && (i.link.k === 'clog' ? !clogObtained : !caCompleted)) return null;
+  if (i.link && i.link.k === 'clog') return !!clogObtained[String(i.link.r).toLowerCase()];
+  if (i.link && i.link.k === 'ca') return !!caCompleted[i.link.r];
+  return null;
+}
+function planLoadCa() {
+  try { var ca = localStorage.getItem('osrs_ca_completed'); if (ca) caCompleted = JSON.parse(ca); } catch (e) {}
+}
 function syncPlanFromProgress() {
-  try {
-    var ca = localStorage.getItem('osrs_ca_completed');
-    if (ca) caCompleted = JSON.parse(ca);
-  } catch (e) {}
+  planLoadCa();
   var changed = false;
   planItems.forEach(function(i) {
-    if (i.done) return;
-    var hit = false;
-    if (i.spineOrder) {
-      hit = typeof completedSet !== 'undefined' && completedSet.has(i.spineOrder);
-    } else if (i.link && i.link.k === 'clog') {
-      hit = typeof clogObtained !== 'undefined' && !!clogObtained[String(i.link.r).toLowerCase()];
-    } else if (i.link && i.link.k === 'ca') {
-      hit = typeof caCompleted !== 'undefined' && !!caCompleted[i.link.r];
-    }
-    if (hit) { i.done = true; changed = true; }
+    if (i.kc && !i.done && planKc(i.kc.o) >= i.kc.n) { i.done = true; changed = true; }   // kill goals only ever tick themselves
+    var hit = planLinkedDone(i);
+    if (hit === null) return;
+    if (hit && !(i.done && i.synced)) { i.done = i.synced = true; changed = true; }
+    else if (!hit && i.synced) { i.done = i.synced = false; changed = true; }
   });
   if (changed) {
     try { localStorage.setItem('osrs_custom_plan', JSON.stringify(planItems)); } catch (e) {}
   }
 }
-
-// Touch-friendly alternative to drag-and-drop (HTML5 drag doesn't work on phones)
-function movePlanItem(id, dir) {
-  var idx = planItems.findIndex(function(i) { return i.id === id; });
-  var to = idx + dir;
-  if (idx === -1 || to < 0 || to >= planItems.length) return;
-  var moved = planItems.splice(idx, 1)[0];
-  planItems.splice(to, 0, moved);
-  savePlan();
+// Called by toggleDone, for a tick made in the detail card while the planner page is open
+function planEntryChanged(order) {
+  if (!document.getElementById('planner-list')) return;
+  var on = completedSet.has(order), hit = false;
+  planItems.forEach(function(i) { if (i.spineOrder === order) { i.done = i.synced = on; hit = true; } });
+  if (hit) savePlan();
   renderPlanner();
-}
-
-function planMoveBtns(id) {
-  return '<button class="planner-action-btn" onclick="movePlanItem(\'' + id + '\', -1)" title="Move up">&#9650;</button>' +
-         '<button class="planner-action-btn" onclick="movePlanItem(\'' + id + '\', 1)" title="Move down">&#9660;</button>';
 }
 
 // ---- + PATH BUTTONS ----
 // Small "+ Path" buttons on progression rows, boss cards, collection log
 // items and combat tasks. kind is 'spine' (ref = spine order), 'clog'
 // (ref = item name) or 'ca' (ref = combat task id).
+
+// A diary's rewards need every tier before it, so a path brings those along. Tasks can be done in any
+// order, so this never makes a diary count as locked.
+function planTierBefore(e) {
+  var m = e.type === 'Diary' && e.name.match(/^(Medium|Hard|Elite) (.+)$/);
+  if (!m) return null;
+  var n = { Medium: 'Easy', Hard: 'Medium', Elite: 'Hard' }[m[1]] + ' ' + m[2];
+  return SPINE_DATA.find(function(d) { return d.name === n; }) || null;
+}
+// Everything unfinished that has to happen before an entry, then the entry itself
+function planChain(order) {
+  var pos = {}, seen = {}, out = [];
+  getActiveData().forEach(function(d, i) { if (!(d.order in pos)) pos[d.order] = i; });
+  function at(e) { return e.order in pos ? pos[e.order] : 1e9; }
+  (function walk(e) {
+    if (!e || seen[e.order] || completedSet.has(e.order) || (e.order !== order && psPrereqMet(e))) return;
+    seen[e.order] = 1;
+    psPrereqs(e).entries.concat(planTierBefore(e) || []).sort(function(a, b) { return at(a) - at(b); }).forEach(walk);
+    out.push(e);
+  })(SPINE_DATA.find(function(d) { return d.order === order; }));
+  return out;
+}
+function planEntryItem(e) {
+  return { id: planUid(), itemType: 'existing', spineOrder: e.order, name: e.name, type: e.type,
+    skillReqs: e.skillReqs || '', location: e.location || '', notes: '', done: completedSet.has(e.order) };
+}
+// The Progression entry behind a log item, combat task or kill goal: the boss or activity it comes from
+var PS_LOG_PLACES = { 'Barrows Chests': 'Barrows', 'The Fight Caves': 'TzTok-Jad', 'The Inferno': 'TzKal-Zuk', 'The Nightmare': "The Nightmare and Phosani's Nightmare" };
+function planSource(item) {
+  var id = null, name = '';
+  if (item.kc) id = item.kc.o;
+  else if (item.link && item.link.k === 'clog') {
+    var c = (window.CLOG_DATA || []).find(function(x) { return x.name === item.link.r; });
+    if (c) { id = c.sourceId; name = PS_LOG_PLACES[c.source] || c.source; }
+  } else if (item.link && item.link.k === 'ca') {
+    var t = (typeof CA_DATA !== 'undefined' ? CA_DATA : []).find(function(x) { return x.id === item.link.r; });
+    if (t) { id = t.spineId; name = t.boss; }
+  }
+  return SPINE_DATA.find(function(d) { return id != null ? d.order === id : name && d.name === name; }) || null;
+}
+function planKc(order) { return (Number(bossKC[order]) || 0) + (Number(bossKC[order + '_b']) || 0); }
+// The entries a path step still needs, not counting itself
+function planPrereqsOf(item) {
+  var own = item.spineOrder || (planSource(item) || {}).order;
+  return own ? planChain(own).filter(function(e) { return e.order !== own; }) : [];
+}
+// Adds a step and everything it still needs. Steps added for another one are marked `auto`, so
+// removing that one can take them away again. Returns how many prerequisites were added.
+function planAddItem(item) {
+  if (!planItems.length) planSetMeta(false);
+  var have = item.spineOrder ? planItems.findIndex(function(i) { return i.spineOrder === item.spineOrder; })
+                             : planItems.findIndex(function(i) { return i.id === item.id || (item.link && i.link && i.link.k === item.link.k && i.link.r === item.link.r); });
+  var pre = (item.done ? [] : planPrereqsOf(item)).filter(function(e) { return !planHasItem('spine', e.order); }).map(function(e) {
+    var i = planEntryItem(e); i.auto = true; return i; });
+  if (have < 0) { item._isGoal = true; planItems = planItems.concat(pre, item); }
+  else Array.prototype.splice.apply(planItems, [have, 0].concat(pre));   // right before the step that needs them
+  return pre.length;
+}
+function planAddWithPrereqs(order) { return planAddItem(planEntryItem(SPINE_DATA.find(function(d) { return d.order === order; }))); }
+
+// ---- PATH DETAILS AND OTHER PATHS ----
+// osrs_custom_plan is the path in use. Its details sit in osrs_plan_meta: v2 = it has been through the new
+// page's conversion, manual = the order is the player's own, name = what they call it. Any other paths
+// wait in osrs_plan_others as [{ meta, items }].
+function planMeta() { try { return JSON.parse(localStorage.getItem('osrs_plan_meta')) || null; } catch (e) { return null; } }
+function planMetaSave(o) {
+  var m = Object.assign({ v: 2 }, planMeta(), o);
+  try { localStorage.setItem('osrs_plan_meta', JSON.stringify(m)); } catch (e) {}
+}
+function planSetMeta(manual) { planMetaSave({ manual: !!manual }); }
+function planOthers() {
+  try {
+    var a = JSON.parse(localStorage.getItem('osrs_plan_others')) || [];
+    return Array.isArray(a) ? a.filter(function(p) { return p && Array.isArray(p.items); }) : [];
+  } catch (e) { return []; }
+}
 
 function planHasItem(kind, ref) {
   if (!planLoaded) loadPlan();
@@ -4853,7 +4407,7 @@ function planAddBtn(kind, ref, extraCls) {
     (has ? '&#10003; In Path' : '+ Path') + '</button>';
 }
 
-function planToast(msg) {
+function planToast(msg, undo) {
   var el = document.getElementById('ps-toast');
   if (!el) {
     el = document.createElement('div');
@@ -4862,43 +4416,43 @@ function planToast(msg) {
     document.body.appendChild(el);
   }
   el.textContent = msg;
+  el.classList.toggle('has-undo', !!undo);
+  if (undo) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = 'Undo';
+    b.onclick = function() { el.classList.remove('show', 'has-undo'); undo(); };
+    el.appendChild(b);
+  }
   el.classList.add('show');
   clearTimeout(planToast._t);
-  planToast._t = setTimeout(function() { el.classList.remove('show'); }, 1800);
+  planToast._t = setTimeout(function() { el.classList.remove('show', 'has-undo'); }, undo ? 6000 : 1800);
 }
 
-function markPathButtons(kind, ref) {
+// Sets every + Path button on the page to match the path
+function refreshPathButtons() {
   document.querySelectorAll('.path-add-btn').forEach(function(b) {
-    if (b.getAttribute('data-kind') === kind && b.getAttribute('data-ref') === String(ref)) {
-      b.classList.add('in-path');
-      b.innerHTML = '&#10003; In Path';
-      b.title = 'Already in your Custom Path';
-    }
+    var k = b.getAttribute('data-kind'), r = b.getAttribute('data-ref'), on = planHasItem(k, k === 'spine' ? Number(r) : r);
+    b.classList.toggle('in-path', on);
+    b.innerHTML = on ? '&#10003; In Path' : '+ Path';
+    b.title = on ? 'Already in your Custom Path' : 'Add to your Custom Path';
   });
+  document.querySelectorAll('.lg-add').forEach(function(b) { b.textContent = planHasItem(b.dataset.kind, b.dataset.ref) ? '\u2713' : '+'; });
 }
 
 function addToPath(btn) {
   var kind = btn.getAttribute('data-kind');
   var ref = btn.getAttribute('data-ref');
   if (kind === 'spine') ref = parseInt(ref, 10);
+  if (kind === 'spine') { addEntryToPath(ref); return; }
   loadPlan(); // always start from what's saved, so we never overwrite a plan made in another tab/page
-  if (planHasItem(kind, ref)) { markPathButtons(kind, ref); planToast('Already in your Custom Path'); return; }
-
   var item = null;
-  if (kind === 'spine') {
-    var sp = SPINE_DATA.filter(function(d) { return d.order === ref; })[0];
-    if (sp) item = {
-      id: planUid(), itemType: 'existing', spineOrder: sp.order,
-      name: sp.name, type: sp.type, skillReqs: sp.skillReqs || '',
-      location: sp.location || '', notes: sp.info || '',
-      done: completedSet.has(sp.order)
-    };
-  } else if (kind === 'clog') {
+  if (kind === 'clog') {
     var ci = (window.CLOG_DATA || []).filter(function(i) { return i.name === ref; })[0];
     item = {
       id: planUid(), itemType: 'existing', link: { k: 'clog', r: ref },
       name: ref, type: 'Collection Log', skillReqs: '',
-      location: ci ? ci.source : '', notes: (ci && ci.rate) ? 'Drop rate: ' + ci.rate : '',
+      location: ci ? ci.source : '', notes: (ci && ci.rate) ? (/^Lockbox|quest$|^From |completions/.test(ci.rate) ? 'How to get it: ' : 'Drop rate: ') + ci.rate : '',
       done: !!clogObtained[ref.toLowerCase()]
     };
   } else if (kind === 'ca') {
@@ -4911,244 +4465,59 @@ function addToPath(btn) {
       done: !!caCompleted[t.id]
     };
   }
-  if (!item) return;
-  planItems.push(item);
-  savePlan();
-  markPathButtons(kind, ref);
-  planToast('Added to your Custom Path');
+  if (item) planAddAndSay(item);
 }
-
-// ---- RENDER ----
-
-function renderPlanner() {
-  var list = document.getElementById('planner-list');
-  var empty = document.getElementById('planner-empty');
-  var tableWrap = document.getElementById('planner-table-wrap');
-  var progWrap = document.getElementById('planner-progress-wrap');
-  if (!list) return;
-  syncPlanFromProgress();
-
-  if (!planItems.length) {
-    list.innerHTML = '';
-    if (empty) empty.style.display = 'block';
-    if (tableWrap) tableWrap.style.display = 'none';
-    if (progWrap) progWrap.style.display = 'none';
-    return;
-  }
-
-  if (empty) empty.style.display = 'none';
-  if (tableWrap) tableWrap.style.display = 'block';
-  if (progWrap) progWrap.style.display = 'flex';
-
-  var nonNote = planItems.filter(function(i) { return i.itemType !== 'note'; });
-  var doneCount = nonNote.filter(function(i) { return i.done; }).length;
-  var total = nonNote.length;
-  var pct = total ? Math.round(doneCount / total * 100) : 0;
-
-  var dc = document.getElementById('planner-done-count');
-  var tc = document.getElementById('planner-total-count');
-  var pf = document.getElementById('planner-prog-fill');
-  var pp = document.getElementById('planner-prog-pct');
-  if (dc) dc.textContent = doneCount;
-  if (tc) tc.textContent = total;
-  if (pf) pf.style.width = pct + '%';
-  if (pp) pp.textContent = pct + '%';
-
-  list.innerHTML = planItems.map(function(item, idx) {
-    return buildPlanItemHtml(item, idx);
-  }).join('');
-
-  initPlanDragDrop();
+function addEntryToPath(order) {
+  var sp = SPINE_DATA.find(function(d) { return d.order === order; });
+  if (sp) { loadPlan(); planAddAndSay(planEntryItem(sp)); }
 }
-
-function buildPlanItemHtml(item, idx) {
-  var doneClass = item.done ? ' done' : '';
-  var checkBox = '<div class="check-box' + (item.done ? ' checked' : '') + '"></div>';
-
-  if (item.itemType === 'note') {
-    var noteText = item.text
-      ? item.text.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
-      : '<em>Empty note — click to edit</em>';
-    return '<tr class="planner-item item-note' + doneClass + '" data-id="' + item.id + '" draggable="true">' +
-      '<td class="pt-drag-cell">&#8942;&#8942;</td>' +
-      '<td class="pt-check-cell" onclick="togglePlanDone(\'' + item.id + '\')">' + checkBox + '</td>' +
-      '<td class="pt-note-cell" colspan="5" onclick="openPlannerModal(\'note\', \'' + item.id + '\')">&var(--js-26); ' + noteText + '</td>' +
-      '<td class="pt-act-cell">' + planMoveBtns(item.id) +
-        '<button class="planner-action-btn del" onclick="deletePlanItem(\'' + item.id + '\')" title="Delete">&#x2715;</button>' +
-      '</td>' +
-    '</tr>';
-  }
-
-  var typeBadge = item.type ? '<span class="type-badge badge-' + psTypeClass(item.type) + '">' + item.type + '</span>' : '—';
-  var customTag = item.itemType === 'custom' ? ' <span style="font-size:0.7rem;padding:0.1rem 0.3rem;background:rgba(74,127,200,0.15);border:1px solid var(--js-27);border-radius:3px;color:var(--js-28);font-family:\'Cinzel\',serif;vertical-align:middle">Custom</span>' : '';
-
-  var reqs = item.skillReqs || '—';
-  var loc  = item.location  || '—';
-  var info = item.notes     || '—';
-
-  // Highlight unmet skill reqs
-  if (item.skillReqs && Object.keys(playerStats).length) {
-    var reqParts = item.skillReqs.split(';').map(function(r) {
-      r = r.trim();
-      var m = r.match(/^([A-Za-z]+)\s+(\d+)$/);
-      if (m) {
-        var sk = m[1], lvl = parseInt(m[2]);
-        var have = parseInt(playerStats[sk]) || 1;
-        if (have < lvl) return '<span class="req-unmet">' + r + '</span>';
-      }
-      return r;
-    });
-    reqs = reqParts.join('; ');
-  }
-
-  return '<tr class="planner-item item-' + item.itemType + doneClass + '" data-id="' + item.id + '" draggable="true">' +
-    '<td class="pt-drag-cell">&#8942;&#8942;</td>' +
-    '<td class="pt-check-cell" onclick="togglePlanDone(\'' + item.id + '\')">' + checkBox + '</td>' +
-    '<td class="pt-name-cell"' + (item.spineOrder ? ' onclick="openDetail(' + item.spineOrder + ')" style="cursor:pointer" title="View details"' : '') + '><span class="pi-name">' + (item.name || 'Unnamed Task') + '</span>' + customTag + '</td>' +
-    '<td>' + typeBadge + '</td>' +
-    '<td class="pt-reqs-cell">' + reqs + '</td>' +
-    '<td class="pt-loc-cell">' + loc + '</td>' +
-    '<td class="pt-info-cell">' + info + '</td>' +
-    '<td class="pt-act-cell">' + planMoveBtns(item.id) +
-      '<button class="planner-action-btn" onclick="openPlannerModal(\'' + item.itemType + '\', \'' + item.id + '\')" title="Edit">&#9998;</button>' +
-      '<button class="planner-action-btn del" onclick="deletePlanItem(\'' + item.id + '\')" title="Delete">&#x2715;</button>' +
-    '</td>' +
-  '</tr>';
-}
-
-function togglePlanDone(id) {
-  var item = planItems.filter(function(i) { return i.id === id; })[0];
-  if (item) { item.done = !item.done; savePlan(); renderPlanner(); }
-}
-
-function deletePlanItem(id) {
-  planItems = planItems.filter(function(i) { return i.id !== id; });
-  savePlan();
-  renderPlanner();
-}
-
-function clearPlan() {
-  if (!planItems.length) return;
-  if (!confirm('Clear your entire custom plan? This cannot be undone.')) return;
-  planItems = [];
-  savePlan();
-  renderPlanner();
-}
-
-// ---- DRAG AND DROP ----
-
-function initPlanDragDrop() {
-  var items = document.querySelectorAll('#planner-list tr.planner-item[draggable="true"]');
-  items.forEach(function(el) {
-    el.addEventListener('dragstart', function(e) {
-      planDragSrc = el;
-      el.classList.add('dragging');
-      e.dataTransfer.effectAllowed = 'move';
-    });
-    el.addEventListener('dragend', function() {
-      el.classList.remove('dragging');
-      document.querySelectorAll('#planner-list tr.planner-item').forEach(function(i) { i.classList.remove('drag-over'); });
-    });
-    el.addEventListener('dragover', function(e) {
-      e.preventDefault();
-      if (el !== planDragSrc) {
-        document.querySelectorAll('#planner-list tr.planner-item').forEach(function(i) { i.classList.remove('drag-over'); });
-        el.classList.add('drag-over');
-      }
-    });
-    el.addEventListener('drop', function(e) {
-      e.preventDefault();
-      if (planDragSrc && planDragSrc !== el) {
-        var srcId = planDragSrc.dataset.id;
-        var dstId = el.dataset.id;
-        var srcIdx = planItems.findIndex(function(i) { return i.id === srcId; });
-        var dstIdx = planItems.findIndex(function(i) { return i.id === dstId; });
-        if (srcIdx !== -1 && dstIdx !== -1) {
-          var moved = planItems.splice(srcIdx, 1)[0];
-          planItems.splice(dstIdx, 0, moved);
-          savePlan();
-          renderPlanner();
-        }
-      }
-    });
+// + Path from any page: brings every missing prerequisite with it
+function planAddAndSay(item) {
+  var before = localStorage.getItem('osrs_custom_plan'), meta = localStorage.getItem('osrs_plan_meta');
+  var had = item.spineOrder ? planHasItem('spine', item.spineOrder) : planHasItem(item.link.k, item.link.r);
+  var n = planAddItem(item), steps = n + (n === 1 ? ' step' : ' steps');
+  var to = planOthers().length ? ((planMeta() || {}).name || 'your current path') : 'your path';
+  function show() { refreshPathButtons(); renderPlanner(); }
+  if (!had || n) savePlan();
+  show();
+  if (had && !n) { planToast('Already in ' + to); return; }
+  planToast(had ? 'Already in ' + to + '. Added ' + steps + ' it needs' : 'Added ' + item.name + (n ? ' and ' + steps + ' it needs' : '') + ' to ' + to, function() {
+    if (before === null) localStorage.removeItem('osrs_custom_plan'); else localStorage.setItem('osrs_custom_plan', before);
+    if (meta === null) localStorage.removeItem('osrs_plan_meta'); else localStorage.setItem('osrs_plan_meta', meta);
+    loadPlan(); show();
   });
 }
 
-// ---- MODAL ----
+// The page itself is drawn by planner.js
+function renderPlanner() { if (typeof cpDraw === 'function') cpDraw(); }
 
-function openPlannerModal(mode, editId) {
-  planEditId = editId || null;
-  planMode = mode;
-
-  var overlay  = document.getElementById('planner-modal-overlay');
-  var titleEl  = document.getElementById('planner-modal-title');
-  var body     = document.getElementById('planner-modal-body');
-  var footer   = document.getElementById('planner-modal-footer');
-  if (!overlay || !body) return;
-
-  var editing = planEditId
-    ? planItems.filter(function(i) { return i.id === planEditId; })[0]
-    : null;
-
-  // Footer is static — save button always calls planSave()
-  if (mode === 'existing') {
-    titleEl.textContent = 'Add Existing Task';
-    footer.innerHTML = '<button class="btn btn-ghost" onclick="closePlannerModal()">Cancel</button>';
-    body.innerHTML =
-      '<div class="planner-field">' +
-        '<label>Search Tasks</label>' +
-        '<input type="text" id="plan-search-input" placeholder="Type task name..." autocomplete="off" oninput="planSearchResults(this.value)">' +
-        '<div class="planner-search-results" id="plan-search-results">' +
-          '<div style="padding:0.75rem;text-align:center;color:var(--text-muted);font-size:0.82rem;font-style:italic">Start typing to search...</div>' +
-        '</div>' +
-      '</div>';
-    setTimeout(function() {
-      var inp = document.getElementById('plan-search-input');
-      if (inp) inp.focus();
-    }, 50);
+// Ticks the real thing behind a path step. A boss ticks its Progression entry only: its drops and
+// collection log are left alone (Progression ticks every drop as well).
+function planSetLinked(item, on) {
+  loadFromStorage();   // start from what's saved, in case another tab has changed it
+  planLoadCa();
+  try { clogObtained = JSON.parse(localStorage.getItem('ps_clog_obtained') || '{}'); } catch (e) {}
+  if (planLinkedDone(item) !== on) {
+    if (item.spineOrder) {
+      var e = SPINE_DATA.find(function(d) { return d.order === item.spineOrder; });
+      if (on) completedSet.add(item.spineOrder); else completedSet.delete(item.spineOrder);
+      if (e && e.qp > 0) playerQP = Math.max(0, playerQP + (on ? e.qp : -e.qp));
+      saveToStorage();
+    } else if (item.link.k === 'clog') {
+      var key = String(item.link.r).toLowerCase();
+      if (on) clogObtained[key] = true; else delete clogObtained[key];
+      saveClogObtained();
+      syncClogToBossDrops(String(item.link.r), on);
+    } else {
+      if (on) caCompleted[item.link.r] = true; else delete caCompleted[item.link.r];
+      saveCaStorage();
+    }
   }
-
-  else if (mode === 'custom') {
-    titleEl.textContent = editing ? 'Edit Custom Task' : 'Add Custom Task';
-    footer.innerHTML =
-      '<button class="btn btn-ghost" onclick="closePlannerModal()">Cancel</button>' +
-      '<button class="btn" onclick="planSave()">Save Task</button>';
-    var typeOpts = ['', 'Quest', 'Boss', 'Activity/Goal', 'Unlock', 'Miniquest', 'Diary'].map(function(t) {
-      var sel = (editing && editing.type === t) ? ' selected' : '';
-      return '<option value="' + t + '"' + sel + '>' + (t || '— None —') + '</option>';
-    }).join('');
-    body.innerHTML =
-      '<div class="planner-field"><label>Task Name *</label>' +
-        '<input type="text" id="pf-name" placeholder="e.g. Get 70 Attack" value="' + (editing ? esc(editing.name) : '') + '">' +
-      '</div>' +
-      '<div class="planner-field"><label>Type</label>' +
-        '<select id="pf-type">' + typeOpts + '</select>' +
-      '</div>' +
-      '<div class="planner-field"><label>Skill Requirements</label>' +
-        '<input type="text" id="pf-reqs" placeholder="e.g. Attack 70; Defence 60" value="' + (editing ? esc(editing.skillReqs) : '') + '">' +
-      '</div>' +
-      '<div class="planner-field"><label>Location</label>' +
-        '<input type="text" id="pf-loc" placeholder="e.g. Lumbridge" value="' + (editing ? esc(editing.location) : '') + '">' +
-      '</div>' +
-      '<div class="planner-field"><label>Notes</label>' +
-        '<textarea id="pf-notes" placeholder="Any notes...">' + (editing ? esc(editing.notes) : '') + '</textarea>' +
-      '</div>';
-    setTimeout(function() { var n = document.getElementById('pf-name'); if (n) n.focus(); }, 50);
-  }
-
-  else if (mode === 'note') {
-    titleEl.textContent = editing ? 'Edit Note' : 'Add Note';
-    footer.innerHTML =
-      '<button class="btn btn-ghost" onclick="closePlannerModal()">Cancel</button>' +
-      '<button class="btn" onclick="planSave()">Save Note</button>';
-    body.innerHTML =
-      '<div class="planner-field"><label>Note Text</label>' +
-        '<textarea id="pf-note-text" placeholder="Write your progress note here..." style="min-height:100px">' + (editing ? esc(editing.text) : '') + '</textarea>' +
-      '</div>';
-    setTimeout(function() { var n = document.getElementById('pf-note-text'); if (n) n.focus(); }, 50);
-  }
-
-  overlay.classList.add('open');
+  planItems.forEach(function(i) {
+    if (i.id === item.id || (item.spineOrder && i.spineOrder === item.spineOrder)) i.done = i.synced = on;
+  });
+  savePlan();
+  renderPlanner();
 }
 
 // Safe HTML escape for values injected into attributes
@@ -5156,147 +4525,19 @@ function esc(v) {
   return (v || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 
-// Single save dispatcher — called from static onclick in footer HTML
-function planSave() {
-  if (planMode === 'custom') savePlanCustom();
-  else if (planMode === 'note') savePlanNote();
-}
-
-
-function plannerOverlayClick(e) {
-  if (e.target === document.getElementById('planner-modal-overlay')) closePlannerModal();
-}
-
-function closePlannerModal() {
-  var overlay = document.getElementById('planner-modal-overlay');
-  if (overlay) overlay.classList.remove('open');
-  planEditId = null;
-}
-
-function planSearchResults(query) {
-  var container = document.getElementById('plan-search-results');
-  if (!container) return;
-  if (!query || !query.trim()) {
-    container.innerHTML = '<div style="padding:0.75rem;text-align:center;color:var(--text-muted);font-size:0.82rem;font-style:italic">Start typing to search...</div>';
-    return;
-  }
-  var q = query.toLowerCase();
-  var results = SPINE_DATA.filter(function(item) {
-    return item.name.toLowerCase().indexOf(q) !== -1 || item.type.toLowerCase().indexOf(q) !== -1;
-  }).slice(0, 30);
-
-  if (!results.length) {
-    container.innerHTML = '<div style="padding:0.75rem;text-align:center;color:var(--text-muted);font-size:0.82rem">No matches found.</div>';
-    return;
-  }
-
-  container.innerHTML = results.map(function(item) {
-    return '<div class="planner-search-result" data-order="' + item.order + '">' +
-      '<span class="planner-search-result-name">' + item.name + '</span>' +
-      '<span class="type-badge" style="font-size:0.7rem;padding:0.1rem 0.4rem">' + item.type + '</span>' +
-      '<span class="planner-search-result-order">#' + item.order + '</span>' +
-    '</div>';
-  }).join('');
-  // Wire clicks via event delegation - no inline onclick needed
-  var rows = container.querySelectorAll('.planner-search-result');
-  rows.forEach(function(row) {
-    row.addEventListener('click', function() {
-      addExistingToPlan(parseInt(row.dataset.order, 10));
-    });
-  });
-}
-
-function addExistingToPlan(order) {
-  var spine = SPINE_DATA.filter(function(d) { return d.order === order; })[0];
-  if (!spine) return;
-  planItems.push({
-    id: planUid(),
-    itemType: 'existing',
-    spineOrder: order,
-    name: spine.name,
-    type: spine.type,
-    skillReqs: spine.skillReqs || '',
-    location: spine.location || '',
-    notes: spine.info || '',
-    done: false
-  });
-  savePlan();
-  renderPlanner();
-  // Keep modal open — clear search for next add
-  var inp = document.getElementById('plan-search-input');
-  if (inp) { inp.value = ''; planSearchResults(''); inp.focus(); }
-}
-
-function savePlanCustom() {
-  var nameEl = document.getElementById('pf-name');
-  if (!nameEl || !nameEl.value.trim()) { if (nameEl) nameEl.focus(); return; }
-  var item = {
-    id: planEditId || planUid(),
-    itemType: 'custom',
-    name: nameEl.value.trim(),
-    type: (document.getElementById('pf-type') || {}).value || '',
-    skillReqs: (document.getElementById('pf-reqs') || {}).value || '',
-    location: (document.getElementById('pf-loc') || {}).value || '',
-    notes: (document.getElementById('pf-notes') || {}).value || '',
-    done: planEditId ? ((planItems.filter(function(i) { return i.id === planEditId; })[0] || {}).done || false) : false
-  };
-  if (planEditId) {
-    var idx = planItems.findIndex(function(i) { return i.id === planEditId; });
-    if (idx !== -1) planItems[idx] = item; else planItems.push(item);
-  } else {
-    planItems.push(item);
-  }
-  savePlan();
-  renderPlanner();
-  closePlannerModal();
-}
-
-function savePlanNote() {
-  var textEl = document.getElementById('pf-note-text');
-  var item = {
-    id: planEditId || planUid(),
-    itemType: 'note',
-    text: textEl ? textEl.value.trim() : '',
-    done: planEditId ? ((planItems.filter(function(i) { return i.id === planEditId; })[0] || {}).done || false) : false
-  };
-  if (planEditId) {
-    var idx = planItems.findIndex(function(i) { return i.id === planEditId; });
-    if (idx !== -1) planItems[idx] = item; else planItems.push(item);
-  } else {
-    planItems.push(item);
-  }
-  savePlan();
-  renderPlanner();
-  closePlannerModal();
-}
-
 // ---- EXPORT / IMPORT ----
 
 // ─── Share / Import ───────────────────────────────────────────────────────────
 
-function planToShareCode(items) {
-  // Strip runtime-only fields — recipient starts with a fresh plan
-  var compact = items.map(function(i) {
-    var out = { t: i.itemType };
-    if (i.spineOrder) out.o = i.spineOrder;
-    if (i.link)       { out.lk = i.link.k; out.lr = i.link.r; }
-    if (i.name)       out.n = i.name;
-    if (i.type)       out.y = i.type;
-    if (i.skillReqs)  out.r = i.skillReqs;
-    if (i.location)   out.l = i.location;
-    if (i.notes)      out.x = i.notes;
-    return out;
-  });
-  return btoa(unescape(encodeURIComponent(JSON.stringify(compact))));
-}
-
+// Reads the codes the old Custom Path page made. planner.js makes links instead.
 function planFromShareCode(code) {
   var compact = JSON.parse(decodeURIComponent(escape(atob(code.trim()))));
   if (!Array.isArray(compact)) throw new Error('bad');
-  return compact.map(function(i) {
+  return planClean(compact.map(function(i) {
     var item = {
       id: planUid(),
       itemType: i.t || 'custom',
+      text: i.tx || '',
       name: i.n || '',
       type: i.y || 'Activity/Goal',
       skillReqs: i.r || '',
@@ -5318,119 +4559,8 @@ function planFromShareCode(code) {
       }
     }
     return item;
-  });
+  }));
 }
-
-// Share modal
-function openShareModal() {
-  if (!planItems.length) { alert('Your plan is empty — nothing to share.'); return; }
-  document.getElementById('share-code-text').value = planToShareCode(planItems);
-  document.getElementById('share-copy-btn').textContent = '📋 Copy to Clipboard';
-  setShareTab('code');
-  document.getElementById('share-plan-overlay').classList.add('open');
-}
-function closeShareModal() {
-  document.getElementById('share-plan-overlay').classList.remove('open');
-}
-function shareOverlayClick(e) {
-  if (e.target === document.getElementById('share-plan-overlay')) closeShareModal();
-}
-function setShareTab(tab) {
-  document.getElementById('share-code-panel').style.display = tab === 'code' ? '' : 'none';
-  document.getElementById('share-file-panel').style.display = tab === 'file' ? '' : 'none';
-  document.getElementById('share-tab-code').className = tab === 'code' ? 'btn' : 'btn btn-ghost';
-  document.getElementById('share-tab-file').className = tab === 'file' ? 'btn' : 'btn btn-ghost';
-}
-function copyShareCode() {
-  var text = document.getElementById('share-code-text').value;
-  var btn = document.getElementById('share-copy-btn');
-  if (navigator.clipboard) {
-    navigator.clipboard.writeText(text).then(function() {
-      btn.textContent = '✓ Copied!';
-      setTimeout(function() { btn.textContent = '📋 Copy to Clipboard'; }, 2000);
-    });
-  } else {
-    // Fallback for older browsers
-    var ta = document.getElementById('share-code-text');
-    ta.select();
-    document.execCommand('copy');
-    btn.textContent = '✓ Copied!';
-    setTimeout(function() { btn.textContent = '📋 Copy to Clipboard'; }, 2000);
-  }
-}
-function downloadPlanFile() {
-  var blob = new Blob([JSON.stringify(planItems, null, 2)], { type: 'application/json' });
-  var a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'progressscape-plan.json';
-  a.click();
-}
-
-// Import modal
-function openImportModal() {
-  document.getElementById('import-code-input').value = '';
-  setImportTab('code');
-  document.getElementById('import-plan-overlay').classList.add('open');
-}
-function closeImportModal() {
-  document.getElementById('import-plan-overlay').classList.remove('open');
-}
-function importOverlayClick(e) {
-  if (e.target === document.getElementById('import-plan-overlay')) closeImportModal();
-}
-function setImportTab(tab) {
-  document.getElementById('import-code-panel').style.display = tab === 'code' ? '' : 'none';
-  document.getElementById('import-file-panel').style.display = tab === 'file' ? '' : 'none';
-  document.getElementById('import-tab-code').className = tab === 'code' ? 'btn' : 'btn btn-ghost';
-  document.getElementById('import-tab-file').className = tab === 'file' ? 'btn' : 'btn btn-ghost';
-}
-function importFromCode(mode) {
-  var code = document.getElementById('import-code-input').value.trim();
-  if (!code) { alert('Paste a share code first.'); return; }
-  try {
-    var imported = planFromShareCode(code);
-    if (!imported.length) throw new Error('empty');
-    if (mode === 'replace') {
-      if (planItems.length && !confirm('Replace your current plan (' + planItems.length + ' items) with the imported path (' + imported.length + ' items)?')) return;
-      planItems = imported;
-    } else {
-      planItems = planItems.concat(imported);
-    }
-    savePlan();
-    renderPlanner();
-    closeImportModal();
-  } catch(err) {
-    alert('Invalid share code — could not import.');
-  }
-}
-
-// File import (unchanged behaviour, file input still wired here)
-function importPlanClick() {
-  document.getElementById('plan-import-input').click();
-}
-function importPlan(e) {
-  var file = e.target.files[0];
-  if (!file) return;
-  var reader = new FileReader();
-  reader.onload = function(ev) {
-    try {
-      var imported = JSON.parse(ev.target.result);
-      if (!Array.isArray(imported)) throw new Error('bad format');
-      if (planItems.length && !confirm('Replace your current plan (' + planItems.length + ' items) with imported (' + imported.length + ' items)?')) return;
-      planItems = imported;
-      savePlan();
-      renderPlanner();
-      closeImportModal();
-    } catch(err) {
-      alert('Could not import — invalid file.');
-    }
-  };
-  reader.readAsText(file);
-  e.target.value = '';
-}
-
-// Legacy export shim (keeps any old onclick="exportPlan()" references working)
-function exportPlan() { psTrack('export_plan'); openShareModal(); }
 
 // ============================================================
 // URL FILTER STATE
@@ -5488,12 +4618,7 @@ document.addEventListener('keydown', function(e) {
 // COLLECTION LOG
 // ============================================================
 
-var clogState = {
-  cat: 'All',
-  activeSource: null,
-  filterObtained: false,
-  filterMissing: false
-};
+// The page itself is drawn by clog.js
 
 // User's obtained items — keyed by item name (lowercase), value true
 // When Supabase plugin data arrives, populate this from the sync:
@@ -5513,6 +4638,52 @@ reconcileClogToBossDrops(); // collection log → boss drops (repairs old diverg
 
 function saveClogObtained() {
   localStorage.setItem('ps_clog_obtained', JSON.stringify(clogObtained));
+  psLogUnlocks();
+}
+
+// ── Collection log -> Progression unlocks ────────────────────
+// An unlock with the same name as a log item is ticked once that item is in the log, so a new
+// unlock named after a log item works with no extra code. Sets, and entries the log knows by another
+// name, are listed here: every line must be in the log, and "a|b" means either one will do.
+var PS_LOG_SETS = {
+  "Angler's Outfit":              ['Angler hat', 'Angler top', 'Angler waders', 'Angler boots'],
+  'Lumberjack Outfit':            ['Lumberjack hat', 'Lumberjack top', 'Lumberjack legs', 'Lumberjack boots'],
+  'Prospector Outfit':            ['Prospector helmet', 'Prospector jacket', 'Prospector legs', 'Prospector boots'],
+  'Graceful Outfit':              ['Graceful hood', 'Graceful cape', 'Graceful top', 'Graceful legs', 'Graceful gloves', 'Graceful boots'],
+  "Rogues' Den":                  ['Rogue mask', 'Rogue top', 'Rogue trousers', 'Rogue gloves', 'Rogue boots'],
+  'Void Knight Set':              ['Void knight top', 'Void knight robe', 'Void knight gloves', 'Void melee helm|Void ranger helm|Void mage helm'],
+  'Elite Void Knight Set':        ['Elite void top', 'Elite void robe', 'Void knight gloves', 'Void melee helm|Void ranger helm|Void mage helm'],
+  'Bandos Chestplate & Tassets':  ['Bandos chestplate', 'Bandos tassets'],
+  'Armadyl Armour Set':           ['Armadyl helmet', 'Armadyl chestplate', 'Armadyl chainskirt'],
+  'Ancestral Robes':              ['Ancestral hat', 'Ancestral robe top', 'Ancestral robe bottom'],
+  "Inquisitor's Armour + Mace":   ["Inquisitor's great helm", "Inquisitor's hauberk", "Inquisitor's plateskirt", "Inquisitor's mace"],
+  'Masori Armour Set':            ['Masori mask', 'Masori body', 'Masori chaps'],
+  'Trident of the Seas':          ['Trident of the Seas (full)|Uncharged trident'],
+  "Champions' Challenge":         ["Champion's cape"]
+};
+function psInLog(entry) {
+  var has = function(n) { n = n.toLowerCase(); return !!(clogObtained[n] || clogObtained[n + ' (uncharged)']); };
+  return (PS_LOG_SETS[entry.name] || [entry.name]).every(function(l) { return l.split('|').some(has); });
+}
+// 'ps_log_unlocks' remembers { seen: in the log last time, auto: ticked by this }. An unlock is only ticked
+// the first time it's found, so one the player unticks stays unticked. If an item is taken back out of the
+// log (a mis-click), only a tick made by this is undone, never one the player made.
+var _psLogT = 0;
+function psLogUnlocks() {
+  if (typeof SPINE_DATA === 'undefined' || !PS_LOG_SETS) return;      // too early in page load: runs again once it's ready
+  var m = {}, changed = false; try { m = JSON.parse(localStorage.getItem('ps_log_unlocks') || '{}') || {}; } catch (e) {}
+  var seen = m.seen || [], found = SPINE_DATA.filter(function(e) { return (e.type === 'Unlock' || e.type === 'Activity/Goal') && psInLog(e); }).map(function(e) { return e.order; });
+  var auto = (m.auto || []).filter(function(o) {
+    if (!completedSet.has(o)) return false;
+    if (found.indexOf(o) >= 0) return true;
+    completedSet.delete(o); changed = true; return false; });
+  found.forEach(function(o) { if (seen.indexOf(o) < 0 && !completedSet.has(o)) { completedSet.add(o); auto.push(o); changed = true; } });
+  try {
+    var next = JSON.stringify({ seen: found, auto: auto });
+    if ((found.length || m.seen) && next !== JSON.stringify(m)) localStorage.setItem('ps_log_unlocks', next);
+    if (changed) localStorage.setItem('osrs_spine_completed', JSON.stringify([...completedSet]));
+  } catch (e) {}
+  if (changed) { clearTimeout(_psLogT); _psLogT = setTimeout(function() { renderTable(); updateProgress(); psDataChanged(); }, 0); }
 }
 
 function toggleClogItem(name) {
@@ -5530,41 +4701,6 @@ function toggleClogItem(name) {
 
   // Sync to boss drops
   syncClogToBossDrops(name, obtained);
-
-  renderClogMain();
-  renderClogSidebar();
-  updateClogSummary();
-}
-
-function initClog() {
-  if (!window.CLOG_DATA) return;
-  clogState.activeSource = null;
-  renderClogSidebar();
-  renderClogMain();
-  updateClogSummary();
-}
-
-function getClogItems() {
-  if (!window.CLOG_DATA) return [];
-  var items = window.CLOG_DATA;
-  if (clogState.cat !== 'All') {
-    items = items.filter(function(i) { return i.category === clogState.cat; });
-  }
-  return items;
-}
-
-function getClogSources() {
-  var items = getClogItems();
-  var seen = {};
-  var sources = [];
-  items.forEach(function(i) {
-    if (!seen[i.source]) { seen[i.source] = true; sources.push(i.source); }
-  });
-  return sources; // preserve in-game order from CLOG_DATA sort field
-}
-
-function getSourceItems(source) {
-  return getClogItems().filter(function(i) { return i.source === source; });
 }
 
 function isObtained(name) {
@@ -5584,252 +4720,12 @@ function psClogTotals() {
   return { got: got, total: total };
 }
 
-function updateClogSummary() {
-  var t = psClogTotals();
-  var el = document.getElementById('clog-summary');
-  if (el) el.textContent = t.got + ' / ' + t.total + ' obtained';
-}
-
-function renderClogSidebar() {
-  var sidebar = document.getElementById('clog-sidebar');
-  if (!sidebar || !window.CLOG_DATA) return;
-  var sources = getClogSources();
-  var html = '<button class="clog-src-btn' + (clogState.activeSource === null ? ' active' : '') + '" onclick="setClogSource(null)">Overview</button>';
-  sources.forEach(function(src) {
-    var srcItems = getSourceItems(src);
-    var total = srcItems.length;
-    var got = srcItems.filter(function(i) { return isObtained(i.name); }).length;
-    var isDone = total > 0 && got === total;
-    var isActive = clogState.activeSource === src;
-    var label = src.length > 18 ? src.substring(0, 17) + '…' : src;
-    html += '<button class="clog-src-btn' + (isDone ? ' src-done' : '') + (isActive ? ' active' : '') + '"' +
-      ' onclick="setClogSource(\'' + src.replace(/'/g, "\\'") + '\')" title="' + src + '">' +
-      '<span>' + label + '</span>' +
-      '<span class="clog-src-count">' + got + '/' + total + '</span>' +
-      '</button>';
-  });
-  sidebar.innerHTML = html;
-}
-
-function renderClogMain() {
-  var main = document.getElementById('clog-main');
-  if (!main || !window.CLOG_DATA) return;
-
-  // No source selected — show overview grid of all sources in current category
-  if (!clogState.activeSource) {
-    renderClogOverview(main);
-    return;
-  }
-
-  var search = (document.getElementById('clog-search') || {}).value || '';
-  search = search.toLowerCase().trim();
-
-  var source = clogState.activeSource;
-  var items = getSourceItems(source);
-
-  if (search) {
-    items = items.filter(function(i) { return i.name.toLowerCase().indexOf(search) !== -1; });
-  }
-  if (clogState.filterObtained) {
-    items = items.filter(function(i) { return isObtained(i.name); });
-  }
-  if (clogState.filterMissing) {
-    items = items.filter(function(i) { return !isObtained(i.name); });
-  }
-
-  var allItems = getSourceItems(source);
-  var total = allItems.length;
-  var got = allItems.filter(function(i) { return isObtained(i.name); }).length;
-  var pct = total > 0 ? Math.round((got / total) * 100) : 0;
-  var progColor = pct === 100 ? 'var(--js-4)' : pct >= 50 ? 'var(--js-13)' : pct >= 25 ? 'var(--js-6)' : 'var(--js-14)';
-
-  var html = '<div style="margin-bottom:10px">' +
-    '<button onclick="setClogSource(null)" style="background:none;border:none;color:var(--text-muted);font-family:\'Cinzel\',serif;font-size:0.7rem;letter-spacing:0.05em;cursor:pointer;padding:0;margin-bottom:10px;" ' +
-    'onmouseover="this.style.color=\'var(--gold-light)\'" onmouseout="this.style.color=\'var(--text-muted)\'">' +
-    '← Back to overview</button>' +
-    '</div>' +
-    '<div class="clog-src-header">' +
-    '<span class="clog-src-title">' + source + '</span>' +
-    '<span class="clog-src-meta">' + got + ' / ' + total + ' items</span>' +
-    '</div>' +
-    '<div class="clog-prog-bar"><div class="clog-prog-fill" style="width:' + pct + '%;background:' + progColor + '"></div></div>';
-
-  if (!items.length) {
-    html += '<div class="clog-empty">No items match your current filters.</div>';
-  } else {
-    html += '<div class="clog-item-grid">';
-    items.forEach(function(item) {
-      var obtained = isObtained(item.name);
-      var iconUrl = psItemIcon(item.name);
-      var rateHtml = '';
-      if (item.rate && !obtained) {
-        rateHtml = '<span class="clog-item-rate">' + item.rate + '</span>';
-      }
-      html += '<div class="clog-item-tile' + (obtained ? ' obtained' : '') + '" ' +
-        'onclick="toggleClogItem(\'' + item.name.replace(/'/g, "\\'") + '\')" title="Click to toggle obtained">' +
-        '<img class="clog-item-icon" loading="lazy" src="' + iconUrl + '" alt="" onerror="this.style.display=\'none\'">' +
-        '<span class="clog-item-name">' + item.name + '</span>' +
-        (obtained ? '<span class="clog-item-hint">✓ obtained</span>' : rateHtml) +
-        planAddBtn('clog', item.name, 'path-add-tile') +
-        '</div>';
-    });
-    html += '</div>';
-  }
-
-  main.innerHTML = html;
-}
-
-function renderClogOverview(main) {
-  var sources = getClogSources();
-  if (!sources.length) {
-    main.innerHTML = '<div class="clog-empty">No sources found.</div>';
-    return;
-  }
-
-  var search = (document.getElementById('clog-search') || {}).value || '';
-  search = search.toLowerCase().trim();
-  if (search) {
-    // Match source name OR any item within the source
-    sources = sources.filter(function(s) {
-      if (s.toLowerCase().indexOf(search) !== -1) return true;
-      return getSourceItems(s).some(function(i) {
-        return i.name.toLowerCase().indexOf(search) !== -1;
-      });
-    });
-  }
-
-  // Split into completed vs in-progress vs not-started
-  var completed = [], inProgress = [], notStarted = [];
-  sources.forEach(function(src) {
-    var items = getSourceItems(src);
-    var total = items.length;
-    var got = items.filter(function(i) { return isObtained(i.name); }).length;
-    if (total === 0) return;
-    if (got === total) completed.push(src);
-    else if (got > 0) inProgress.push(src);
-    else notStarted.push(src);
-  });
-
-  var html = '';
-
-  function renderSection(label, list) {
-    if (!list.length) return;
-    html += '<div class="clog-section-divider">' + label + '</div>';
-    html += '<div class="clog-overview-grid">';
-    list.forEach(function(src) {
-      var items = getSourceItems(src);
-      var total = items.length;
-      var got = items.filter(function(i) { return isObtained(i.name); }).length;
-      var pct = total > 0 ? Math.round((got / total) * 100) : 0;
-      var progColor = pct === 100 ? 'var(--js-4)' : pct >= 50 ? 'var(--js-13)' : pct >= 25 ? 'var(--js-6)' : 'var(--js-14)';
-      var isDone = got === total && total > 0;
-      // When search active, show why this source matched
-      var matchBadge = '';
-      if (search) {
-        var sourceMatch = src.toLowerCase().indexOf(search) !== -1;
-        var matchCount = items.filter(function(i) {
-          return i.name.toLowerCase().indexOf(search) !== -1;
-        }).length;
-        if (sourceMatch && matchCount > 0) {
-          matchBadge = '<div class="clog-match-badge">' + matchCount + ' item' + (matchCount !== 1 ? 's' : '') + ' match</div>';
-        } else if (matchCount > 0) {
-          matchBadge = '<div class="clog-match-badge">' + matchCount + ' item' + (matchCount !== 1 ? 's' : '') + ' match</div>';
-        }
-        // If source name matched but no items, no badge needed — the name itself is the match
-      }
-      html += '<div class="clog-overview-card' + (isDone ? ' ov-done' : '') + '" onclick="setClogSource(\'' + src.replace(/'/g, "\\'") + '\')">' +
-        '<div class="clog-overview-name">' + src + '</div>' +
-        matchBadge +
-        '<div class="clog-overview-count">' + got + ' / ' + total + ' items</div>' +
-        '<div class="clog-prog-bar" style="height:5px;margin-bottom:4px"><div class="clog-prog-fill" style="width:' + pct + '%;background:' + progColor + '"></div></div>' +
-        '<div class="clog-overview-pct">' + pct + '%</div>' +
-        '</div>';
-    });
-    html += '</div>';
-  }
-
-  if (inProgress.length) renderSection('In progress', inProgress);
-  if (notStarted.length) renderSection('Not started', notStarted);
-  if (completed.length) renderSection('Completed', completed);
-
-  if (!html) html = '<div class="clog-empty">No sources match your search.</div>';
-  main.innerHTML = html;
-}
-
-function setClogCat(cat, el) {
-  clogState.cat = cat;
-  clogState.activeSource = null; // always show overview on category change
-  document.querySelectorAll('.clog-cat-tab').forEach(function(t) { t.classList.remove('active'); });
-  if (el) el.classList.add('active');
-  var hashSuffix = cat === 'All' ? '' : '/' + cat.toLowerCase();
-  history.replaceState(null, '', location.pathname + '#clog' + hashSuffix);
-  renderClogSidebar();
-  renderClogMain();
-  updateClogSummary();
-}
-
-function setClogSource(source) {
-  clogState.activeSource = source;
-  // When entering a source from a search, keep the search so items are pre-filtered.
-  // When going back to overview (source=null), also keep search so tiles stay filtered.
-  // Only clear search explicitly via the X or when user types something new.
-  // Close mobile sidebar
-  var sidebar = document.getElementById('clog-sidebar');
-  if (sidebar) sidebar.classList.remove('mob-open');
-  var toggle = document.getElementById('clog-mob-toggle');
-  if (toggle) toggle.textContent = '▼ Browse sources';
-  renderClogSidebar();
-  renderClogMain();
-  // Scroll main panel to top
-  var main = document.getElementById('clog-main');
-  if (main) main.scrollTop = 0;
-}
-
-function toggleClogFilter(type) {
-  if (type === 'obtained') {
-    clogState.filterObtained = !clogState.filterObtained;
-    if (clogState.filterObtained) clogState.filterMissing = false;
-    document.getElementById('clog-f-missing').classList.remove('active');
-    document.getElementById('clog-f-obtained').classList.toggle('active', clogState.filterObtained);
-  } else {
-    clogState.filterMissing = !clogState.filterMissing;
-    if (clogState.filterMissing) clogState.filterObtained = false;
-    document.getElementById('clog-f-obtained').classList.remove('active');
-    document.getElementById('clog-f-missing').classList.toggle('active', clogState.filterMissing);
-  }
-  renderClogMain();
-}
-
-function toggleClogSidebar() {
-  var sidebar = document.getElementById('clog-sidebar');
-  var toggle = document.getElementById('clog-mob-toggle');
-  if (!sidebar) return;
-  var open = sidebar.classList.toggle('mob-open');
-  if (toggle) toggle.textContent = open ? '▲ Hide sources' : '▼ Browse sources';
-}
-
 // ============================================================
-// FRIEND / GROUP COMPARISON
+// COMPARE (the page is drawn by compare.js; Group uses these too)
 // ============================================================
-
-// OSRS in-game skill panel order (3-col grid, row by row)
-const CMP_SKILL_ORDER = [
-  'Attack',      'Hitpoints',    'Mining',
-  'Strength',    'Agility',      'Smithing',
-  'Defence',     'Herblore',     'Fishing',
-  'Ranged',      'Thieving',     'Cooking',
-  'Prayer',      'Crafting',     'Firemaking',
-  'Magic',       'Fletching',    'Woodcutting',
-  'Runecraft',   'Slayer',       'Farming',
-  'Construction','Hunter',       'Sailing',
-];
 
 // Player slot colours — cycle through for bars/highlights
 const CMP_COLORS = ['var(--js-2)','var(--js-1)','var(--js-5)','var(--js-3)','var(--js-11)','var(--js-10)'];
-
-// Isolated state — array of {id, rsn, stats, kc} | null per slot
-var compareSlots = [];   // array of slot data (null = not yet loaded)
-var compareSlotCount = 0; // ever-incrementing ID counter
 
 // ── Pure helper functions (no globals read) ──────────────────
 
@@ -5871,62 +4767,6 @@ function cmpUnlockCount(stats, tierMin, tierMax) {
   return count;
 }
 
-// ── Slot DOM management ───────────────────────────────────────
-
-function renderCompareSlotInputs() {
-  const container = document.getElementById('cmp-slots');
-  if (!container) return;
-  const addBtn = document.getElementById('cmp-add-btn');
-  if (addBtn) addBtn.style.display = compareSlotCount >= 6 ? 'none' : '';
-
-  container.innerHTML = compareSlots.map((slot, idx) => {
-    const canRemove = compareSlots.length > 2;
-    return `<div class="cmp-slot" id="cmp-slot-${slot.id}">
-      ${canRemove ? `<button class="cmp-slot-remove" onclick="removeCompareSlot(${slot.id})" title="Remove">✕</button>` : ''}
-      <label>Player ${idx + 1}</label>
-      <div class="cpi-row">
-        <input type="text" id="cmp-rsn-${slot.id}" placeholder="Enter RSN…"
-          value="${slot.rsn || ''}"
-          onkeydown="if(event.key==='Enter') loadComparePlayer(${slot.id})">
-        <button class="btn" onclick="loadComparePlayer(${slot.id})">Lookup</button>
-        <button class="btn btn-ghost" onclick="loadCompareFromMyStats(${slot.id})" title="Use your currently loaded stats">Use Mine</button>
-      </div>
-      <div id="cmp-status-${slot.id}" class="compare-status ${slot.statusCls || ''}">${slot.statusMsg || ''}</div>
-    </div>`;
-  }).join('');
-}
-
-function addCompareSlot() {
-  if (compareSlots.length >= 6) return;
-  psTrack('compare_add_slot', { slots: compareSlots.length + 1 });
-  compareSlotCount++;
-  compareSlots.push({ id: compareSlotCount, rsn: '', stats: null, kc: null, statusCls: '', statusMsg: '' });
-  renderCompareSlotInputs();
-}
-
-function removeCompareSlot(id) {
-  if (compareSlots.length <= 2) return;
-  compareSlots = compareSlots.filter(s => s.id !== id);
-  renderCompareSlotInputs();
-  renderCompare();
-}
-
-function clearAllCompareSlots() {
-  compareSlots = [];
-  compareSlotCount = 0;
-  // Re-initialise with two empty slots
-  initCompareSlots();
-  renderCompare();
-}
-
-function initCompareSlots() {
-  compareSlots = [];
-  compareSlotCount = 2;
-  compareSlots.push({ id: 1, rsn: '', stats: null, kc: null, statusCls: '', statusMsg: '' });
-  compareSlots.push({ id: 2, rsn: '', stats: null, kc: null, statusCls: '', statusMsg: '' });
-  renderCompareSlotInputs();
-}
-
 // ── Hiscores fetch (unchanged, still isolated) ────────────────
 
 async function fetchHiscoresForCompare(rsn) {
@@ -5962,291 +4802,15 @@ async function fetchHiscoresForCompare(rsn) {
   throw new Error('Player not found or Hiscores unavailable');
 }
 
-async function loadComparePlayer(id) {
-  const slot = compareSlots.find(s => s.id === id);
-  if (!slot) return;
-  const input = document.getElementById('cmp-rsn-' + id);
-  const statusEl = document.getElementById('cmp-status-' + id);
-  const rsn = input ? input.value.trim() : '';
-  if (!rsn) return;
-  if (!/^[A-Za-z0-9 _-]{1,12}$/.test(rsn)) {
-    slot.statusCls = 'error'; slot.statusMsg = '✗ That isn\'t a valid OSRS name.';
-    if (statusEl) { statusEl.className = 'compare-status error'; statusEl.textContent = slot.statusMsg; }
-    return;
-  }
-  slot.rsn = rsn;
-  slot.stats = null; slot.kc = null; slot.xp = null; slot.done = null; slot.clog = null;
-  slot.statusCls = 'loading'; slot.statusMsg = '⏳ Looking up ' + rsn + '…';
-  if (statusEl) { statusEl.className = 'compare-status loading'; statusEl.textContent = slot.statusMsg; }
-  try {
-    // hiscores plus whatever they've synced with the plugin (quests, diaries, log)
-    const m = await psLoadMember(rsn);
-    if (slot.rsn !== rsn) return;                // looked up someone else in this slot meanwhile
-    if (m.error) throw new Error('Player not found or Hiscores unavailable');
-    slot.stats = m.stats; slot.kc = m.kc; slot.xp = m.xp;
-    slot.done = m.plugin ? m.done : null;        // null = not known
-    slot.clog = Object.keys(m.clog).length ? m.clog : null;
-    slot.statusCls = 'success'; slot.statusMsg = '✓ Loaded ' + rsn + (m.plugin ? '' : ' (hiscores only)');
-    if (statusEl) { statusEl.className = 'compare-status success'; statusEl.textContent = slot.statusMsg; }
-  } catch (e) {
-    slot.statusCls = 'error'; slot.statusMsg = '✗ ' + e.message;
-    if (statusEl) { statusEl.className = 'compare-status error'; statusEl.textContent = slot.statusMsg; }
-  }
-  renderCompare();
-}
-
-function loadCompareFromMyStats(id) {
-  const slot = compareSlots.find(s => s.id === id);
-  if (!slot) return;
-  const statusEl = document.getElementById('cmp-status-' + id);
-  const hasRealStats = playerStats && Object.values(playerStats).some(v => v > 1);
-  if (!hasRealStats) {
-    slot.statusCls = 'error'; slot.statusMsg = '✗ No stats loaded — use Lookup or enter stats manually first.';
-    if (statusEl) { statusEl.className = 'compare-status error'; statusEl.textContent = slot.statusMsg; }
-    return;
-  }
-  const rsnStatsEl = document.getElementById('rsn-input-stats');
-  const rsnEl = document.getElementById('rsn-input');
-  const rsn = (rsnStatsEl && rsnStatsEl.value.trim())
-           || (rsnEl && rsnEl.value.trim())
-           || 'You';
-  slot.rsn = rsn;
-  slot.stats = Object.assign({}, playerStats);
-  slot.kc = Object.assign({}, bossKC);
-  slot.xp = Object.assign({}, playerXP);
-  slot.done = completedSet.size ? new Set(completedSet) : null;
-  const myLog = Object.keys(clogObtained).filter(k => clogObtained[k]);
-  slot.clog = myLog.length ? Object.fromEntries(myLog.map(k => [k, true])) : null;
-  slot.statusCls = 'success'; slot.statusMsg = '✓ Using your current stats';
-  const input = document.getElementById('cmp-rsn-' + id);
-  if (input) input.value = rsn;
-  if (statusEl) { statusEl.className = 'compare-status success'; statusEl.textContent = slot.statusMsg; }
-  renderCompare();
-}
-
-// ── Render ────────────────────────────────────────────────────
-
-function renderCompare() {
-  const el = document.getElementById('compare-results');
-  if (!el) return;
-
-  const loaded = compareSlots.filter(s => s.stats !== null);
-
-  if (loaded.length === 0) { el.innerHTML = ''; return; }
-  if (loaded.length === 1) {
-    el.innerHTML = `<p style="color:var(--text-muted);font-size:0.9rem;font-style:italic;padding:1rem 0">
-      Loaded <strong style="color:var(--text-light)">${loaded[0].rsn}</strong>. Load at least one more player to compare.
-    </p>`;
-    return;
-  }
-
-  const tierColors = { early:'var(--js-1)', mid:'var(--js-2)', late:'var(--js-3)', end:'var(--gold)' };
-
-  // ── Summary cards ─────────────────────────────────────────
-  function summaryCards() {
-    const maxTot = Math.max(...loaded.map(p => cmpTotalLevel(p.stats)));
-    const maxCB  = Math.max(...loaded.map(p => cmpCombatLevel(p.stats)));
-    const maxUnl = Math.max(...loaded.map(p => cmpUnlockCount(p.stats, 1, Infinity)));
-    const txp = p => (p.xp && p.xp.overall) || null;
-    const maxXp = Math.max(...loaded.map(p => txp(p) || 0));
-    return loaded.map((p, i) => {
-      const tot = cmpTotalLevel(p.stats);
-      const xpT = txp(p);
-      const cb  = cmpCombatLevel(p.stats);
-      const unl = cmpUnlockCount(p.stats, 1, Infinity);
-      return `<div class="cmp-summary-card">
-        <div class="csn" style="border-left:3px solid ${CMP_COLORS[i % CMP_COLORS.length]};padding-left:0.5rem">${p.rsn}</div>
-        <div class="cmp-stat-row"><span>Total Level</span><span class="val ${tot === maxTot ? 'win' : ''}">${tot.toLocaleString()}</span></div>
-        <div class="cmp-stat-row"><span>Total XP</span><span class="val ${xpT && xpT === maxXp ? 'win' : ''}" title="${xpT ? Math.floor(xpT).toLocaleString() + ' xp' : ''}">${xpT ? psFmtXp(xpT) : '—'}</span></div>
-        <div class="cmp-stat-row"><span>Combat Level</span><span class="val ${cb === maxCB ? 'win' : ''}">${cb}</span></div>
-        <div class="cmp-stat-row"><span>Entries Unlockable</span><span class="val ${unl === maxUnl ? 'win' : ''}">${unl}</span></div>
-      </div>`;
-    }).join('');
-  }
-
-  // ── Tier unlock bars ──────────────────────────────────────
-  function tierSection() {
-    const _rg = psTierRanges(getActiveData());
-    return TIERS.map(t => {
-      const r = _rg[t.id];
-      const total = Math.max(0, r[1] - r[0] + 1);
-      const bars = loaded.map((p, i) => {
-        const u = cmpUnlockCount(p.stats, r[0], r[1]);
-        const pct = total > 0 ? Math.round(u / total * 100) : 0;
-        const col = CMP_COLORS[i % CMP_COLORS.length];
-        return `<div class="cmp-tier-bar-row">
-          <span class="pname" title="${p.rsn}">${p.rsn}</span>
-          <div class="cmp-tier-bar-track"><div class="cmp-tier-bar-fill" style="width:${pct}%;background:${col}"></div></div>
-          <span class="pct">${pct}%</span>
-        </div>`;
-      }).join('');
-      return `<div class="cmp-tier-card">
-        <div class="cmp-tier-label">${t.label}</div>
-        <div class="cmp-tier-bars">${bars}</div>
-      </div>`;
-    }).join('');
-  }
-
-  // ── Skill grid (OSRS order) ───────────────────────────────
-  function skillGrid() {
-    // Build icon lookup from SKILLS array
-    const iconMap = {};
-    SKILLS.forEach(sk => { iconMap[sk.name] = sk.icon; });
-
-    return CMP_SKILL_ORDER.map(skillName => {
-      const key = skillName.toLowerCase();
-      const vals = loaded.map(p => p.stats[key] || 1);
-      // XP decides the winner when every player has it (so two 99s still rank by XP)
-      const xps = loaded.map(p => (p.xp && p.xp[key] != null) ? p.xp[key] : null);
-      const useXp = xps.every(x => x != null);
-      const score = useXp ? xps : vals;
-      const maxVal = Math.max(...score);
-      const minVal = Math.min(...score);
-      const valSpans = vals.map((v, i) => {
-        const sc = score[i];
-        const cls = vals.length > 1 ? (sc === maxVal && maxVal !== minVal ? 'win' : sc === minVal && maxVal !== minVal ? 'lose' : 'tie') : 'tie';
-        const x = xps[i];
-        return (i > 0 ? '<span class="sdiv">·</span>' : '') +
-               `<span class="sv ${cls}"${x != null ? ` title="${Math.floor(x).toLocaleString()} xp"` : ''}>${v}${x != null ? `<small class="sv-xp">${psFmtXp(x)}</small>` : ''}</span>`;
-      }).join('');
-      return `<div class="cmp-skill-row">
-        <img src="${iconMap[skillName] || ''}" alt="">
-        <span class="sname">${skillName}</span>
-        <div class="cmp-skill-vals">${valSpans}</div>
-      </div>`;
-    }).join('');
-  }
-
-  // ── Boss KC table ─────────────────────────────────────────
-  function kcTable() {
-    const bosses = SPINE_DATA.filter(i => i.type === 'Boss' || i.entryType === 'boss');
-    const rows = bosses.filter(i => loaded.some(p => (p.kc[i.order] || 0) > 0));
-    if (!rows.length) return '<p style="color:var(--text-muted);font-size:0.88rem;font-style:italic;padding:0.5rem 0">No boss KC found for any loaded player.</p>';
-    rows.sort((x, y) => {
-      const sumY = loaded.reduce((s, p) => s + (p.kc[y.order] || 0), 0);
-      const sumX = loaded.reduce((s, p) => s + (p.kc[x.order] || 0), 0);
-      return sumY - sumX;
-    });
-    const header = `<tr><th>Boss</th>${loaded.map(p => `<th>${p.rsn}</th>`).join('')}</tr>`;
-    const body = rows.map(i => {
-      const vals = loaded.map(p => p.kc[i.order] || 0);
-      const maxKC = Math.max(...vals);
-      const cells = vals.map((v, idx) => {
-        const cls = v === maxKC && maxKC > 0 && vals.filter(x => x === maxKC).length < vals.length ? 'win'
-                  : v < maxKC && maxKC > 0 && v > 0 ? 'lose' : '';
-        return `<td class="${cls}">${v > 0 ? v.toLocaleString() : '—'}</td>`;
-      }).join('');
-      return `<tr><td>${i.name}</td>${cells}</tr>`;
-    }).join('');
-    return `<div class="cmp-kc-wrap" style="overflow-x:auto"><table class="cmp-kc-table"><thead>${header}</thead><tbody>${body}</tbody></table></div>`;
-  }
-
-  // ── Quests, diaries, collection log (from the plugin, or ticked by hand for "Use Mine") ──
-  // field: 'done' or 'clog'. A player without that data shows as "not synced", never as 0.
-  function cmpBars(field, total, countFn) {
-    const vals = loaded.map(p => p[field] ? countFn(p) : null);
-    return `<div class="cmp-tier-card"><div class="cmp-tier-bars">` + loaded.map((p, i) => {
-      const v = vals[i];
-      return `<div class="cmp-tier-bar-row cmp-wide">
-        <span class="pname" title="${p.rsn}">${p.rsn}</span>
-        <div class="cmp-tier-bar-track"><div class="cmp-tier-bar-fill" style="width:${v == null ? 0 : Math.round(v / total * 100)}%;background:${CMP_COLORS[i % CMP_COLORS.length]}"></div></div>
-        <span class="pct">${v == null ? 'not synced' : v.toLocaleString() + ' / ' + total.toLocaleString()}</span>
-      </div>`; }).join('') + '</div></div>';
-  }
-  function cmpNeedPlugin(what) {
-    return `<p class="cmp-none">Nobody here has synced their ${what} yet. It fills in once they use the ProgressScape RuneLite plugin.</p>`;
-  }
-  function cmpTick(known, has) {
-    return known ? (has ? '<td class="win">✓<span class="ps-sr">done</span></td>' : '<td class="cmp-no">–<span class="ps-sr">not done</span></td>')
-                 : '<td class="cmp-no">?<span class="ps-sr">not known</span></td>';
-  }
-  const headRow = first => `<tr><th>${first}</th>${loaded.map(p => `<th>${p.rsn}</th>`).join('')}</tr>`;
-  const cmpTable = (first, body) => `<div class="cmp-kc-wrap" style="overflow-x:auto"><table class="cmp-kc-table"><thead>${headRow(first)}</thead><tbody>${body}</tbody></table></div>`;
-  // rows where the players with data don't all match
-  function cmpDiffs(field, items, has, label, noun) {
-    const known = loaded.filter(p => p[field]);
-    if (known.length < 2) return '';
-    const diff = items.filter(it => { const n = known.filter(p => has(p, it)).length; return n > 0 && n < known.length; });
-    if (!diff.length) return `<p class="cmp-none">No differences: you have all the same ${noun}.</p>`;
-    const LIM = 150;
-    return `<details class="cmp-more"><summary>Show the ${diff.length.toLocaleString()} ${noun} you differ on</summary>` +
-      cmpTable(label, diff.slice(0, LIM).map(it => `<tr><td>${_psEsc(it.name)}</td>${loaded.map(p => cmpTick(!!p[field], p[field] && has(p, it))).join('')}</tr>`).join('')) +
-      (diff.length > LIM ? `<p class="cmp-none">Showing the first ${LIM}.</p>` : '') + '</details>';
-  }
-  const uniq = (list, key) => { const seen = {}; return list.filter(x => { const k = key(x); if (seen[k]) return false; seen[k] = 1; return true; }); };
-  const doneHas = (p, e) => p.done.has(e.order);
-
-  function questSection() {
-    if (!loaded.some(p => p.done)) return cmpNeedPlugin('quests');
-    const qs = uniq(getActiveData().filter(e => e.type === 'Quest' || e.type === 'Miniquest'), e => e.order);
-    return cmpBars('done', psQuestCount(new Set()).total, p => psQuestCount(p.done).done) + cmpDiffs('done', qs, doneHas, 'Quest', 'quests');
-  }
-  function diarySection() {
-    if (!loaded.some(p => p.done)) return cmpNeedPlugin('diaries');
-    const ds = uniq(getActiveData().filter(e => e.type === 'Diary'), e => e.order);
-    const T = ['Easy', 'Medium', 'Hard', 'Elite'], reg = {};
-    ds.forEach(e => { const m = /^(Easy|Medium|Hard|Elite) (.+) Diary$/.exec(e.name); if (m) (reg[m[2]] = reg[m[2]] || {})[m[1]] = e.order; });
-    const body = Object.keys(reg).sort().map(k => `<tr><td>${_psEsc(k)}</td>` + loaded.map(p => p.done
-      ? `<td><span class="cmp-pips">${T.map(t => { const d = p.done.has(reg[k][t]); return `<i class="${d ? 'on' : ''}" title="${t}: ${d ? 'done' : 'not done'}">${t === 'Elite' ? 'El' : t[0]}<span class="ps-sr">${t} ${d ? 'done' : 'not done'}</span></i>`; }).join('')}</span></td>`
-      : '<td class="cmp-no">?<span class="ps-sr">not known</span></td>').join('') + '</tr>').join('');
-    return cmpBars('done', ds.length, p => ds.filter(e => p.done.has(e.order)).length) + '<div style="height:0.6rem"></div>' + cmpTable('Diary', body);
-  }
-  function clogSection() {
-    if (typeof CLOG_DATA === 'undefined' || !loaded.some(p => p.clog)) return cmpNeedPlugin('collection log');
-    const items = uniq(CLOG_DATA, x => x.name.toLowerCase() + '|' + (x.slotNo || 1));
-    const has = (p, it) => !!p.clog[it.name.toLowerCase()];
-    const cats = uniq(CLOG_DATA, x => x.category).map(x => x.category);
-    const body = cats.map(c => {
-      const list = uniq(CLOG_DATA.filter(x => x.category === c), x => x.name.toLowerCase() + '|' + (x.slotNo || 1));
-      const v = loaded.map(p => p.clog ? list.filter(it => has(p, it)).length : null), kn = v.filter(x => x != null), mx = Math.max(...kn), mn = Math.min(...kn);
-      return `<tr><td>${c} <small class="cmp-of">of ${list.length.toLocaleString()}</small></td>` + v.map(x => x == null ? '<td class="cmp-no">?<span class="ps-sr">not known</span></td>'
-        : `<td class="${mx !== mn && x === mx ? 'win' : ''}">${x.toLocaleString()}</td>`).join('') + '</tr>';
-    }).join('');
-    return cmpBars('clog', items.length, p => items.filter(it => has(p, it)).length) + '<div style="height:0.6rem"></div>' + cmpTable('Section', body) +
-      cmpDiffs('clog', uniq(items, x => x.name.toLowerCase()), has, 'Item', 'log items');
-  }
-
-  // ── Legend ────────────────────────────────────────────────
-  const legend = loaded.map((p, i) =>
-    `<span style="display:inline-flex;align-items:center;gap:0.3rem;margin-right:0.75rem">
-      <span style="width:10px;height:10px;border-radius:2px;background:${CMP_COLORS[i % CMP_COLORS.length]};display:inline-block;flex-shrink:0"></span>
-      <span style="font-size:0.82rem;color:var(--text-muted)">${p.rsn}</span>
-    </span>`
-  ).join('');
-
-  el.innerHTML = `
-    <div style="margin-bottom:1rem">${legend}</div>
-
-    <div class="cmp-section-title">Overview</div>
-    <div class="cmp-summary">${summaryCards()}</div>
-
-    <div class="cmp-section-title">Content Unlockable by Tier
-      <span style="font-weight:400;letter-spacing:0;text-transform:none;font-family:'Source Sans 3',sans-serif;font-size:0.78rem;color:var(--text-muted);margin-left:0.5rem">(skill reqs met, excl. QP &amp; quest prereqs)</span>
-    </div>
-    <div class="cmp-tier-grid">${tierSection()}</div>
-
-    <div class="cmp-section-title">Skills</div>
-    <div class="cmp-skills">${skillGrid()}</div>
-
-    <div class="cmp-section-title">Boss Kill Count</div>
-    ${kcTable()}
-
-    <div class="cmp-section-title">Quest Completions</div>
-    ${questSection()}
-
-    <div class="cmp-section-title">Achievement Diaries</div>
-    ${diarySection()}
-
-    <div class="cmp-section-title">Collection Log</div>
-    ${clogSection()}
-  `;
-}
-
 // Hook into showPage
 
 // ============================================================
 // BOSS TRACKER
 // ============================================================
+// The page is drawn by bosses.js. These let the code here (ticks, kills, lookups, prices) refresh it, and do
+// nothing on other pages.
+function renderBossTracker() { if (typeof boDraw === 'function') boDraw(true); }
+function refreshBossCard(order) { if (typeof boRefresh === 'function') boRefresh(order); }
 
 // ── Boss rich data helper ────────────────────────────────────────
 // Merges SPINE_DATA stub with BOSS_DATA enrichment.
@@ -6254,7 +4818,7 @@ function renderCompare() {
 //   { name, rate, id, qty, gphr }
 // Boss pictures live in img/bosses (small copies of the wiki's). Names listed here load from there;
 // anything else falls back to the wiki. To add one: save img/bosses/<name>.webp and add <name> below.
-var PS_BOSS_IMG = 'abyssal_sire amoxliatl araxxor barbarian_assault blood_moon brutus bryophyta callisto cerberus chambers_of_xeric chaos_elemental combat_achievements commander_zilyana corporeal_beast corrupted_hunllef crazy_archaeologist crystalline_hunllef dagannoth_rex demonic_brutus demonic_gorilla deranged_archaeologist doom_of_mokhaiotl duke_sucellus general_graardor giant_mole grotesque_guardians hespori k_ril_tsutsaroth kalphite_queen king_black_dragon kraken kree_arra nex obor royal_titans sarachnis scorpia scurrius shellbane_gryphon skotizo sol_heredit tempoross the_hueycoatl the_leviathan the_mimic the_nightmare the_whisperer theatre_of_blood thermonuclear_smoke_devil tombs_of_amascut tormented_demon tzkal_zuk tztok_jad vardorvis venenatis vet_ion vorkath wintertodt yama zalcano zulrah'.split(' ');
+var PS_BOSS_IMG = 'abyssal_sire amoxliatl araxxor barbarian_assault blood_moon brutus bryophyta callisto cerberus chambers_of_xeric chaos_elemental combat_achievements commander_zilyana corporeal_beast corrupted_hunllef crazy_archaeologist crystalline_hunllef dagannoth_rex demonic_brutus demonic_gorilla deranged_archaeologist doom_of_mokhaiotl duke_sucellus general_graardor giant_mole grotesque_guardians hespori k_ril_tsutsaroth kalphite_queen king_black_dragon kraken kree_arra mad_angel maggot_king nex obor royal_titans sarachnis scorpia scurrius shellbane_gryphon skotizo sol_heredit tempoross the_hueycoatl the_leviathan the_mimic the_nightmare the_whisperer theatre_of_blood thermonuclear_smoke_devil tombs_of_amascut tormented_demon tzkal_zuk tztok_jad vardorvis venenatis vet_ion vorkath wintertodt yama zalcano zulrah'.split(' ');
 var PS_BOSS_IMG_ALIAS = { 'abyssal_sire_(phase_1)': 'abyssal_sire', 'chambers_of_xeric_logo': 'chambers_of_xeric', 'theatre_of_blood_logo': 'theatre_of_blood',
   'tormented_demon_(1)': 'tormented_demon', 'zulrah_(serpentine)': 'zulrah' };
 // names the wiki doesn't have -> the file it does have
@@ -6298,14 +4862,6 @@ function getBossRichData(spineItem) {
   return merged;
 }
 
-var btActiveFilter = 'all';
-var btCanKillOnly  = false;
-var btSort = 'az'; // 'az', 'za', 'difficulty-asc', 'difficulty-desc', 'kc-asc', 'kc-desc'
-
-function setBtSort(sort) {
-  btSort = sort;
-  renderBossTracker();
-}
 
 // Paired bosses — show two KC inputs in one card
 // key: spine name, value: {a: label, b: label}
@@ -6325,20 +4881,6 @@ function updatePairedKC(order, value) {
   _kcDebounceTimers[order + '_b'] = setTimeout(function() {
     refreshBossCard(order);
   }, 600);
-}
-
-function setBtFilter(filter, el) {
-  btActiveFilter = filter;
-  document.querySelectorAll('[data-btfilter]').forEach(function(btn) {
-    btn.classList.toggle('active', btn.dataset.btfilter === filter);
-  });
-  renderBossTracker();
-}
-
-function toggleBtCanKill(el) {
-  btCanKillOnly = !btCanKillOnly;
-  if (el) el.classList.toggle('active', btCanKillOnly);
-  renderBossTracker();
 }
 
 // Returns true if the player meets all skill + quest reqs for this boss.
@@ -6368,428 +4910,14 @@ function bossCanKill(spineItem) {
   }
 
   // Quest prereqs
-  if (spineItem.questPrereqs) {
-    var prereqs = spineItem.questPrereqs.split(';').map(function(s) { return s.trim(); }).filter(Boolean);
-    for (var j = 0; j < prereqs.length; j++) {
-      var found = SPINE_DATA.find(function(d) { return d.name.toLowerCase() === prereqs[j].toLowerCase(); });
-      if (found && !completedSet.has(found.order)) return false;
-    }
-  }
+  if (!psListPrereqs(spineItem).every(function(e) { return psPrereqMetFor(spineItem, e); })) return false;
   return true;
-}
-
-function renderBossTracker() {
-  var grid = document.getElementById('bt-grid');
-  var summaryEl = document.getElementById('bt-summary');
-  if (!grid) return;
-
-  var search = (document.getElementById('bt-search') || {}).value || '';
-  search = search.toLowerCase().trim();
-  var hasStats = Object.keys(playerStats).length > 0;
-
-  var bosses = SPINE_DATA.filter(function(item) {
-    if (item.type !== 'Boss' && item.entryType !== 'boss') return false;
-    if (btActiveFilter !== 'all') {
-      var tierClass = (item.bossTier || '').toLowerCase().replace(' tier', '').trim();
-      if (tierClass !== btActiveFilter) return false;
-    }
-    if (search && item.name.toLowerCase().indexOf(search) === -1) return false;
-    if (btCanKillOnly) {
-      if (!hasStats) return false;
-      if (bossCanKill(item) !== true) return false;
-    }
-    return true;
-  });
-
-  // Sort
-  var tierOrder = { 'easy': 1, 'medium': 2, 'hard': 3, 'elite': 4, 'master': 5, 'grandmaster': 6 };
-  bosses = bosses.slice().sort(function(a, b) {
-    if (btSort === 'az') return a.name.localeCompare(b.name);
-    if (btSort === 'za') return b.name.localeCompare(a.name);
-    if (btSort === 'difficulty-asc') {
-      var ta = tierOrder[(a.bossTier||'').toLowerCase().replace(' tier','').trim()] || 0;
-      var tb = tierOrder[(b.bossTier||'').toLowerCase().replace(' tier','').trim()] || 0;
-      return ta !== tb ? ta - tb : a.name.localeCompare(b.name);
-    }
-    if (btSort === 'difficulty-desc') {
-      var ta2 = tierOrder[(a.bossTier||'').toLowerCase().replace(' tier','').trim()] || 0;
-      var tb2 = tierOrder[(b.bossTier||'').toLowerCase().replace(' tier','').trim()] || 0;
-      return ta2 !== tb2 ? tb2 - ta2 : a.name.localeCompare(b.name);
-    }
-    if (btSort === 'kc-desc') return (bossKC[b.order]||0) - (bossKC[a.order]||0);
-    if (btSort === 'kc-asc')  return (bossKC[a.order]||0) - (bossKC[b.order]||0);
-    return a.order - b.order; // default: spine order
-  });
-
-  var totalKC   = bosses.reduce(function(s, b) { return s + (bossKC[b.order] || 0); }, 0);
-  var doneCount = bosses.filter(function(b) { return completedSet.has(b.order); }).length;
-  if (summaryEl) {
-    summaryEl.textContent = bosses.length + ' bosses  ·  ' +
-      doneCount + ' completed  ·  ' +
-      totalKC.toLocaleString() + ' total KC';
-  }
-
-  if (!bosses.length) {
-    var msg = (btCanKillOnly && !hasStats)
-      ? 'Look up a username first to use the Can Kill filter.'
-      : 'No bosses match your filters.';
-    grid.innerHTML = '<div class="bt-empty">' + msg + '</div>';
-    return;
-  }
-
-  grid.innerHTML = bosses.map(function(boss) {
-    return buildBossCardHtml(boss);
-  }).join('');
-}
-
-function buildBossCardHtml(boss) {
-  var rich = getBossRichData(boss);
-  var drops = rich.drops || [];
-  var totalDrops = drops.length;
-  var doneDrops = drops.filter(function(d) {
-    return !!obtainedDrops[boss.order + '-' + d.name];
-  }).length;
-  var allDone = totalDrops > 0 && doneDrops === totalDrops;
-  var kc = bossKC[boss.order] || 0;
-
-  var tierClass = (boss.bossTier || '').toLowerCase().replace(' tier', '').trim();
-  var tierHtml = boss.bossTier
-    ? '<span class="boss-tier tier-' + tierClass + '" style="font-size:0.7rem">' + boss.bossTier + '</span>'
-    : '';
-
-  var imageHtml = rich.image
-    ? '<img class="bc-boss-img" src="' + psBossImg(rich.image) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">'
-    : '';
-
-  var cardClass = 'boss-card' + (allDone ? ' bc-all-done' : '');
-
-  // Kills/hr and wiki link — no GP/hr estimate (too complex per boss mechanic)
-  var gphrHtml = '';
-  if (rich.killsPerHour) {
-    gphrHtml = '<div class="bc-gphr bc-gphr-muted">~' + rich.killsPerHour + ' kills/hr</div>';
-  }
-
-  var pct = totalDrops > 0 ? Math.round(doneDrops / totalDrops * 100) : 0;
-  var progressHtml = totalDrops > 0
-    ? '<div class="bc-progress-row">' +
-        '<div class="bc-progress-track">' +
-          '<div class="bc-progress-fill' + (allDone ? ' done' : '') +
-            '" style="width:' + pct + '%"></div>' +
-        '</div>' +
-        '<span class="bc-progress-label">' + doneDrops + ' / ' + totalDrops + ' drops</span>' +
-      '</div>'
-    : '';
-
-  var dropsHtml = drops.map(function(drop) {
-    var dropName = drop.name, dropRate = drop.rate, itemId = drop.id;
-    var dropKey = boss.order + '-' + dropName;
-    var done = !!obtainedDrops[dropKey];
-    var price = gePrice(itemId, 'short');
-    var priceHtml = price ? '<span class="bc-drop-price">' + price + '</span>' : '';
-
-    // Dry indicator inline after the rate — contextual to this drop
-    var dryHtml = '';
-    if (!done && kc > 0) {
-      var dryInfo = getDryInfo(drop, kc);
-      if (dryInfo && dryInfo.prob >= 0.25) {
-        dryHtml = '<span class="bc-dry bc-dry-' + dryInfo.severity + '" title="' +
-          dryInfo.pct + '% of players would have this by ' + kc + ' KC">' +
-          dryInfo.pct + '%</span>';
-      }
-    }
-
-    return '<div class="bc-drop-row' + (done ? ' bc-drop-done' : '') + '"' +
-      ' onclick="event.stopPropagation();toggleDropDone(\'' + dropKey.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\', ' + boss.order + ', null)">' +
-      '<div class="bc-drop-check">' + (done ? '✓' : '') + '</div>' +
-      '<span class="bc-drop-name" title="' + dropName.replace(/"/g, '&quot;') + '">' + dropName + '</span>' +
-      '<span class="bc-drop-rate">' + dropRate + '</span>' +
-      dryHtml +
-      priceHtml +
-      '</div>';
-  }).join('');
-
-  // Dry summary — show driest un-obtained drop at card level
-  var dryHtml = '';
-  if (kc > 0) {
-    var driest = getDriestDrop(drops, obtainedDrops, boss.order, kc);
-    if (driest && driest.info.prob >= 0.5) {
-      dryHtml = '<div class="bc-dry-summary bc-dry-' + driest.info.severity + '">' +
-        '🎲 ' + driest.info.pct + '% chance of <strong>' + driest.drop.name + '</strong> by now' +
-        '</div>';
-    }
-  }
-
-  // KC milestones
-  var MILESTONES = [100, 500, 1000, 5000];
-  var milestoneHtml = '';
-  if (kc > 0) {
-    milestoneHtml = MILESTONES.filter(function(m) { return kc >= m; }).map(function(m) {
-      return '<span class="bc-milestone" title="' + m + ' KC milestone">' + (m >= 1000 ? (m/1000)+'K' : m) + '</span>';
-    }).join('');
-  }
-
-  // Pet tracker
-  var petHtml = '';
-  if (kc > 0 && rich.petRate) {
-    var petRate = parseDropRate(rich.petRate);
-    if (petRate) {
-      var petProb = Math.round(dropProbability(petRate, kc) * 100);
-      var petName = rich.petName || 'Pet';
-      petHtml = '<div class="bc-pet-row" title="' + petName + ': ' + petProb + '% chance by ' + kc + ' KC">' +
-        '<span class="bc-pet-icon">🐾</span>' +
-        '<span class="bc-pet-name">' + petName + '</span>' +
-        '<span class="bc-pet-pct">' + petProb + '%</span>' +
-      '</div>';
-    }
-  }
-
-  // CA row
-  var caTasks = getCaTasksForBoss(boss);
-  var caTotal = caTasks.length;
-  var caDone = caTasks.filter(function(t) { return caCompleted[t.id]; }).length;
-  var caAllDone = caTotal > 0 && caDone === caTotal;
-  var caPct = caTotal > 0 ? Math.round(caDone / caTotal * 100) : 0;
-  var caRowHtml = caTotal > 0
-    ? '<div class="bc-ca-row">' +
-        '<span class="bc-ca-label">COMBAT TASKS</span>' +
-        '<div class="bc-ca-bar"><div class="bc-ca-fill" style="width:' + caPct + '%"></div></div>' +
-        '<span class="bc-ca-count' + (caAllDone ? ' done' : '') + '">' + caDone + '/' + caTotal + '</span>' +
-      '</div>'
-    : '';
-
-  // Paired boss KC
-  var paired = PAIRED_BOSSES[boss.name];
-  var kcWrapHtml;
-  if (paired) {
-    var kcB = getPairedKC(boss.order);
-    kcWrapHtml = '<div class="bc-kc-wrap bc-kc-paired" onclick="event.stopPropagation()">' +
-      (milestoneHtml ? '<div class="bc-milestones">' + milestoneHtml + '</div>' : '') +
-      '<div class="bc-kc-pair-row">' +
-        '<span class="bc-kc-pair-label">' + paired.a + '</span>' +
-        '<input class="bc-kc-input" type="number" min="0" value="' + kc + '"' +
-          ' onchange="updateKC(' + boss.order + ', this.value)"' +
-          ' oninput="updateKC(' + boss.order + ', this.value)">' +
-      '</div>' +
-      '<div class="bc-kc-pair-row">' +
-        '<span class="bc-kc-pair-label">' + paired.b + '</span>' +
-        '<input class="bc-kc-input" type="number" min="0" value="' + kcB + '"' +
-          ' onchange="updatePairedKC(' + boss.order + ', this.value)"' +
-          ' oninput="updatePairedKC(' + boss.order + ', this.value)">' +
-      '</div>' +
-    '</div>';
-  } else {
-    kcWrapHtml = '<div class="bc-kc-wrap" onclick="event.stopPropagation()">' +
-      (milestoneHtml ? '<div class="bc-milestones">' + milestoneHtml + '</div>' : '') +
-      '<span class="bc-kc-label">KC</span>' +
-      '<input class="bc-kc-input" type="number" min="0" value="' + kc + '"' +
-        ' onchange="updateKC(' + boss.order + ', this.value)"' +
-        ' oninput="updateKC(' + boss.order + ', this.value)">' +
-    '</div>';
-  }
-
-  return '<div class="' + cardClass + '" id="bc-' + boss.order + '" onclick="openDetail(' + boss.order + ')" style="cursor:pointer">' +
-    '<div class="bc-header">' +
-      imageHtml +
-      '<span class="bc-name" title="Open details">' +
-        boss.name + (tierHtml ? '&ensp;' + tierHtml : '') +
-      '</span>' +
-      kcWrapHtml +
-    '</div>' +
-    gphrHtml +
-    progressHtml +
-    (dropsHtml ? '<div class="bc-drops">' + dropsHtml + '</div>' : '') +
-    dryHtml +
-    petHtml +
-    caRowHtml +
-    '<div class="bc-path-row">' + planAddBtn('spine', boss.order) + '</div>' +
-    '</div>';
-}
-
-function refreshBossCard(order) {
-  var el = document.getElementById('bc-' + order);
-  if (!el) return;
-  var boss = SPINE_DATA.find(function(d) { return d.order === order; });
-  if (!boss) return;
-  var tmp = document.createElement('div');
-  tmp.innerHTML = buildBossCardHtml(boss);
-  el.parentNode.replaceChild(tmp.firstChild, el);
-  var summaryEl = document.getElementById('bt-summary');
-  if (summaryEl) {
-    var allBosses = SPINE_DATA.filter(function(i) { return i.type === 'Boss' || i.entryType === 'boss'; });
-    var doneCount = allBosses.filter(function(b) { return completedSet.has(b.order); }).length;
-    var totalKC   = allBosses.reduce(function(s, b) { return s + (bossKC[b.order] || 0); }, 0);
-    summaryEl.textContent = allBosses.length + ' bosses  ·  ' +
-      doneCount + ' completed  ·  ' +
-      totalKC.toLocaleString() + ' total KC';
-  }
 }
 
 // ============================================================
 // BOSS ROTATION SUGGESTER
 // ============================================================
 
-var btRotationOpen = false;
-
-function toggleRotationPanel(btnEl) {
-  btRotationOpen = !btRotationOpen;
-  var sidebar = document.getElementById('bt-rotation-sidebar');
-  var btn     = btnEl || document.getElementById('bt-rotation-btn');
-  if (sidebar) sidebar.style.display = btRotationOpen ? 'flex' : 'none';
-  if (btn)     btn.classList.toggle('active', btRotationOpen);
-  if (btRotationOpen) renderRotation();
-}
-
-function scoreRotation(spineItem, rich) {
-  var drops = rich.drops || [];
-  var kc = bossKC[spineItem.order] || 0;
-
-  var missingDrops = [];
-  var remainingExpected = 0;
-  var totalExpected = 0;
-  var totalDrops = 0;
-  var doneDrops = 0;
-
-  drops.forEach(function(drop) {
-    var rate = parseDropRate(drop.rate);
-    if (!rate || rate >= 1) return;
-    totalDrops++;
-    var expected = 1 / rate;
-    totalExpected += expected;
-    var obtained = !!obtainedDrops[spineItem.order + '-' + drop.name];
-    if (obtained) {
-      doneDrops++;
-    } else {
-      remainingExpected += expected;
-      missingDrops.push({ name: drop.name, rate: rate, expected: expected, id: drop.id });
-    }
-  });
-
-  if (totalDrops === 0) return null;
-
-  var completionPct = totalDrops > 0 ? doneDrops / totalDrops : 0;
-
-  // Tier weight — prefer lower tiers (more accessible) when score is otherwise equal
-  var tierWeights = { 'easy': 6, 'medium': 5, 'hard': 4, 'elite': 3, 'master': 2, 'grandmaster': 1 };
-  var tierKey = (spineItem.bossTier || '').toLowerCase().replace(' tier','').trim();
-  var tierWeight = tierWeights[tierKey] || 3;
-
-  // Score: completion progress is primary, tier accessibility is secondary
-  // KC started bonus keeps active grinds near the top
-  var completionBonus = completionPct * 5;
-  var kcBonus = kc > 0 ? 1.5 : 0;
-  var score = completionBonus + kcBonus + (tierWeight * 0.3);
-
-  // Category
-  var category;
-  if (completionPct >= 0.5 && missingDrops.length > 0) {
-    category = 'priority';
-  } else if (kc > 0 && missingDrops.length > 0) {
-    category = 'efficiency'; // rename effectively to "In Progress"
-  } else if (kc === 0 && missingDrops.length > 0) {
-    category = 'unlock';
-  } else {
-    category = 'other';
-  }
-
-  return {
-    spine: spineItem,
-    rich: rich,
-    kc: kc,
-    missingDrops: missingDrops,
-    doneDrops: doneDrops,
-    totalDrops: totalDrops,
-    completionPct: completionPct,
-    remainingExpected: remainingExpected,
-    score: score,
-    category: category
-  };
-}
-function renderRotation() {
-  var body = document.getElementById('bt-rotation-body');
-  if (!body) return;
-
-  var canKillOnly = document.getElementById('rot-cankill-only') && document.getElementById('rot-cankill-only').checked;
-  var missingOnly = document.getElementById('rot-missing-only') && document.getElementById('rot-missing-only').checked;
-  var startedOnly = document.getElementById('rot-started-only') && document.getElementById('rot-started-only').checked;
-  var hasStats    = Object.keys(playerStats).length > 0;
-
-  var allBosses = SPINE_DATA.filter(function(item) {
-    return item.type === 'Boss' || item.entryType === 'boss';
-  });
-
-  var scored = [];
-  allBosses.forEach(function(spine) {
-    var rich = getBossRichData(spine);
-    if (canKillOnly && hasStats && bossCanKill(spine) !== true) return;
-    if (startedOnly && (bossKC[spine.order] || 0) === 0) return;
-    var s = scoreRotation(spine, rich);
-    if (!s) return;
-    if (missingOnly && s.missingDrops.length === 0) return;
-    scored.push(s);
-  });
-
-  if (!scored.length) {
-    body.innerHTML = '<div class="rot-empty">' +
-      (canKillOnly && !hasStats ? 'Look up a username to personalise the rotation.' : 'No bosses match your filters.') +
-      '</div>';
-    return;
-  }
-
-  var catOrder = { priority: 0, efficiency: 1, unlock: 2, other: 3 };
-  scored.sort(function(a, b) {
-    var catDiff = catOrder[a.category] - catOrder[b.category];
-    if (catDiff !== 0) return catDiff;
-    return b.score - a.score;
-  });
-
-  var top = scored.slice(0, 15);
-  var catLabels = { priority: '🎯 Close to Completion', efficiency: '⚔ In Progress', unlock: '🔓 Not Yet Started', other: '' };
-  var lastCat = null;
-
-  var html = top.map(function(s) {
-    var catHtml = '';
-    if (s.category !== lastCat && catLabels[s.category]) {
-      catHtml = '<div class="rot-category-header">' + catLabels[s.category] + '</div>';
-      lastCat = s.category;
-    }
-
-    var pct = Math.round(s.completionPct * 100);
-    var tierClass = (s.spine.bossTier || '').toLowerCase().replace(' tier','').trim();
-
-    var topMissing = s.missingDrops.slice(0, 3).map(function(d) {
-      var dryInfo = s.kc > 0 ? getDryInfo(d, s.kc) : null;
-      var dryHtml = dryInfo && dryInfo.prob >= 0.5
-        ? ' <span class="rot-dry rot-dry-' + dryInfo.severity + '">' + dryInfo.pct + '%</span>'
-        : '';
-      return '<span class="rot-drop">' + d.name + dryHtml + '</span>';
-    }).join('');
-    if (s.missingDrops.length > 3) topMissing += '<span class="rot-drop rot-drop-more">+' + (s.missingDrops.length - 3) + ' more</span>';
-
-    var kcStr = s.kc > 0 ? '<span class="rot-kc">' + s.kc.toLocaleString() + ' KC</span>' : '';
-    var expectedStr = s.remainingExpected > 0
-      ? '<span class="rot-expected">~' + Math.round(s.remainingExpected).toLocaleString() + ' kills to complete</span>'
-      : '';
-
-    return catHtml +
-      '<div class="rot-row" onclick="openDetail(' + s.spine.order + ')">' +
-        (s.rich.image ? '<img class="rot-img" src="' + psBossImg(s.rich.image) + '" alt="" onerror="this.style.display=\'none\'">' : '<div class="rot-img-placeholder"></div>') +
-        '<div class="rot-info">' +
-          '<div class="rot-name">' +
-            '<span>' + s.spine.name + '</span>' +
-            '<span class="boss-tier tier-' + tierClass + '" style="font-size:0.7rem;margin-left:0.4rem">' + (s.spine.bossTier || '') + '</span>' +
-          '</div>' +
-          '<div class="rot-meta">' + kcStr + expectedStr + '</div>' +
-          '<div class="rot-drops">' + (topMissing || '<span class="rot-drop" style="color:var(--text-muted)">All drops obtained</span>') + '</div>' +
-        '</div>' +
-        '<div class="rot-bar-wrap">' +
-          '<div class="rot-bar"><div class="rot-bar-fill" style="width:' + pct + '%"></div></div>' +
-          '<span class="rot-pct">' + pct + '%</span>' +
-        '</div>' +
-      '</div>';
-  }).join('');
-
-  body.innerHTML = html;
-}
 
 
 
@@ -6798,9 +4926,6 @@ function renderRotation() {
 // COMBAT ACHIEVEMENTS
 // ============================================================
 var caCompleted = {};
-var caActiveTier = 'All';
-var caHideDone = false;
-var caOverviewCollapsed = false;
 
 // Reward thresholds = total points of each tier and every tier below it (how the
 // game sets them), worked out from CA_DATA so new tasks update them automatically.
@@ -6813,14 +4938,6 @@ function loadCaStorage() {
     var s = localStorage.getItem('osrs_ca_completed');
     if (s) caCompleted = JSON.parse(s);
   } catch(e) { caCompleted = {}; }
-  try {
-    var c = localStorage.getItem('osrs_ca_overview_collapsed');
-    if (c !== null) caOverviewCollapsed = JSON.parse(c);
-  } catch(e) {}
-  try {
-    var hd = localStorage.getItem('osrs_ca_hide_done');
-    if (hd !== null) caHideDone = JSON.parse(hd);
-  } catch(e) {}
 }
 // Load now, on every page. It used to load only on the Combat Tasks page, so a lookup from any other
 // page started from an empty list and saved over tasks ticked by hand.
@@ -6830,290 +4947,14 @@ function saveCaStorage() {
   localStorage.setItem('osrs_ca_completed', JSON.stringify(caCompleted));
 }
 
+// The page is drawn by combat.js. This lets a lookup refresh it, and does nothing on other pages.
+function renderCaPage() { if (typeof ctDraw === 'function') ctDraw(); }
+
 function getCaPoints() {
   if (typeof CA_DATA === 'undefined') return 0;
   return CA_DATA.reduce(function(sum, t) {
     return sum + (caCompleted[t.id] ? t.points : 0);
   }, 0);
-}
-
-function getCaTierStats() {
-  var stats = {};
-  CA_TIERS.forEach(function(tier) {
-    stats[tier] = { total: 0, done: 0, pts: 0, donePts: 0 };
-  });
-  if (typeof CA_DATA === 'undefined') return stats;
-  CA_DATA.forEach(function(t) {
-    if (!stats[t.tier]) return;
-    stats[t.tier].total++;
-    stats[t.tier].pts += t.points;
-    if (caCompleted[t.id]) { stats[t.tier].done++; stats[t.tier].donePts += t.points; }
-  });
-  return stats;
-}
-
-function toggleCaOverview() {
-  caOverviewCollapsed = !caOverviewCollapsed;
-  localStorage.setItem('osrs_ca_overview_collapsed', JSON.stringify(caOverviewCollapsed));
-  applyCAOverviewState();
-}
-
-function applyCAOverviewState() {
-  var panel = document.getElementById('ca-overview-panel');
-  var chevron = document.getElementById('ca-chevron');
-  if (!panel) return;
-  panel.style.display = caOverviewCollapsed ? 'none' : '';
-  if (chevron) chevron.classList.toggle('collapsed', caOverviewCollapsed);
-}
-
-function toggleCaHideDone() {
-  caHideDone = !caHideDone;
-  localStorage.setItem('osrs_ca_hide_done', JSON.stringify(caHideDone));
-  var btn = document.getElementById('ca-hide-done-btn');
-  if (btn) btn.classList.toggle('active', caHideDone);
-  renderCaTaskList();
-}
-
-function setCaTier(tier) {
-  caActiveTier = tier;
-  document.querySelectorAll('.ca-tab').forEach(function(t) {
-    t.classList.toggle('active', t.dataset.tier === tier);
-  });
-  // sync tier card active state
-  document.querySelectorAll('.ca-tier-card').forEach(function(c) {
-    c.classList.toggle('active', c.dataset.tier === tier);
-  });
-  renderCaTaskList();
-  renderCaTierSummary();
-}
-
-function renderCaPage() {
-  if (typeof CA_DATA === 'undefined') return;
-  loadCaStorage();
-  applyCAOverviewState();
-  var btn = document.getElementById('ca-hide-done-btn');
-  if (btn) btn.classList.toggle('active', caHideDone);
-  renderCaOverview();
-  renderCaTabs();
-  renderCaTaskList();
-  renderCaTierSummary();
-}
-
-function renderCaOverview() {
-  var pts = getCaPoints();
-  var tierStats = getCaTierStats();
-
-  // Points summary in toggle header
-  var nextReward = CA_REWARDS.find(function(r) { return pts < r.pts; });
-  var summaryEl = document.getElementById('ca-pts-summary');
-  if (summaryEl) {
-    summaryEl.innerHTML = '<strong>' + pts.toLocaleString() + '</strong> / ' +
-      CA_TOTAL_PTS.toLocaleString() + ' pts' +
-      (nextReward ? ' &nbsp;·&nbsp; next unlock in <strong>' + (nextReward.pts - pts).toLocaleString() + ' pts</strong>' : '');
-  }
-
-  // Bar
-  // Segment-based fill: bar divided into equal segments between reward thresholds
-  // so dots (evenly spaced) and fill always align
-  var allPts = [0].concat(CA_REWARDS.map(function(r) { return r.pts; }));
-  var segCount = CA_REWARDS.length; // number of segments
-  var fillPct = 0;
-  for (var si = 0; si < segCount; si++) {
-    var segStart = allPts[si];
-    var segEnd   = allPts[si + 1];
-    if (pts >= segEnd) {
-      fillPct = (si + 1) / segCount * 100;
-    } else if (pts >= segStart) {
-      var segProgress = (pts - segStart) / (segEnd - segStart);
-      fillPct = (si + segProgress) / segCount * 100;
-      break;
-    }
-  }
-  fillPct = Math.min(100, Math.round(fillPct * 10) / 10);
-  var fillEl = document.getElementById('ca-reward-fill');
-  if (fillEl) fillEl.style.width = fillPct + '%';
-  var barLabel = document.getElementById('ca-bar-label');
-  if (barLabel) barLabel.textContent = pts.toLocaleString() + ' / ' + CA_TOTAL_PTS.toLocaleString();
-
-  // Milestones
-  var msEl = document.getElementById('ca-milestones');
-  if (msEl) {
-    var segCount = CA_REWARDS.length;
-    msEl.innerHTML = CA_REWARDS.map(function(r, idx) {
-      var reached = pts >= r.pts;
-      var isNext = !reached && nextReward && r.pts === nextReward.pts;
-      var leftPct = Math.round((idx + 1) / segCount * 1000) / 10; // e.g. 16.7%, 33.3%...100%
-      return '<div class="ca-milestone" style="left:' + leftPct + '%">' +
-        '<div class="ca-m-dot' + (reached ? ' reached' : isNext ? ' next' : '') + '"></div>' +
-        '<div class="ca-m-label' + (reached ? ' reached' : isNext ? ' next' : '') + '">' +
-          r.label + '<br>' + r.pts.toLocaleString() +
-        '</div></div>';
-    }).join('');
-  }
-
-  // Tier grid
-  var tierGrid = document.getElementById('ca-tier-grid');
-  if (tierGrid) {
-    tierGrid.innerHTML = CA_TIERS.map(function(tier) {
-      var s = tierStats[tier];
-      var pct = s.total > 0 ? Math.round(s.done / s.total * 100) : 0;
-      var tierKey = tier === 'Grandmaster' ? 'gm' : tier.toLowerCase();
-      var isActive = caActiveTier === tier;
-      return '<div class="ca-tier-card' + (isActive ? ' active' : '') + '" data-tier="' + tier + '" onclick="setCaTier(\'' + tier + '\')">' +
-        '<div class="ca-tier-card-header">' +
-          '<span class="ca-tier-name ' + tierKey + '">' + tier + '</span>' +
-          '<span class="ca-tier-pts">' + s.donePts + ' pts</span>' +
-        '</div>' +
-        '<div class="ca-tier-counts">' + s.done + '<span> / ' + s.total + '</span></div>' +
-        '<div class="ca-tier-bar-track"><div class="ca-tier-bar-fill fill-' + tierKey + '" style="width:' + pct + '%"></div></div>' +
-      '</div>';
-    }).join('');
-  }
-
-  // Combat profile
-  var profileEl = document.getElementById('ca-profile-card');
-  if (profileEl) {
-    var totalTasks = CA_DATA.length;
-    var doneTasks = Object.keys(caCompleted).filter(function(k) { return caCompleted[k]; }).length;
-    var profileRows = [
-      ['Tasks completed', doneTasks.toLocaleString()],
-      ['Total possible', totalTasks.toLocaleString()],
-    ];
-    // Pull from hiscores data if available
-    if (typeof playerStats !== 'undefined' && Object.keys(playerStats).length > 0) {
-      var topBoss = null, topKC = 0;
-      SPINE_DATA.forEach(function(item) {
-        if ((item.type === 'Boss' || item.entryType === 'boss') && bossKC[item.order] > topKC) {
-          topKC = bossKC[item.order];
-          topBoss = item.name;
-        }
-      });
-      var totalKC = Object.values(bossKC).reduce(function(s, v) { return s + (v || 0); }, 0);
-      profileRows.push(['Boss kill count', totalKC.toLocaleString()]);
-      if (topBoss) profileRows.push(['Top boss', '<div class="ca-profile-val">' + topBoss + '</div><div class="ca-profile-sub">' + topKC.toLocaleString() + ' kc</div>']);
-    } else {
-      profileRows.push(['Boss kill count', '<span class="muted">— link RSN —</span>']);
-      profileRows.push(['Top boss', '<span class="muted">— link RSN —</span>']);
-    }
-    profileEl.innerHTML = profileRows.map(function(r) {
-      return '<div class="ca-profile-row">' +
-        '<span class="ca-profile-key">' + r[0] + '</span>' +
-        '<span class="ca-profile-val">' + r[1] + '</span>' +
-      '</div>';
-    }).join('');
-  }
-}
-
-function renderCaTabs() {
-  var tabBar = document.getElementById('ca-tab-bar');
-  if (!tabBar || typeof CA_DATA === 'undefined') return;
-  var tierStats = getCaTierStats();
-  var totalDone = CA_DATA.filter(function(t) { return caCompleted[t.id]; }).length;
-  var allTab = '<button class="ca-tab' + (caActiveTier === 'All' ? ' active' : '') + '" data-tier="All" onclick="setCaTier(\'All\')">' +
-    'All <span class="ca-tab-n">' + totalDone + '/' + CA_DATA.length + '</span>' +
-  '</button>';
-  tabBar.innerHTML = allTab + CA_TIERS.map(function(tier) {
-    var s = tierStats[tier];
-    var isActive = caActiveTier === tier;
-    return '<button class="ca-tab' + (isActive ? ' active' : '') + '" data-tier="' + tier + '" onclick="setCaTier(\'' + tier + '\')">' +
-      tier + ' <span class="ca-tab-n">' + s.done + '/' + s.total + '</span>' +
-    '</button>';
-  }).join('');
-}
-
-function renderCaTierSummary() {
-  var el = document.getElementById('ca-tier-summary');
-  if (!el || typeof CA_DATA === 'undefined') return;
-  var tierStats = getCaTierStats();
-  var summary;
-  if (caActiveTier === 'All') {
-    var allDone = CA_DATA.filter(function(t) { return caCompleted[t.id]; }).length;
-    var allPts = CA_DATA.reduce(function(s,t) { return s + (caCompleted[t.id] ? t.points : 0); }, 0);
-    summary = { done: allDone, total: CA_DATA.length, donePts: allPts, pts: 2630 };
-  } else {
-    summary = tierStats[caActiveTier];
-  }
-  if (!summary) return;
-  el.innerHTML =
-    '<span><strong>' + summary.done + '/' + summary.total + '</strong> tasks done</span>' +
-    '<span><strong>' + summary.donePts + '/' + summary.pts + '</strong> pts earned</span>' +
-    '<span style="color:var(--gold)"><strong>' + (summary.total - summary.done) + '</strong> remaining</span>';
-}
-
-function renderCaTaskList() {
-  var container = document.getElementById('ca-task-list');
-  if (!container || typeof CA_DATA === 'undefined') return;
-
-  var search = (document.getElementById('ca-search') || {}).value || '';
-  search = search.toLowerCase().trim();
-  var typeFilter = (document.getElementById('ca-type-filter') || {}).value || '';
-
-  var tasks = CA_DATA.filter(function(t) {
-    if (caActiveTier !== 'All' && t.tier !== caActiveTier) return false;
-    if (typeFilter && t.type !== typeFilter) return false;
-    if (caHideDone && caCompleted[t.id]) return false;
-    if (search && t.name.toLowerCase().indexOf(search) === -1 &&
-        t.boss.toLowerCase().indexOf(search) === -1 &&
-        t.description.toLowerCase().indexOf(search) === -1) return false;
-    return true;
-  });
-
-  if (!tasks.length) {
-    container.innerHTML = '<div class="ca-empty">No tasks match your filters.</div>';
-    return;
-  }
-
-  // Group by boss
-  var groups = {};
-  var groupOrder = [];
-  tasks.forEach(function(t) {
-    var key = t.boss || 'Other';
-    if (!groups[key]) { groups[key] = []; groupOrder.push(key); }
-    groups[key].push(t);
-  });
-
-  container.innerHTML = groupOrder.map(function(boss) {
-    var bTasks = groups[boss];
-    var totalForBoss = CA_DATA.filter(function(t) { return t.boss === boss && (caActiveTier === 'All' || t.tier === caActiveTier); }).length;
-    var doneForBoss = CA_DATA.filter(function(t) { return t.boss === boss && (caActiveTier === 'All' || t.tier === caActiveTier) && caCompleted[t.id]; }).length;
-    var bPct = totalForBoss > 0 ? Math.round(doneForBoss / totalForBoss * 100) : 0;
-    var allBossDone = doneForBoss === totalForBoss && totalForBoss > 0;
-
-    var tasksHtml = bTasks.map(function(t) {
-      var done = !!caCompleted[t.id];
-      var typeKey = t.type.toLowerCase().replace(' ', '-').replace(' count','').replace('kill-','kc').replace('mechanical','mech').replace('restriction','restrict').replace('perfection','perf').replace('stamina','stam').replace('speed','speed');
-      // normalise type class
-      var typeClassMap = {
-        'Kill Count': 'kc', 'Mechanical': 'mech', 'Speed': 'speed',
-        'Restriction': 'restrict', 'Perfection': 'perf', 'Stamina': 'stam'
-      };
-      var typeClass = 'ca-type-' + (typeClassMap[t.type] || 'kc');
-      var tierKey = t.tier === 'Grandmaster' ? 'gm' : t.tier.toLowerCase();
-      return '<div class="ca-task-row' + (done ? ' done' : '') + '">' +
-        '<div class="ca-task-check' + (done ? ' done' : '') + '" onclick="toggleCaTask(\'' + t.id + '\')">' + (done ? '✓' : '') + '</div>' +
-        '<div class="ca-task-info">' +
-          '<div class="ca-task-name' + (done ? ' done' : '') + '">' + t.name + '</div>' +
-          '<div class="ca-task-desc">' + t.description + '</div>' +
-        '</div>' +
-        '<div class="ca-task-right">' +
-          '<span class="ca-type-badge ' + typeClass + '">' + t.type + '</span>' +
-          '<span class="ca-task-tier-badge ' + tierKey + '">' + t.tier + '</span>' +
-          planAddBtn('ca', t.id) +
-        '</div>' +
-      '</div>';
-    }).join('');
-
-    return '<div class="ca-boss-group">' +
-      '<div class="ca-boss-hdr">' +
-        '<span class="ca-boss-name">' + boss + '</span>' +
-        '<div class="ca-boss-right">' +
-          '<div class="ca-boss-mini-bar"><div class="ca-boss-mini-fill' + (allBossDone ? ' done' : '') + '" style="width:' + bPct + '%"></div></div>' +
-          '<span class="ca-boss-count' + (allBossDone ? ' done' : '') + '">' + doneForBoss + '/' + totalForBoss + '</span>' +
-        '</div>' +
-      '</div>' +
-      tasksHtml +
-    '</div>';
-  }).join('');
 }
 
 function toggleCaTask(id) {
@@ -7168,10 +5009,7 @@ function psSetTheme(t) {
   document.documentElement.setAttribute('data-theme', t);
   try { localStorage.setItem('ps_theme', t); } catch (e) {}
   var b = document.getElementById('theme-toggle-btn');
-  if (b) {
-    b.innerHTML = (t === 'light' ? '\u263E' : '\u2600') + ' ' + (t === 'light' ? 'Dark' : 'Light');
-    b.title = 'Switch to ' + (t === 'light' ? 'dark' : 'light') + ' mode';
-  }
+  psSetSwitch(b, t === 'light');
 }
 function psToggleTheme() { psSetTheme(psGetTheme() === 'light' ? 'dark' : 'light'); }
 
@@ -7192,9 +5030,9 @@ var PS_DATA_KEYS = [
   'osrs_spine_notes', 'osrs_spine_kc', 'osrs_spine_drops',
   'osrs_spine_spinhistory', 'osrs_spine_ironman', 'osrs_spine_opentiers',
   'osrs_spine_badges_seen', 'osrs_spine_questitems', 'osrs_spine_diarytasks', 'osrs_spine_diarytasks_plugin', 'osrs_ca_completed', 'osrs_ca_hide_done',
-  'osrs_ca_overview_collapsed', 'osrs_custom_plan', 'ps_clog_obtained',
+  'osrs_ca_overview_collapsed', 'osrs_ca_route', 'osrs_custom_plan', 'osrs_plan_meta', 'osrs_plan_others', 'osrs_plan_time', 'osrs_custom_plan_old', 'ps_clog_obtained',
   'ps_last_rsn', 'ps_last_sync_ts', 'osrs_spine_xp', 'ps_tiers_seen',
-  'ps_bank'
+  'ps_bank', 'ps_counts', 'ps_has_plugin', 'ps_log_unlocks'
 ];
 
 function psClearAllData() {
@@ -7202,7 +5040,7 @@ function psClearAllData() {
     'Clear all ProgressScape data on this device?\n\n' +
     'This removes your skills, quest and diary progress, boss kill counts, ' +
     'collection log, Combat Achievements, custom plans and notes, Bank Sorter bank, and the ' +
-    'remembered RSN, for every player saved here.\n\nThis cannot be undone.'
+    'remembered RSN, for every player saved here.\n\nThis cannot be undone. To keep a copy, use Back up progress first.'
   )) return;
 
   PS_DATA_KEYS.forEach(function (k) {
@@ -7237,60 +5075,274 @@ function psClearAllData() {
   location.reload();
 }
 
-// Injected next to the theme toggle so every page has it, without editing
-// each page's markup (same approach psInjectThemeToggle uses).
-function psInjectClearBtn() {
-  var host = document.querySelector('.header-right');
-  if (!host || document.getElementById('ps-clear-btn')) return;
-  var b = document.createElement('button');
-  b.id = 'ps-clear-btn';
-  b.className = 'ps-clear-btn';
-  b.type = 'button';
-  b.textContent = 'Clear data';
-  b.title = 'Remove all ProgressScape data stored on this device';
-  b.setAttribute('aria-label', 'Clear all ProgressScape data on this device');
-  b.onclick = psClearAllData;
-  host.appendChild(b);
+// ============================================================
+// TOP MENU
+// ============================================================
+// The menu itself is in each page's HTML. This adds the behaviour: one menu open at a time,
+// Escape and outside clicks close it, the phone panel, the On/Off rows, the loaded player's
+// name and the name box.
+function psSetSwitch(el, on) {
+  if (!el) return;
+  el.setAttribute('aria-checked', on ? 'true' : 'false');
+  var v = el.querySelector('.ps-dd-val');
+  if (v) v.textContent = on ? 'On' : 'Off';
 }
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', psInjectClearBtn);
-} else { psInjectClearBtn(); }
 
-// "More" menu at the end of the navigation, on every page
-var PS_MORE_PAGES = [['tools.html', 'Tools'], ['group.html', 'Group'], ['welcome-back.html', 'Welcome Back']];
-function psInjectMoreMenu() {
-  var nav = document.querySelector('header nav');
-  if (!nav || document.getElementById('ps-more')) return;
-  var here = location.pathname.split('/').pop();
-  if (here === 'bank.html') here = 'tools.html';   // tool pages count as Tools in the menu
-  var on = PS_MORE_PAGES.some(function(p) { return p[0] === here; });
-  var d = document.createElement('details');
-  d.id = 'ps-more'; d.className = 'ps-more';
-  d.innerHTML = '<summary class="nav-btn' + (on ? ' active' : '') + '">More ▾</summary><div class="ps-more-menu">' +
-    PS_MORE_PAGES.map(function(p) { return '<a href="' + p[0] + '"' + (p[0] === here ? ' aria-current="page"' : '') + '>' + p[1] + '</a>'; }).join('') + '</div>';
-  nav.appendChild(d);
-  d.addEventListener('toggle', function() {      // keep the menu on screen on narrow phones
-    var m = d.querySelector('.ps-more-menu'); m.style.transform = '';
-    if (!d.open) return;
-    var b = m.getBoundingClientRect(), W = document.documentElement.clientWidth, dx = 0;
-    if (b.right > W - 8) dx = W - 8 - b.right; else if (b.left < 8) dx = 8 - b.left;
-    if (dx) m.style.transform = 'translateX(' + Math.round(dx) + 'px)';
+// Called whenever saved progress or the loaded name changes. Waits a moment so a lookup,
+// which saves several times, only redraws once. Pages listen for 'ps:data'.
+var _psDataT = 0;
+function psDataChanged() {
+  clearTimeout(_psDataT);
+  _psDataT = setTimeout(function() {
+    psSaveCounts(); psMenuSync();
+    document.dispatchEvent(new Event('ps:data'));
+  }, 40);
+}
+
+// Tracker totals for the menu. Only some pages load the combat task and log data, so the
+// totals are remembered and shown everywhere once there are some.
+function psSaveCounts() {
+  if (!psGetLastRsn() && !completedSet.size) return;
+  var c = {}; try { c = JSON.parse(localStorage.getItem('ps_counts') || '{}') || {}; } catch (e) {}
+  var b = SPINE_DATA.filter(function(e) { return e.type === 'Boss' && !e.ironOnly; });
+  c.boss = [b.filter(function(e) { return completedSet.has(e.order); }).length, b.length];
+  if (typeof CA_DATA !== 'undefined' && typeof caCompleted !== 'undefined') c.ca = [CA_DATA.filter(function(t) { return caCompleted[t.id]; }).length, CA_DATA.length];
+  if (window.CLOG_DATA || typeof CLOG_DATA !== 'undefined') { var t = psClogTotals(); if (t.total) c.clog = [t.got, t.total]; }
+  try { localStorage.setItem('ps_counts', JSON.stringify(c)); } catch (e) {}
+}
+
+function psMenuSync() {
+  var rsn = psGetLastRsn(), c = {};
+  psSetSwitch(document.getElementById('ironman-toggle-btn'), ironmanMode);
+  psSetSwitch(document.getElementById('theme-toggle-btn'), psGetTheme() === 'light');
+  document.querySelectorAll('.ps-rsn').forEach(function(e) { e.textContent = rsn; });
+  document.querySelectorAll('.ps-lk-label').forEach(function(e) { e.textContent = rsn ? 'Switch player' : 'Look up a player'; });
+  document.querySelectorAll('.ps-who-name').forEach(function(e) { e.textContent = rsn || 'Look up player'; });
+  document.querySelectorAll('.ps-who').forEach(function(e) { e.classList.toggle('has-name', !!rsn); });
+  try { c = JSON.parse(localStorage.getItem('ps_counts') || '{}') || {}; } catch (e) {}
+  document.querySelectorAll('.ps-dd-val[data-count]').forEach(function(e) {
+    var v = c[e.dataset.count];
+    e.textContent = v ? v[0].toLocaleString() + ' of ' + v[1].toLocaleString() : '';
   });
-  document.addEventListener('click', function(e) { if (d.open && !d.contains(e.target)) d.open = false; });
-  d.addEventListener('keydown', function(e) { if (e.key === 'Escape') { d.open = false; d.querySelector('summary').focus(); } });
 }
-if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', psInjectMoreMenu); else psInjectMoreMenu();
 
-function psInjectThemeToggle() {
-  var host = document.querySelector('.header-right');
-  if (!host || document.getElementById('theme-toggle-btn')) return;
-  var b = document.createElement('button');
-  b.id = 'theme-toggle-btn';
-  b.className = 'theme-toggle-btn';
-  b.onclick = psToggleTheme;
-  host.insertBefore(b, host.firstChild);
-  psSetTheme(psGetTheme());
+function psMenuInit() {
+  var header = document.querySelector('header'), menu = document.getElementById('ps-menu'), burger = document.getElementById('ps-burger');
+  if (!menu || !burger) return;
+  var all = Array.prototype.slice.call(menu.querySelectorAll('.ps-dd')), phone = window.matchMedia('(max-width: 700px)');
+  var closeAll = function(except) { all.forEach(function(d) { if (d !== except) d.open = false; }); };
+  // On phones every group is listed open under its heading, so there is nothing nested to tap through
+  var panel = function(open) {
+    header.classList.toggle('menu-open', open);
+    burger.setAttribute('aria-expanded', String(open));
+    burger.textContent = open ? 'Close' : 'Menu';
+    document.documentElement.classList.toggle('ps-noscroll', open);
+    all.forEach(function(d) { d.open = open; });
+  };
+  psMenuClose = function() { if (phone.matches) panel(false); else closeAll(); };
+  burger.addEventListener('click', function() { panel(!header.classList.contains('menu-open')); });
+  all.forEach(function(d) {
+    var s = d.querySelector('summary');
+    s.addEventListener('click', function(e) { if (phone.matches) e.preventDefault(); });
+    d.addEventListener('toggle', function() {
+      if (!d.open || phone.matches) return;
+      closeAll(d);
+      var m = d.querySelector('.ps-dd-menu'), W = document.documentElement.clientWidth, dx = 0;   // keep it on screen
+      m.style.transform = '';
+      var b = m.getBoundingClientRect();
+      if (b.right > W - 8) dx = W - 8 - b.right; else if (b.left < 8) dx = 8 - b.left;
+      if (dx) m.style.transform = 'translateX(' + Math.round(dx) + 'px)';
+    });
+  });
+  document.addEventListener('click', function(e) {
+    if (phone.matches) { if (header.classList.contains('menu-open') && !header.contains(e.target)) panel(false); }
+    else if (!e.target.closest('.ps-dd')) closeAll();
+  });
+  header.addEventListener('keydown', function(e) {
+    if (e.key !== 'Escape') return;
+    if (phone.matches) { if (header.classList.contains('menu-open')) { panel(false); burger.focus(); } return; }
+    var d = all.filter(function(x) { return x.open; })[0];
+    if (d) { d.open = false; d.querySelector('summary').focus(); }
+  });
+  var flip = function() { panel(false); };        // turning a tablet: start closed in the new layout
+  if (phone.addEventListener) phone.addEventListener('change', flip); else phone.addListener(flip);
+  psMenuSync();
 }
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', psInjectThemeToggle);
-} else { psInjectThemeToggle(); }
+var psMenuClose = function() {};
+
+// A small dialog opened from the menu: closes on Escape, the cross or a click outside, keeps Tab
+// inside, and puts the keyboard back where it was. Returns the overlay element.
+function psDialog(id, title, body) {
+  psMenuClose();
+  var old = document.getElementById(id); if (old) return null;
+  var back = document.activeElement;
+  if (!back || back === document.body || !back.offsetParent) back = document.querySelector('.ps-who');
+  if (!back || !back.offsetParent) back = document.getElementById('ps-burger');
+  var o = document.createElement('div');
+  o.id = id; o.className = 'planner-modal-overlay open ps-lk';
+  o.innerHTML = '<div class="planner-modal" role="dialog" aria-modal="true" aria-labelledby="' + id + '-t">' +
+    '<div class="planner-modal-header"><span class="planner-modal-title" id="' + id + '-t">' + title + '</span>' +
+    '<button type="button" class="ps-lk-x" aria-label="Close">✕</button></div>' + body + '</div>';
+  var close = function() { document.removeEventListener('keydown', key); o.remove(); if (back) back.focus(); };
+  var key = function(e) {
+    if (document.querySelector('.ps-switch')) return;     // the switch question is on top and handles its own keys
+    if (e.key === 'Escape') close();
+    if (e.key === 'Tab') {
+      var f = Array.prototype.filter.call(o.querySelectorAll('button, input'), function(x) { return x.offsetParent && !x.disabled; }), a = f[0], z = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
+      else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
+    }
+  };
+  o.addEventListener('click', function(e) { if (e.target === o || e.target.closest('.ps-lk-x')) close(); });
+  document.addEventListener('keydown', key);
+  document.body.appendChild(o);
+  return o;
+}
+
+// The name box behind "Look up a player". It uses the normal lookup, so a different name still
+// gets the "Switch to this player?" question first.
+function psOpenLookup() {
+  var rsn = psGetLastRsn();
+  var o = psDialog('ps-lk', rsn ? 'Look up or switch player' : 'Look up a player',
+    '<form class="planner-modal-body">' + (rsn ? '<p>Showing <strong>' + _psEsc(rsn) + '</strong>. Look them up again to refresh, or enter another name.</p>' : '<p>Fills in your levels and boss KC. The RuneLite plugin adds quests, diaries and more.</p>') +
+    '<div class="ps-lk-row"><input type="text" id="ps-lk-in" aria-label="RuneScape name" placeholder="RuneScape name" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" type="submit">Look up</button></div>' +
+    '<div id="ps-lk-st" style="display:none" role="status"><div id="ps-lk-sti" class="status-inner"></div></div></form>');
+  if (!o) return;
+  o.querySelector('form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    lookupRSN('ps-lk-in', 'ps-lk-st', 'ps-lk-sti').catch(function() {});   // the message is already on screen
+  });
+  var i = o.querySelector('input'); i.value = rsn; i.focus(); i.select();
+}
+
+// ============================================================
+// BACK UP PROGRESS
+// ============================================================
+// Saves everything in PS_DATA_KEYS, plus any other players kept in this browser, to one file, and
+// loads it back. The file never leaves the player's device.
+var PS_BACKUP_DONE = 'ps_backup_loaded';
+function psBackupMake() {
+  var data = {}, others = {};
+  PS_DATA_KEYS.forEach(function(k) {          // leave out anything that couldn't be loaded back
+    var v = localStorage.getItem(k), one = {}; one[k] = v;
+    if (v !== null && psBackupData(one)) data[k] = v; });
+  psStashKeys().forEach(function(k) { try { var x = JSON.parse(localStorage.getItem(k)); if (x && psBackupData(x.data)) others[k.slice(PS_PLAYER_PREFIX.length)] = x; } catch (e) {} });
+  return { app: 'ProgressScape', version: 1, saved: new Date().toISOString(), data: data, others: others };
+}
+// Keeps only what the site knows how to read, so a damaged or edited file can't break a page.
+// Returns null if any of it is wrong.
+function psBackupData(d) {
+  if (!d || typeof d !== 'object' || Array.isArray(d)) return null;
+  var lists = ['osrs_spine_completed', 'osrs_spine_spinhistory', 'osrs_spine_opentiers', 'osrs_custom_plan', 'osrs_custom_plan_old', 'osrs_plan_others'];
+  var maps = ['osrs_spine_stats', 'osrs_spine_notes', 'osrs_spine_kc', 'osrs_spine_drops', 'osrs_spine_xp', 'osrs_ca_completed', 'ps_clog_obtained', 'ps_counts', 'ps_bank', 'ps_log_unlocks', 'osrs_plan_meta', 'osrs_plan_time', 'osrs_ca_route'];
+  var out = {}, bad = false;
+  PS_DATA_KEYS.forEach(function(k) {
+    var v = d[k], x; if (v === undefined) return;
+    if (typeof v !== 'string') { bad = true; return; }
+    if (k === 'ps_last_rsn') { if (v && !/^[A-Za-z0-9 _\-\u00a0]{1,12}$/.test(v)) bad = true; }
+    else {
+      try { x = JSON.parse(v); } catch (e) { bad = true; return; }
+      if (lists.indexOf(k) >= 0 && !Array.isArray(x)) bad = true;
+      if (maps.indexOf(k) >= 0 && (!x || typeof x !== 'object' || Array.isArray(x))) bad = true;
+    }
+    out[k] = v;
+  });
+  return bad || !Object.keys(out).length ? null : out;
+}
+function psBackupRead(text) {
+  var f = null; try { f = JSON.parse(text); } catch (e) {}
+  if (!f || f.app !== 'ProgressScape' || !f.data) return { err: 'That isn\'t a ProgressScape backup file.' };
+  if (f.version > 1) return { err: 'That backup is from a newer version of the site. Refresh the page and try again.' };
+  var data = psBackupData(f.data), others = {}, ok = true;
+  Object.keys(f.others || {}).forEach(function(k) {
+    var x = f.others[k], d = psBackupData(x && x.data), name = String(x && x.name || '');
+    if (!d || !/^[A-Za-z0-9 _\-\u00a0]{1,12}$/.test(name)) { ok = false; return; }
+    others[psNameKey(name)] = { name: name, data: d };
+  });
+  if (!data && !Object.keys(others).length || !data && Object.keys(f.data).length || !ok) return { err: 'That backup is damaged, so nothing was loaded.' };
+  return { data: data || {}, others: others, saved: f.saved };
+}
+function psBackupInfo(data) {
+  var n = 0; try { n = JSON.parse(data.osrs_spine_completed || '[]').length; } catch (e) {}
+  return { name: data.ps_last_rsn || '', done: n, any: !!data.ps_last_rsn || ['osrs_spine_completed', 'osrs_spine_notes', 'osrs_spine_kc', 'osrs_spine_drops', 'osrs_ca_completed', 'ps_clog_obtained', 'osrs_custom_plan', 'osrs_spine_diarytasks', 'ps_bank'].some(function(k) { return data[k] && !/^(\[\]|\{\}|null)$/.test(data[k]); }) };
+}
+// Puts the file's progress in place. A different player who is showing now is kept, the same way
+// switching player keeps them. If the browser runs out of room, everything goes back as it was.
+function psBackupApply(b) {
+  var before = {}, i, k;
+  for (i = 0; i < localStorage.length; i++) { k = localStorage.key(i); if (PS_DATA_KEYS.indexOf(k) >= 0 || k.indexOf(PS_PLAYER_PREFIX) === 0) before[k] = localStorage.getItem(k); }
+  var wipe = function() { PS_DATA_KEYS.concat(psStashKeys()).forEach(function(x) { localStorage.removeItem(x); }); };
+  var now = {}, next = {}; PS_DATA_KEYS.forEach(function(x) { if (before[x] !== undefined) now[x] = before[x]; });
+  Object.keys(before).forEach(function(x) { if (x.indexOf(PS_PLAYER_PREFIX) === 0) next[x] = before[x]; });
+  var cur = psBackupInfo(now), inc = psBackupInfo(b.data);
+  if (cur.name && psNameKey(cur.name) !== psNameKey(inc.name)) next[PS_PLAYER_PREFIX + psNameKey(cur.name)] = JSON.stringify({ name: cur.name, data: now });
+  // other players already saved here are left alone
+  Object.keys(b.others).forEach(function(x) { if (!next[PS_PLAYER_PREFIX + x]) next[PS_PLAYER_PREFIX + x] = JSON.stringify(b.others[x]); });
+  if (inc.name) delete next[PS_PLAYER_PREFIX + psNameKey(inc.name)];
+  Object.keys(b.data).forEach(function(x) { next[x] = b.data[x]; });
+  if (inc.name) next[PS_LAST_SYNC_KEY] = '0';       // so the next page load fetches their latest levels and KC
+  try { wipe(); Object.keys(next).forEach(function(x) { localStorage.setItem(x, next[x]); }); }
+  catch (e) { wipe(); Object.keys(before).forEach(function(x) { localStorage.setItem(x, before[x]); }); return false; }
+  return true;
+}
+function psOpenBackup(loaded) {
+  var made = psBackupMake(), info = psBackupInfo(made.data), extra = Object.keys(made.others).length;
+  var who = function(x) { return (x.name ? '<strong>' + _psEsc(x.name) + '</strong>' : 'Progress with no name') + ', ' + x.done + ' done'; };
+  var plus = function(n) { return n ? ', plus ' + n + ' other player' + (n === 1 ? '' : 's') : ''; };
+  var o = psDialog('ps-bu', 'Back up progress', '<div class="planner-modal-body">' +
+    (loaded ? '<p class="ps-bu-ok">✓ Backup loaded.</p>' : '') +
+    '<p>Your progress is saved in this browser only. A backup file lets you get it back, or move it to another device.</p>' +
+    '<div class="ps-bu-b"><b>Save a backup</b><p>' + (info.any || extra ? who(info) + plus(extra) + '.' : 'There is no progress to save here yet.') + '</p>' +
+    '<button type="button" class="btn" data-b="save"' + (info.any || extra ? '' : ' disabled') + '>Save backup file</button></div>' +
+    '<div class="ps-bu-b"><b>Load a backup</b><p>Pick a file you saved earlier. You\'ll see what\'s in it before anything changes.</p>' +
+    '<button type="button" class="btn btn-ghost" data-b="pick">Choose file</button><input type="file" accept=".json,application/json" hidden></div>' +
+    '<div class="ps-bu-st" role="status"></div></div>');
+  if (!o) return;
+  var st = o.querySelector('.ps-bu-st'), file = o.querySelector('input'), ready = null;
+  var say = function(m, c) { st.innerHTML = '<p' + (c ? ' class="' + c + '"' : '') + '>' + m + '</p>'; st.scrollIntoView({ block: 'nearest' }); };
+  o.querySelector('[data-b]:not([disabled])').focus();
+  o.addEventListener('click', function(e) {
+    var b = e.target.closest('[data-b]'); if (!b) return;
+    if (b.dataset.b === 'pick') file.click();
+    if (b.dataset.b === 'save') {
+      made = psBackupMake();
+      var a = document.createElement('a'), d = new Date(), two = function(n) { return ('0' + n).slice(-2); };
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(made)], { type: 'application/json' }));
+      a.download = 'ProgressScape ' + (info.name ? info.name.replace(/[^A-Za-z0-9 _-]/g, ' ') + ' ' : '') + d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + '.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function() { URL.revokeObjectURL(a.href); }, 10000);
+      say('✓ Saved to your downloads. Keep it somewhere safe.', 'ps-bu-ok'); psTrack('backup_saved');
+    }
+    if (b.dataset.b === 'cancel') { ready = null; st.innerHTML = ''; o.querySelector('[data-b="pick"]').focus(); }
+    if (b.dataset.b === 'load' && ready) {
+      if (!psBackupApply(ready)) return say('This browser has no room left for that backup. Nothing was changed.', 'ps-bu-bad');
+      try { sessionStorage.setItem(PS_BACKUP_DONE, '1'); } catch (x) {}
+      psTrack('backup_loaded'); location.reload();
+    }
+  });
+  file.addEventListener('change', function() {
+    var f = file.files[0]; file.value = ''; if (!f) return;
+    ready = null;
+    if (f.size > 12e6) return say('That isn\'t a ProgressScape backup file.', 'ps-bu-bad');
+    var r = new FileReader();
+    r.onerror = function() { say('That file couldn\'t be read.', 'ps-bu-bad'); };
+    r.onload = function() {
+      var b = psBackupRead(r.result); if (b.err) return say(b.err, 'ps-bu-bad');
+      var inc = psBackupInfo(b.data), d = new Date(b.saved), same = info.name && psNameKey(info.name) === psNameKey(inc.name);
+      ready = b;
+      st.innerHTML = '<div class="ps-bu-b"><b>In this file</b><p>' + who(inc) + plus(Object.keys(b.others).length) + (isNaN(d) ? '' : '. Saved ' + d.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })) + '.</p><p>' +
+        (!info.any ? 'Nothing is saved here now, so nothing gets replaced.' : info.name && !same ? _psEsc(info.name) + '\'s progress stays saved here. Look them up to switch back.' + (localStorage.getItem(PS_PLAYER_PREFIX + psNameKey(inc.name)) ? ' The progress saved here for ' + _psEsc(inc.name) + ' is replaced.' : '') :
+          'This replaces what\'s here now: ' + who(info) + '.') + '</p><div class="ps-switch-btns"><button type="button" class="btn" data-b="load">Load this backup</button><button type="button" class="btn btn-ghost" data-b="cancel">Cancel</button></div></div>';
+      st.querySelector('[data-b="load"]').focus();
+    };
+    r.readAsText(f);
+  });
+}
+
+(function() {
+  var go = function() {
+    psMenuInit(); psLogUnlocks();
+    try { if (sessionStorage.getItem(PS_BACKUP_DONE)) { sessionStorage.removeItem(PS_BACKUP_DONE); psOpenBackup(true); } } catch (e) {}
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+})();

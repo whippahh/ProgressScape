@@ -52,20 +52,50 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 
 <header>
   <div class="header-inner">
-    <a href="index.html" title="Home"><img src="./ProgressionScape_Logo_v1.png" alt="ProgressScape" class="site-title-img"></a>
-        <nav>
-      <a href="progression.html" class="nav-btn active">Progression</a>
-      <a href="stats.html"  class="nav-btn">My Stats</a>
-      <a href="bosses.html" class="nav-btn">Bosses</a>
-      <a href="combat.html" class="nav-btn">Combat Tasks</a>
-      <a href="clog.html"   class="nav-btn">Collection Log</a>
-      <a href="planner.html" class="nav-btn">Custom Path</a>
-      <a href="compare.html" class="nav-btn">Compare</a>
-    </nav>
-    <div class="header-right">
-      <button id="ironman-toggle-btn" class="ironman-toggle-btn" onclick="toggleIronman()" title="Ironman Mode: OFF">
-        <img class="im-icon" src="https://oldschool.runescape.wiki/images/Ironman_chat_badge.png" alt="Ironman" style="width:16px;height:16px;object-fit:contain;image-rendering:pixelated;vertical-align:middle;margin-right:2px;"> Ironman
-      </button>
+    <a href="index.html" class="site-logo" title="Home"><img src="./ProgressionScape_Logo_v1.png" alt="ProgressScape" class="site-title-img"></a>
+    <button type="button" class="ps-burger" id="ps-burger" aria-expanded="false" aria-controls="ps-menu">Menu</button>
+    <div class="ps-menu" id="ps-menu">
+      <nav aria-label="Main">
+        <a href="progression.html" class="nav-btn active" aria-current="page">Progression</a>
+        <details class="ps-dd" data-menu="track">
+          <summary class="nav-btn">Trackers</summary>
+          <div class="ps-dd-menu">
+            <a class="ps-dd-row" href="bosses.html"><span>Bosses</span><span class="ps-dd-val" data-count="boss"></span></a>
+            <a class="ps-dd-row" href="combat.html"><span>Combat tasks</span><span class="ps-dd-val" data-count="ca"></span></a>
+            <a class="ps-dd-row" href="clog.html"><span>Collection log</span><span class="ps-dd-val" data-count="clog"></span></a>
+          </div>
+        </details>
+        <details class="ps-dd" data-menu="play">
+          <summary class="nav-btn">Players</summary>
+          <div class="ps-dd-menu">
+            <button type="button" class="ps-dd-row" onclick="psOpenLookup()"><span class="ps-lk-label">Look up a player</span><span class="ps-dd-val ps-rsn"></span></button>
+            <a class="ps-dd-row" href="stats.html"><span>My stats</span></a>
+            <a class="ps-dd-row" href="compare.html"><span>Compare</span></a>
+            <a class="ps-dd-row" href="group.html"><span>Group</span></a>
+            <a class="ps-dd-row" href="welcome-back.html"><span>Catch up</span></a>
+          </div>
+        </details>
+        <details class="ps-dd" data-menu="tools">
+          <summary class="nav-btn">Tools</summary>
+          <div class="ps-dd-menu">
+            <a class="ps-dd-row" href="oracles.html"><span>Oracles</span></a>
+            <a class="ps-dd-row" href="planner.html"><span>Custom path</span></a>
+            <a class="ps-dd-row" href="bank.html"><span>Bank sorter</span></a>
+          </div>
+        </details>
+      </nav>
+      <div class="header-right">
+        <button type="button" class="ps-who" onclick="psOpenLookup()" title="Look up or switch player"><span class="ps-who-name">Look up player</span></button>
+        <details class="ps-dd ps-dd-right" data-menu="settings">
+          <summary class="nav-btn">Settings</summary>
+          <div class="ps-dd-menu">
+            <button type="button" class="ps-dd-row" id="ironman-toggle-btn" role="switch" aria-checked="false" onclick="toggleIronman()"><span>Ironman mode</span><span class="ps-dd-val">Off</span></button>
+            <button type="button" class="ps-dd-row" id="theme-toggle-btn" role="switch" aria-checked="false" onclick="psToggleTheme()"><span>Light mode</span><span class="ps-dd-val">Off</span></button>
+            <button type="button" class="ps-dd-row" onclick="psOpenBackup()"><span>Back up progress</span></button>
+            <button type="button" class="ps-dd-row ps-dd-danger" id="ps-clear-btn" onclick="psClearAllData()"><span>Clear data</span></button>
+          </div>
+        </details>
+      </div>
     </div>
   </div>
 </header>
@@ -164,148 +194,6 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
     <div class="detail-actions" id="detail-actions"></div>
   </div>
 </div>
-
-<!-- ===== ORACLE LAUNCHER ===== -->
-<div id="oracle-launcher" onclick="toggleOracleLauncher()" title="Oracles">
-  <span id="oracle-launcher-icon">🎲</span>
-  <span>Oracles</span>
-</div>
-<div id="trigger-task" class="floating-rand-trigger" onclick="toggleRandomPanel()" title="Task Oracle">
-  🎲 <span>Task Oracle</span>
-</div>
-<div id="trigger-combat" class="floating-rand-trigger" onclick="toggleCombatPanel()" title="Combat Oracle">
-  ⚔️ <span>Combat Oracle</span>
-</div>
-<div id="trigger-clog" class="floating-rand-trigger" onclick="toggleClogOraclePanel()" title="Collection Oracle">
-  📦 <span>Collection Oracle</span>
-</div>
-
-<div id="floating-rand-panel" class="floating-rand-panel">
-  <div class="frand-header">
-    <span class="frand-title">⚔ Task Oracle</span>
-    <button class="frand-close" onclick="closeRandomPanel()">✕</button>
-  </div>
-
-  <div class="frand-filters">
-    <button class="chip type-quest active" data-rfilter="Quest" onclick="toggleRandFilter('Quest')">Quests</button>
-    <button class="chip type-boss active" data-rfilter="Boss" onclick="toggleRandFilter('Boss')">Bosses</button>
-    <button class="chip type-activity active" data-rfilter="Activity/Goal" onclick="toggleRandFilter('Activity/Goal')">Activities</button>
-    <button class="chip type-unlock active" data-rfilter="Unlock" onclick="toggleRandFilter('Unlock')">Unlocks</button>
-    <button class="chip type-diary active" data-rfilter="Diary" onclick="toggleRandFilter('Diary')">Diaries</button>
-    <button class="chip active" data-rfilter="incomplete" onclick="toggleRandFilter('incomplete')">Skip Done</button>
-  </div>
-
-  <div class="frand-result-area">
-    <div id="float-spin-idle" class="frand-idle">Press a button to receive your task…</div>
-    <div id="float-spin-result" style="display:none">
-      <div id="float-spin-order" class="frand-order"></div>
-      <div id="float-spin-name" class="frand-name"></div>
-      <div id="float-spin-type" style="margin:0.4rem 0"></div>
-      <div id="float-spin-meta" class="frand-meta"></div>
-    </div>
-  </div>
-
-  <div class="frand-btns">
-    <button class="spin-btn frand-spin-btn" onclick="floatSpin(false)">🎲 Surprise Me</button>
-    <button class="spin-btn frand-spin-btn frand-suggest-btn" onclick="floatSpin(true)" title="Suggests tasks within ±10 levels of your stats">💡 Suggest Task</button>
-  </div>
-  <div class="frand-subbtns">
-    <button class="btn btn-ghost" style="font-size:0.75rem;padding:0.3rem 0.75rem" onclick="floatMarkDone()">✓ Mark Done & Roll Again</button>
-    <button class="btn btn-ghost" style="font-size:0.75rem;padding:0.3rem 0.75rem" onclick="clearSpinHistory()">🗑 Clear</button>
-  </div>
-  <div id="frand-buildpath-bar" style="display:none;padding:0.4rem 1rem 0.6rem">
-    <button class="btn" style="width:100%;font-size:0.8rem;padding:0.35rem 0;border-color:#4a7fc8;color:#8abcf8;background:rgba(74,127,200,0.08)" onclick="floatBuildPath()">🗺 Build Path to This</button>
-  </div>
-
-  <div id="float-history-wrap" style="display:none">
-    <div class="frand-hist-title">Recent Rolls</div>
-    <div id="float-history-list" class="frand-hist-list"></div>
-  </div>
-</div>
-
-<!-- ===== COMBAT ORACLE PANEL ===== -->
-<div id="combat-oracle-panel" class="floating-rand-panel">
-  <div class="frand-header">
-    <span class="frand-title">⚔️ Combat Oracle</span>
-    <button class="frand-close" onclick="closeCombatPanel()">✕</button>
-  </div>
-
-  <div class="frand-filters">
-    <button class="chip active" data-cafilter="Easy"        onclick="toggleCAFilter('Easy')">Easy</button>
-    <button class="chip active" data-cafilter="Medium"      onclick="toggleCAFilter('Medium')">Medium</button>
-    <button class="chip active" data-cafilter="Hard"        onclick="toggleCAFilter('Hard')">Hard</button>
-    <button class="chip active" data-cafilter="Elite"       onclick="toggleCAFilter('Elite')">Elite</button>
-    <button class="chip active" data-cafilter="Master"      onclick="toggleCAFilter('Master')">Master</button>
-    <button class="chip active" data-cafilter="Grandmaster" onclick="toggleCAFilter('Grandmaster')">GM</button>
-    <button class="chip active" data-cafilter="ca-incomplete" onclick="toggleCAFilter('ca-incomplete')">Skip Done</button>
-  </div>
-
-  <div class="frand-result-area" style="flex-direction:column;align-items:flex-start">
-    <div id="combat-spin-idle" class="frand-idle" style="width:100%;text-align:center">Press a button to receive your task…</div>
-    <div id="combat-spin-result" style="display:none;width:100%">
-      <div id="combat-spin-name" class="frand-name"></div>
-      <div id="combat-spin-badges" style="margin:0.3rem 0 0.2rem"></div>
-      <div id="combat-spin-boss" class="frand-source"></div>
-      <div id="combat-spin-desc" class="frand-desc"></div>
-    </div>
-  </div>
-
-  <div class="frand-btns">
-    <button class="spin-btn frand-spin-btn" onclick="combatSpin(false)">🎲 Surprise Me</button>
-    <button class="spin-btn frand-spin-btn frand-suggest-btn" onclick="combatSpin(true)" title="Suggests lowest incomplete tier first">💡 Suggest Task</button>
-  </div>
-  <div class="frand-subbtns">
-    <button class="btn btn-ghost" style="font-size:0.75rem;padding:0.3rem 0.75rem" onclick="combatMarkDone()">✓ Mark Done & Roll Again</button>
-    <button class="btn btn-ghost" style="font-size:0.75rem;padding:0.3rem 0.75rem" onclick="clearCombatHistory()">🗑 Clear</button>
-  </div>
-
-  <div id="combat-history-wrap" style="display:none">
-    <div class="frand-hist-title">Recent Rolls</div>
-    <div id="combat-history-list" class="frand-hist-list"></div>
-  </div>
-</div>
-
-<!-- ===== COLLECTION ORACLE PANEL ===== -->
-<div id="clog-oracle-panel" class="floating-rand-panel">
-  <div class="frand-header">
-    <span class="frand-title">📦 Collection Oracle</span>
-    <button class="frand-close" onclick="closeClogOraclePanel()">✕</button>
-  </div>
-
-  <div class="frand-filters">
-    <button class="chip active" data-clogfilter="Bosses"    onclick="toggleClogOracleFilter('Bosses')">Bosses</button>
-    <button class="chip active" data-clogfilter="Raids"     onclick="toggleClogOracleFilter('Raids')">Raids</button>
-    <button class="chip active" data-clogfilter="Clues"     onclick="toggleClogOracleFilter('Clues')">Clues</button>
-    <button class="chip active" data-clogfilter="Minigames" onclick="toggleClogOracleFilter('Minigames')">Minigames</button>
-    <button class="chip active" data-clogfilter="Other"     onclick="toggleClogOracleFilter('Other')">Other</button>
-    <button class="chip active" data-clogfilter="clog-missing" onclick="toggleClogOracleFilter('clog-missing')">Skip Obtained</button>
-  </div>
-
-  <div class="frand-result-area" style="flex-direction:column;align-items:flex-start">
-    <div id="clog-oracle-idle" class="frand-idle" style="width:100%;text-align:center">Press a button to receive your task…</div>
-    <div id="clog-oracle-result" style="display:none;width:100%">
-      <div id="clog-oracle-name" class="frand-name"></div>
-      <div id="clog-oracle-source" class="frand-source"></div>
-      <div id="clog-oracle-progress" class="frand-clog-progress"></div>
-    </div>
-  </div>
-
-  <div class="frand-btns">
-    <button class="spin-btn frand-spin-btn" onclick="clogOracleSpin(false)">🎲 Surprise Me</button>
-    <button class="spin-btn frand-spin-btn frand-suggest-btn" onclick="clogOracleSpin(true)" title="Suggests the source closest to completion">💡 Suggest Item</button>
-  </div>
-  <div class="frand-subbtns">
-    <button class="btn btn-ghost" style="font-size:0.75rem;padding:0.3rem 0.75rem" onclick="clogOracleMarkObtained()">✓ Mark Obtained & Roll Again</button>
-    <button class="btn btn-ghost" style="font-size:0.75rem;padding:0.3rem 0.75rem" onclick="clearClogOracleHistory()">🗑 Clear</button>
-  </div>
-
-  <div id="clog-oracle-history-wrap" style="display:none">
-    <div class="frand-hist-title">Recent Rolls</div>
-    <div id="clog-oracle-history-list" class="frand-hist-list"></div>
-  </div>
-</div>
-
-
 
 <!-- ===== PATH PREVIEW MODAL ===== -->
 <div id="path-preview-overlay" class="planner-modal-overlay" onclick="pathPreviewOverlayClick(event)">

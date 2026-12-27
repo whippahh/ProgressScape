@@ -39,125 +39,151 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
   gtag('js', new Date());
   gtag('config', 'G-8YXGC1W0GW');
 </script>
+<style>
+/* My Stats */
+.st-top { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:1.2rem 2.5rem; }
+.st-sub { color:var(--text-muted); margin-top:.35rem; }
+.st-nums { display:flex; flex-wrap:wrap; gap:1rem 2rem; }
+.st-nums small, .st-lab { display:block; color:var(--text-muted); font-size:.9rem; }
+.st-nums b { display:block; font-size:1.45rem; line-height:1.25; font-weight:700; } .st-nums i { font-style:normal; font-size:.88rem; color:var(--text-muted); }
+.st-up { color:var(--success-1) !important; }
+.st-grid { display:grid; grid-template-columns:440px minmax(0,1fr); gap:1.1rem; margin-top:1.6rem; align-items:start; }
+.st-col { display:grid; gap:1.1rem; min-width:0; } .st-two { display:grid; grid-template-columns:1fr 1fr; gap:1.1rem; align-items:start; }
+.st-head { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.5rem 1rem; margin-bottom:.8rem; } .st-head .hm-h { margin:0; }
+.hm-card { min-width:0; }
+.st-empty > .st-col > :not(:first-child), .st-empty > .st-col:last-child { display:none; } .st-empty { grid-template-columns:minmax(0,560px); }
+/* skills */
+#st-skills { width:100%; border-collapse:collapse; font-size:.95rem; } #st-skills th { padding:0; font-weight:400; text-align:right; } #st-skills th:first-child { text-align:left; }
+#st-skills th button { min-height:36px; background:none; border:none; padding:0; color:var(--text-muted); font:.88rem 'Source Sans 3',sans-serif; cursor:pointer; } #st-skills th button:hover, #st-skills th button[aria-pressed="true"] { color:var(--gold); }
+#st-skills td { padding:0; text-align:right; font-variant-numeric:tabular-nums; border-top:1px solid var(--stone-light); height:37px; }
+#st-skills td:first-child { text-align:left; } #st-skills .lv { font-weight:700; font-size:1.02rem; } #st-skills .m { color:var(--gold); } #st-skills .x { color:var(--text-light); } #st-skills .n { color:var(--text-muted); }
+#st-skills tr[data-k] { cursor:pointer; } #st-skills tr[data-k]:hover td { background:var(--tint-1); }
+#st-skills td button { display:flex; align-items:center; gap:.6rem; width:100%; min-height:36px; background:none; border:none; padding:0; color:inherit; font:600 .97rem 'Source Sans 3',sans-serif; cursor:pointer; text-align:left; } #st-skills img { width:20px; height:20px; object-fit:contain; }
+#st-skills .st-det td { height:auto; border-top:none; padding:.1rem 0 .8rem; text-align:left; } #st-skills .st-det p { margin:0 0 .5rem; font-size:.93rem; color:var(--text-muted); } #st-skills .st-det p b { color:var(--text-light); font-weight:600; }
+#st-skills .st-det .hm-bar { margin:.2rem 0 .6rem; }
+.st-foot { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.4rem 1rem; margin-top:.8rem; padding-top:.8rem; border-top:1px solid var(--stone-light); font-size:.92rem; color:var(--text-muted); }
+#st-skills, .st-hs { display:table; background:none; } #st-skills thead, #st-skills tbody, .st-hs tbody { display:table-header-group; background:none; position:static; box-shadow:none; border:none; } #st-skills tbody, .st-hs tbody { display:table-row-group; } #st-skills tr, .st-hs tr { display:table-row; background:none; border:none; margin:0; padding:0; box-shadow:none; } #st-skills td, #st-skills th, .st-hs td { display:table-cell; vertical-align:middle; background:none; font-family:'Source Sans 3',sans-serif; letter-spacing:0; text-transform:none; width:auto; }
+#st-skills th { border:none; position:static; box-shadow:none; } #st-skills .st-det .hm-link { display:inline; min-height:0; width:auto; color:var(--gold); } #st-skills td:first-child { color:var(--text-light); } #st-skills tr[data-k]:hover td { background:var(--tint-1); }
+/* chart */
+.st-ctl { display:flex; flex-wrap:wrap; gap:.5rem .8rem; align-items:center; } .st-ctl select, .st-head select { min-height:40px; padding:0 .7rem; background:var(--stone); border:1px solid var(--stone-lighter); border-radius:4px; color:var(--text-light); font:.95rem 'Source Sans 3',sans-serif; }
+.st-r { display:flex; gap:.9rem; } .st-r button { min-height:40px; padding:0 .1rem; background:none; border:none; border-bottom:2px solid transparent; color:var(--text-muted); font:600 .92rem 'Source Sans 3',sans-serif; cursor:pointer; } .st-r button:hover { color:var(--text-light); } .st-r button[aria-pressed="true"] { color:var(--gold); border-color:var(--gold); }
+.st-chart { position:relative; margin-top:.8rem; } .st-chart svg { display:block; width:100%; height:230px; overflow:visible; } .st-chart text { fill:var(--text-muted); font:13px 'Source Sans 3',sans-serif; }
+.st-tip { position:absolute; top:0; transform:translateX(-50%); padding:.3rem .6rem; background:var(--stone); border:1px solid var(--gold-dark); border-radius:4px; font-size:.88rem; white-space:nowrap; pointer-events:none; }
+.st-gain { display:flex; flex-wrap:wrap; gap:.6rem 2.2rem; margin-top:.9rem; padding-top:.8rem; border-top:1px solid var(--stone-light); font-size:.95rem; }
+/* game pictures */
+.st-ic, .st-b img.st-ic { width:20px; height:20px; object-fit:contain; vertical-align:-4px; margin-right:.6rem; flex:none; }
+.st-bosses { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:.8rem; }
+.st-boss { display:flex; flex-direction:column; align-items:center; gap:.1rem; padding:0 0 .3rem; background:none; border:none; color:var(--text-muted); font:.9rem/1.25 'Source Sans 3',sans-serif; text-align:center; cursor:pointer; }
+.st-boss b { font-size:1.15rem; color:var(--text-light); } .st-boss:hover > span:last-child { color:var(--gold-light); text-decoration:underline; }
+.st-pic { display:flex; align-items:center; justify-content:center; width:100%; height:96px; margin-bottom:.4rem; } .st-pic img { max-width:100%; max-height:100%; object-fit:contain; filter:drop-shadow(0 3px 4px rgba(0,0,0,.45)); }
+.st-li { display:flex; align-items:center; margin-right:.9rem; } .st-tl dd { display:flex; align-items:baseline; } .st-tl dd .st-ic { align-self:center; } .st-tl dd.st-lis { flex-wrap:wrap; } .st-tl dd + dd { margin-top:.35rem; }
+#st-recap small::first-letter { text-transform:uppercase; }
+#ps-peers .ps-rarest { display:block; max-width:none; padding:0; } #ps-peers .ps-rarest li { display:flex; justify-content:space-between; align-items:center; max-width:none; min-height:34px; }
+.st-b > span:first-child { display:flex; align-items:center; } .st-pic img { border-radius:4px; }
+/* rows with a bar */
+.st-b { display:grid; grid-template-columns:minmax(0,9.5em) minmax(0,1fr) auto; gap:.8rem; align-items:center; min-height:34px; font-size:.95rem; } .st-b img { width:18px; height:18px; object-fit:contain; vertical-align:-4px; margin-right:.5rem; } .st-b > span:last-child { color:var(--text-muted); text-align:right; font-variant-numeric:tabular-nums; } .st-b b { font-weight:600; color:var(--text-light); }
+a.st-b { color:var(--text-light); text-decoration:none; } a.st-b:hover > span:first-child { color:var(--gold-light); text-decoration:underline; }
+.st-m { display:flex; align-items:center; gap:.9rem; padding:.45rem 0 .55rem; } .st-m > div { flex:1; min-width:0; } .st-m .st-ic { width:28px; height:28px; margin:0; } .st-m p { display:flex; justify-content:space-between; gap:1rem; margin-bottom:.35rem; font-size:.95rem; } .st-m span { color:var(--text-muted); }
+.st-more summary { min-height:40px; display:flex; align-items:center; color:var(--gold); font-weight:600; font-size:.95rem; cursor:pointer; list-style:none; } .st-more summary::-webkit-details-marker { display:none; } .st-more summary:hover { text-decoration:underline; }
+.st-tl { margin:0; } .st-tl > div { display:grid; grid-template-columns:7.2em minmax(0,1fr); gap:.8rem; padding:.55rem 0; border-top:1px solid var(--stone-light); font-size:.95rem; } .st-tl > div:first-child { border-top:none; padding-top:0; } .st-tl dt { color:var(--text-muted); } .st-tl dd { margin:0; } .st-tl dd small { color:var(--text-muted); font-size:.88rem; margin-left:.4rem; }
+#ps-peers .ps-note { font-size:.95rem; margin-bottom:.8rem; } #ps-peers .ps-hist-gains { display:flex; flex-wrap:wrap; gap:.8rem 2.4rem; margin-bottom:1.1rem; } #ps-peers .ps-hist-gain { background:none; border:none; padding:0; min-width:0; } #ps-peers .ps-hist-gain-l { font:.92rem 'Source Sans 3',sans-serif; letter-spacing:0; text-transform:none; color:var(--text-muted); } #ps-peers .ps-hist-gain-v { font:700 1.3rem 'Source Sans 3',sans-serif; color:var(--text-light); } #ps-peers .ps-hist-gain-v small { font-size:.88rem; font-weight:400; margin-left:.3rem; }
+#ps-peers .ps-sub { font:600 .95rem 'Source Sans 3',sans-serif; letter-spacing:0; color:var(--gold); } #ps-peers .ps-peer, #ps-peers .ps-rarest li { font-size:.95rem; } #ps-peers .ps-peer-p, #ps-peers .ps-rarest .ps-rare { color:var(--text-muted); font:.92rem 'Source Sans 3',sans-serif; background:none; border:none; padding:0; } .st-hs { width:100%; border-collapse:collapse; font-size:.95rem; } .st-hs td { padding:.45rem 0; border-top:1px solid var(--stone-light); } .st-hs tr:first-child td { border-top:none; } .st-hs td:first-child { text-align:left; font-size:.95rem; color:var(--text-light); font-weight:400; } .st-hs td:nth-child(2) { text-align:right; font-weight:600; } .st-hs td:last-child { text-align:right; color:var(--text-muted); font-size:.9rem; padding-left:1rem; }
+#st-edit[hidden] { display:none; } #st-edit .skills-grid { margin:0 0 1rem; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); }
+/* one column: graph first, then skills (the skills list is long) */
+@media (max-width:1080px) { .st-grid { grid-template-columns:minmax(0,1fr); } .st-grid:not(.st-empty) > .st-col { display:contents; } .st-grid > .st-col > * { order:3; } .st-grid > .st-col > #st-c-prog { order:1; } .st-grid > .st-col > #st-c-skills { order:2; } .st-grid > .st-col > #st-boss { order:2; } .st-grid > .st-col > .st-two { order:2; } .st-grid > .st-col > #st-c-time { order:4; } }
+@media (max-width:700px) { .st-two { grid-template-columns:minmax(0,1fr); } .st-bosses { grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem .6rem; } .st-nums { display:grid; grid-template-columns:repeat(3,auto); gap:.8rem 1.2rem; width:100%; } .st-nums b { font-size:1.2rem; } .st-b { grid-template-columns:minmax(0,8.8em) minmax(0,1fr) auto; gap:.5rem; } .st-chart svg { height:190px; } .st-tl > div { grid-template-columns:5.4em minmax(0,1fr); } }
+</style>
 </head>
 <body>
 
 <header>
   <div class="header-inner">
-    <a href="index.html" title="Home"><img src="./ProgressionScape_Logo_v1.png" alt="ProgressScape" class="site-title-img"></a>
-        <nav>
-      <a href="progression.html" class="nav-btn">Progression</a>
-      <a href="stats.html"  class="nav-btn active">My Stats</a>
-      <a href="bosses.html" class="nav-btn">Bosses</a>
-      <a href="combat.html" class="nav-btn">Combat Tasks</a>
-      <a href="clog.html"   class="nav-btn">Collection Log</a>
-      <a href="planner.html" class="nav-btn">Custom Path</a>
-      <a href="compare.html" class="nav-btn">Compare</a>
-    </nav>
-    <div class="header-right">
-      <button id="ironman-toggle-btn" class="ironman-toggle-btn" onclick="toggleIronman()" title="Ironman Mode: OFF">
-        <img class="im-icon" src="https://oldschool.runescape.wiki/images/Ironman_chat_badge.png" alt="Ironman" style="width:16px;height:16px;object-fit:contain;image-rendering:pixelated;vertical-align:middle;margin-right:2px;"> Ironman
-      </button>
+    <a href="index.html" class="site-logo" title="Home"><img src="./ProgressionScape_Logo_v1.png" alt="ProgressScape" class="site-title-img"></a>
+    <button type="button" class="ps-burger" id="ps-burger" aria-expanded="false" aria-controls="ps-menu">Menu</button>
+    <div class="ps-menu" id="ps-menu">
+      <nav aria-label="Main">
+        <a href="progression.html" class="nav-btn">Progression</a>
+        <details class="ps-dd" data-menu="track">
+          <summary class="nav-btn">Trackers</summary>
+          <div class="ps-dd-menu">
+            <a class="ps-dd-row" href="bosses.html"><span>Bosses</span><span class="ps-dd-val" data-count="boss"></span></a>
+            <a class="ps-dd-row" href="combat.html"><span>Combat tasks</span><span class="ps-dd-val" data-count="ca"></span></a>
+            <a class="ps-dd-row" href="clog.html"><span>Collection log</span><span class="ps-dd-val" data-count="clog"></span></a>
+          </div>
+        </details>
+        <details class="ps-dd" data-menu="play">
+          <summary class="nav-btn active">Players</summary>
+          <div class="ps-dd-menu">
+            <button type="button" class="ps-dd-row" onclick="psOpenLookup()"><span class="ps-lk-label">Look up a player</span><span class="ps-dd-val ps-rsn"></span></button>
+            <a class="ps-dd-row" href="stats.html" aria-current="page"><span>My stats</span></a>
+            <a class="ps-dd-row" href="compare.html"><span>Compare</span></a>
+            <a class="ps-dd-row" href="group.html"><span>Group</span></a>
+            <a class="ps-dd-row" href="welcome-back.html"><span>Catch up</span></a>
+          </div>
+        </details>
+        <details class="ps-dd" data-menu="tools">
+          <summary class="nav-btn">Tools</summary>
+          <div class="ps-dd-menu">
+            <a class="ps-dd-row" href="oracles.html"><span>Oracles</span></a>
+            <a class="ps-dd-row" href="planner.html"><span>Custom path</span></a>
+            <a class="ps-dd-row" href="bank.html"><span>Bank sorter</span></a>
+          </div>
+        </details>
+      </nav>
+      <div class="header-right">
+        <button type="button" class="ps-who" onclick="psOpenLookup()" title="Look up or switch player"><span class="ps-who-name">Look up player</span></button>
+        <details class="ps-dd ps-dd-right" data-menu="settings">
+          <summary class="nav-btn">Settings</summary>
+          <div class="ps-dd-menu">
+            <button type="button" class="ps-dd-row" id="ironman-toggle-btn" role="switch" aria-checked="false" onclick="toggleIronman()"><span>Ironman mode</span><span class="ps-dd-val">Off</span></button>
+            <button type="button" class="ps-dd-row" id="theme-toggle-btn" role="switch" aria-checked="false" onclick="psToggleTheme()"><span>Light mode</span><span class="ps-dd-val">Off</span></button>
+            <button type="button" class="ps-dd-row" onclick="psOpenBackup()"><span>Back up progress</span></button>
+            <button type="button" class="ps-dd-row ps-dd-danger" id="ps-clear-btn" onclick="psClearAllData()"><span>Clear data</span></button>
+          </div>
+        </details>
+      </div>
     </div>
   </div>
 </header>
 
-<div id="page-stats" class="page active">
-  <div class="stats-page">
-    <h2>My Stats</h2>
-    <p style="color:var(--text-muted);font-size:0.88rem;margin-bottom:1.25rem;font-family:'Source Sans 3',sans-serif;font-style:italic">
-      Enter your skill levels manually, or look up your RSN to auto-fill levels, XP and ranks from the hiscores.
-    </p>
-    <div style="display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;margin-bottom:1.5rem;">
-      <input type="text" id="rsn-input-stats" placeholder="Enter username…"
-        style="background:var(--stone);border:1px solid var(--stone-lighter);border-radius:3px;color:var(--text-light);font-family:'Source Sans 3',sans-serif;font-size:0.95rem;padding:0.5rem 0.85rem;width:240px;outline:none;"
-        onkeydown="if(event.key==='Enter') lookupRSNFromStats()">
-      <button class="btn" onclick="lookupRSNFromStats()">Lookup</button>
-      <div id="lookup-status-stats" style="display:none;margin-left:0.5rem;">
-        <span id="lookup-status-stats-inner" class="status-inner"></span>
+<main class="hm-page" id="page-stats">
+  <div class="st-top">
+    <div><h1 class="hm-title" id="st-name">My Stats</h1><p class="st-sub" id="st-sub"></p></div>
+    <div class="st-nums" id="st-nums"></div>
+  </div>
+  <div class="st-grid" id="st-grid">
+    <div class="st-col">
+    <section class="hm-card" id="st-c-skills">
+      <div class="st-head"><h2 class="hm-h">Skills</h2><button type="button" class="hm-link" id="st-editbtn" aria-expanded="false" aria-controls="st-edit">Edit levels</button></div>
+      <div id="st-edit" hidden>
+        <div class="skills-grid" id="skills-grid"></div>
+        <p><label>Quest points <input type="number" id="qp-input" min="0" max="357" style="width:80px;min-height:40px;margin-left:.5rem;background:var(--stone);border:1px solid var(--stone-lighter);border-radius:4px;color:var(--text-light);font-size:1rem;text-align:center"></label></p>
+        <div class="hm-btns" style="margin-bottom:1rem"><button type="button" class="hm-btn" onclick="saveStats();stDraw()">Save levels</button><button type="button" class="hm-skip" onclick="clearStats();stDraw()">Reset</button><span id="stats-saved-msg" class="st-up" style="display:none">✓ Saved</span></div>
       </div>
+      <table class="st-sk" id="st-skills"></table>
+      <div class="st-foot" id="st-foot"></div>
+    </section>
+        <section class="hm-card"><div class="st-head"><h2 class="hm-h">Next milestones</h2></div><div id="st-miles"></div>
+          <details class="st-more"><summary id="st-badges">See them all</summary><div id="account-dashboard"><div id="dash-milestones-wrap"><div id="dash-milestones" style="display:flex;flex-wrap:wrap;gap:.45rem"></div></div></div></details></section>
+      <section class="hm-card" id="st-recap"></section>
+      <section class="hm-card"><div class="st-head"><h2 class="hm-h">Clues and hiscores</h2></div><div id="st-hs"></div></section>
     </div>
-    <div class="skills-grid" id="skills-grid"></div>
-    <div class="stats-actions">
-      <button class="btn" onclick="saveStats()">Save Stats</button>
-      <button class="btn btn-ghost" onclick="clearStats()">Reset</button>
-      <span id="stats-saved-msg" style="color:var(--green-light);font-size:0.85rem;align-self:center;display:none">✓ Saved</span>
-    </div>
-    <div style="display:flex;gap:1.5rem;margin-bottom:1rem;flex-wrap:wrap">
-      <div style="background:var(--stone-mid);border:1px solid var(--stone-lighter);border-radius:4px;padding:0.75rem 1.25rem;display:flex;align-items:center;gap:1rem">
-        <span style="font-family:'Cinzel',serif;font-size:0.72rem;font-weight:600;color:var(--text-muted);letter-spacing:0.08em;text-transform:uppercase">Combat Level</span>
-        <span id="combat-level-display" style="font-family:'Cinzel',serif;font-size:1.4rem;font-weight:700;color:var(--gold)">—</span>
+    <div class="st-col">
+      <section class="hm-card" id="st-c-prog">
+        <div class="st-head"><h2 class="hm-h">Progress</h2><a class="hm-link" id="st-share" href="history.html">Share</a></div>
+        <div id="st-prog"></div>
+      </section>
+      <section class="hm-card" id="st-boss" hidden><div class="st-head"><h2 class="hm-h">Most killed</h2><a class="hm-link" href="bosses.html">All bosses</a></div><div class="st-bosses" id="st-bosses"></div></section>
+      <div class="st-two" style="align-items:stretch">
+        <section class="hm-card" id="st-went"></section>
+        <section class="hm-card"><div class="st-head"><h2 class="hm-h">Collection log</h2><a class="hm-link" href="clog.html">Open</a></div><div id="st-clog"></div></section>
       </div>
-      <div style="background:var(--stone-mid);border:1px solid var(--stone-lighter);border-radius:4px;padding:0.75rem 1.25rem;display:flex;align-items:center;gap:1rem">
-        <span style="font-family:'Cinzel',serif;font-size:0.72rem;font-weight:600;color:var(--text-muted);letter-spacing:0.08em;text-transform:uppercase">Total Level</span>
-        <span id="total-level-display" style="font-family:'Cinzel',serif;font-size:1.4rem;font-weight:700;color:var(--gold)">—</span>
-      </div>
-      <div style="background:var(--stone-mid);border:1px solid var(--stone-lighter);border-radius:4px;padding:0.75rem 1.25rem;display:flex;align-items:center;gap:1rem">
-        <span style="font-family:'Cinzel',serif;font-size:0.72rem;font-weight:600;color:var(--text-muted);letter-spacing:0.08em;text-transform:uppercase">Total XP</span>
-        <span id="total-xp-display" style="font-family:'Cinzel',serif;font-size:1.4rem;font-weight:700;color:var(--gold)">—</span>
-      </div>
-      <div style="background:var(--stone-mid);border:1px solid var(--stone-lighter);border-radius:4px;padding:0.75rem 1.25rem;display:flex;align-items:center;gap:1rem">
-        <span style="font-family:'Cinzel',serif;font-size:0.72rem;font-weight:600;color:var(--text-muted);letter-spacing:0.08em;text-transform:uppercase">Overall Rank</span>
-        <span id="overall-rank-display" style="font-family:'Cinzel',serif;font-size:1.4rem;font-weight:700;color:var(--gold)">—</span>
-      </div>
-    </div>
-    <div style="background:var(--stone-mid);border:1px solid var(--stone-lighter);border-radius:4px;padding:1rem 1.25rem;margin-top:1rem;">
-      <p style="font-family:'Cinzel',serif;font-size:0.72rem;font-weight:600;color:var(--text-muted);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:0.5rem">Quest Points</p>
-      <div style="display:flex;align-items:center;gap:1rem">
-        <input type="number" id="qp-input" min="0" max="300" placeholder="0"
-          style="background:var(--stone);border:1px solid var(--stone-lighter);border-radius:3px;color:var(--gold);font-family:'Cinzel',serif;font-size:1.1rem;font-weight:700;padding:0.4rem 0.75rem;width:80px;outline:none;text-align:center">
-        <span style="font-size:0.85rem;color:var(--text-muted)">Current quest points (used to check QP requirements)</span>
-      </div>
-    </div>
-
-    <!-- Other hiscores (clues, minigames) - filled by psRenderSkillXP -->
-    <div id="ps-hiscores-wrap" class="ps-panel" style="display:none">
-      <p class="ps-panel-title">Hiscores</p>
-      <div id="ps-hiscores" class="ps-hs-list"></div>
-    </div>
-
-    <!-- Players like you - filled by psRenderPeers -->
-    <div class="ps-panel">
-      <p class="ps-panel-title">Players Like You</p>
-      <div id="ps-peers"></div>
-    </div>
-
-    <!-- Progress history - filled by psRenderHistory -->
-    <div class="ps-panel">
-      <p class="ps-panel-title">Progress History</p>
-      <div id="ps-history"></div>
-    </div>
-
-    <!-- ===== ACCOUNT DASHBOARD ===== -->
-    <div id="account-dashboard" style="margin-top:2rem;display:block">
-
-      <div style="font-family:'Cinzel',serif;font-size:0.8rem;font-weight:700;color:var(--gold);letter-spacing:0.1em;text-transform:uppercase;margin-bottom:1rem;padding-bottom:0.5rem;border-bottom:1px solid var(--stone-lighter)">Account Overview</div>
-
-      <!-- Milestone badges -->
-      <div id="dash-milestones-wrap" style="display:none;margin-bottom:1.5rem;">
-        <div style="font-family:'Cinzel',serif;font-size:0.7rem;font-weight:600;color:var(--text-muted);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:0.6rem">Milestones</div>
-        <div id="dash-milestones" style="display:flex;flex-wrap:wrap;gap:0.5rem;"></div>
-      </div>
-
-      <!-- Stat cards row -->
-      <div id="dash-cards" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:0.6rem;margin-bottom:1.5rem;"></div>
-
-      <!-- Skill heatmap -->
-      <div style="font-family:'Cinzel',serif;font-size:0.7rem;font-weight:600;color:var(--text-muted);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:0.6rem">Skill Levels</div>
-      <div id="dash-heatmap" style="display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:1.5rem;"></div>
-
-      <!-- Progression breakdown -->
-      <div style="font-family:'Cinzel',serif;font-size:0.7rem;font-weight:600;color:var(--text-muted);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:0.6rem">Progression Breakdown</div>
-      <div id="dash-progression" style="display:flex;flex-direction:column;gap:0.5rem;margin-bottom:1.5rem;"></div>
-
-      <!-- Collection log summary -->
-      <div style="font-family:'Cinzel',serif;font-size:0.7rem;font-weight:600;color:var(--text-muted);letter-spacing:0.08em;text-transform:uppercase;margin-bottom:0.6rem">Collection Log</div>
-      <div id="dash-clog" style="display:flex;flex-direction:column;gap:0.5rem;"></div>
-
+      <section class="hm-card"><div class="st-head"><h2 class="hm-h">What you've finished</h2></div><div class="st-two" id="st-done"></div></section>
+      <section class="hm-card ps-panel" style="margin:0"><div class="st-head"><h2 class="hm-h">Players like you</h2></div><div id="ps-peers"></div></section>
+      <section class="hm-card" id="st-c-time"><div class="st-head"><h2 class="hm-h">Timeline</h2></div><div id="st-time"></div></section>
     </div>
   </div>
-</div>
-
+</main>
 
 <!-- ===== BACK TO TOP ===== -->
 <button id="back-to-top" class="back-to-top" onclick="scrollToTop()" title="Back to top">&#9650;</button>
@@ -169,6 +195,7 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 <script src="ca_data.js"></script>
 <script src="shared.js"></script>
 <script src="insights.js"></script>
+<script src="stats.js"></script>
 <script>
 // Stats page init
 (function() {

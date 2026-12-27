@@ -509,7 +509,7 @@ const SPINE_DATA = [
     "name": "Easy Ardougne Diary",
     "type": "Diary",
     "questPrereqs": "Biohazard; Rune Mysteries",
-    "skillReqs": "Thieving 5; Agility 10; Fishing 15; Cooking 15",
+    "skillReqs": "Thieving 5 (boostable)",
     "qp": 0,
     "info": "Rewards Ardougne cloak 1: unlimited teleport to Ardougne Monastery. Increased stall pickpocket success in Ardougne.",
     "location": "Ardougne",
@@ -805,67 +805,67 @@ const SPINE_DATA = [
     "notableDrops": [
       [
         "Dharok's helm",
-        "~1/17 per run"
+        "1/350"
       ],
       [
         "Dharok's platebody",
-        "~1/17 per run"
+        "1/350"
       ],
       [
         "Dharok's platelegs",
-        "~1/17 per run"
+        "1/350"
       ],
       [
         "Dharok's greataxe",
-        "~1/17 per run"
+        "1/350"
       ],
       [
         "Guthan's helm",
-        "~1/17 per run"
+        "1/350"
       ],
       [
         "Guthan's platebody",
-        "~1/17 per run"
+        "1/350"
       ],
       [
         "Guthan's chainskirt",
-        "~1/17 per run"
+        "1/350"
       ],
       [
         "Guthan's warspear",
-        "~1/17 per run"
+        "1/350"
       ],
       [
         "Karil's coif",
-        "~1/17 per run"
+        "1/350"
       ],
       [
         "Karil's leathertop",
-        "~1/17 per run"
+        "1/350"
       ],
       [
         "Karil's leatherskirt",
-        "~1/17 per run"
+        "1/350"
       ],
       [
         "Karil's crossbow",
-        "~1/17 per run"
+        "1/350"
       ],
       [
         "Ahrim's hood",
-        "~1/17 per run"
+        "1/350"
       ],
       [
         "Ahrim's robetop",
-        "~1/17 per run"
+        "1/350"
       ],
       [
         "Ahrim's robeskirt",
-        "~1/17 per run"
+        "1/350"
       ],
       [
         "Ahrim's staff",
-        "~1/17 per run"
+        "1/350"
       ]
     ],
     "kc": 0
@@ -1765,7 +1765,7 @@ const SPINE_DATA = [
     "name": "Easy Karamja Diary",
     "type": "Diary",
     "questPrereqs": "",
-    "skillReqs": "Agility 15; Fishing 15; Mining 40",
+    "skillReqs": "Mining 40 (boostable); Agility 15 (boostable)",
     "qp": 0,
     "info": "Rewards Karamja gloves 1: 10% more Agility arena tickets. Use antique lamp on Slayer.",
     "location": "Karamja",
@@ -2252,8 +2252,8 @@ const SPINE_DATA = [
     "order": 156,
     "name": "Easy Kandarin Diary",
     "type": "Diary",
-    "questPrereqs": "Fishing Contest",
-    "skillReqs": "Agility 20; Fishing 10; Cooking 15",
+    "questPrereqs": "Elemental Workshop I (started)",
+    "skillReqs": "Agility 20 (boostable); Fishing 16 (boostable); Farming 13 (boostable)",
     "qp": 0,
     "info": "Rewards Kandarin headgear 1: unlimited Camelot teleport. Use antique lamp on Smithing. Keep headgear for next diary tier.",
     "location": "Kandarin",
@@ -2360,8 +2360,8 @@ const SPINE_DATA = [
     "order": 165,
     "name": "Easy Desert Diary",
     "type": "Diary",
-    "questPrereqs": "Prince Ali Rescue; Icthlarin's Little Helper (started)",
-    "skillReqs": "Agility 12; Thieving 21; Magic 10",
+    "questPrereqs": "Icthlarin's Little Helper (started)",
+    "skillReqs": "Thieving 21 (boostable); Hunter 5 (boostable)",
     "qp": 0,
     "info": "Rewards Desert amulet 1: unlimited teleport to Nardah. Use all antique lamps on Smithing.",
     "location": "Kharidian Desert",
@@ -2385,8 +2385,8 @@ const SPINE_DATA = [
     "order": 167,
     "name": "Easy Falador Diary",
     "type": "Diary",
-    "questPrereqs": "Doric's Quest; Rune Mysteries",
-    "skillReqs": "Mining 10; Agility 5; Crafting 13",
+    "questPrereqs": "Doric's Quest; The Knight's Sword",
+    "skillReqs": "Mining 10 (boostable); Agility 5 (boostable); Smithing 13 (boostable); Construction 16 (boostable)",
     "qp": 0,
     "info": "Rewards Falador shield 1: unlimited Prayer restore at Falador altar once per day.",
     "location": "Falador",
@@ -2410,8 +2410,8 @@ const SPINE_DATA = [
     "order": 169,
     "name": "Easy Fremennik Diary",
     "type": "Diary",
-    "questPrereqs": "The Fremennik Trials",
-    "skillReqs": "Crafting 23; Firemaking 15; Woodcutting 15",
+    "questPrereqs": "The Fremennik Trials; The Giant Dwarf (started); Troll Stronghold (started)",
+    "skillReqs": "Mining 20 (boostable); Smithing 20 (boostable); Thieving 5 (boostable); Crafting 23 (boostable); Firemaking 15 (boostable); Woodcutting 15 (boostable); Hunter 11 (boostable)",
     "qp": 0,
     "info": "Rewards Fremennik sea boots 1: unlimited teleport to Rellekka.",
     "location": "Fremennik Province",
@@ -2422,8 +2422,8 @@ const SPINE_DATA = [
     "order": 170,
     "name": "Easy Kourend & Kebos Diary",
     "type": "Diary",
-    "questPrereqs": "Client of Kourend",
-    "skillReqs": "Fishing 20; Mining 10; Woodcutting 20; Farming 10",
+    "questPrereqs": "Druidic Ritual",
+    "skillReqs": "Mining 15 (boostable); Herblore 12 (boostable); Fishing 20 (boostable); Thieving 25 (boostable); Construction 25 (unboostable)",
     "qp": 0,
     "info": "Rewards Rada's blessing 1: 2% chance to catch 2 fish while fishing in Great Kourend.",
     "location": "Great Kourend",
@@ -2434,8 +2434,8 @@ const SPINE_DATA = [
     "order": 171,
     "name": "Easy Lumbridge & Draynor Diary",
     "type": "Diary",
-    "questPrereqs": "Rune Mysteries",
-    "skillReqs": "Agility 10; Crafting 10; Magic 7; Woodcutting 15",
+    "questPrereqs": "Cook's Assistant; Rune Mysteries",
+    "skillReqs": "Mining 15 (boostable); Fishing 15 (boostable); Firemaking 15 (boostable); Woodcutting 15 (boostable); Runecraft 5 (boostable); Slayer 7 (boostable)",
     "qp": 0,
     "info": "Rewards Explorer's ring 1: unlimited teleport to Lumbridge cabbage field.",
     "location": "Lumbridge",
@@ -2446,8 +2446,8 @@ const SPINE_DATA = [
     "order": 172,
     "name": "Easy Morytania Diary",
     "type": "Diary",
-    "questPrereqs": "Priest in Peril; Nature Spirit",
-    "skillReqs": "Agility 15; Crafting 10; Slayer 15",
+    "questPrereqs": "Nature Spirit",
+    "skillReqs": "Cooking 12 (boostable); Crafting 15 (boostable); Slayer 15 (boostable); Farming 23 (boostable); Combat level 20",
     "qp": 0,
     "info": "Rewards Morytania legs 1: access to a shortcut in the Slayer Tower.",
     "location": "Morytania",
@@ -2458,8 +2458,9 @@ const SPINE_DATA = [
     "order": 173,
     "name": "Easy Varrock Diary",
     "type": "Diary",
-    "questPrereqs": "Rune Mysteries; Doric's Quest",
-    "skillReqs": "Mining 15; Agility 13; Thieving 5; Magic 21",
+    "questPrereqs": "Rune Mysteries",
+    "skillReqs": "Mining 15 (boostable); Agility 13 (boostable); Fishing 20 (boostable); Thieving 5 (boostable); Crafting 8 (boostable); Runecraft 9 (boostable)",
+    "otherReqs": "Reach 50 kudos with the Varrock Museum",
     "qp": 0,
     "info": "Rewards Varrock armour 1: 10% chance to mine 2 ores at the Varrock mine. 15 daily discounted battlestaves from Zaff.",
     "location": "Varrock",
@@ -2470,8 +2471,9 @@ const SPINE_DATA = [
     "order": 174,
     "name": "Easy Western Provinces Diary",
     "type": "Diary",
-    "questPrereqs": "Big Chompy Bird Hunting",
-    "skillReqs": "Ranged 30; Fletching 5; 30 Chompy bird kills",
+    "questPrereqs": "Big Chompy Bird Hunting; Rune Mysteries",
+    "skillReqs": "Mining 15 (boostable); Ranged 30 (unboostable); Cooking 30 (boostable); Fletching 20 (boostable); Hunter 9 (boostable); Combat level 40",
+    "otherReqs": "Reach 30 chompy or jubbly bird kills",
     "qp": 0,
     "info": "Rewards Western banner 1: unlimited teleport to Chompy hunting area. 25% more Chompy spawns.",
     "location": "Western Provinces",
@@ -2482,8 +2484,8 @@ const SPINE_DATA = [
     "order": 175,
     "name": "Easy Wilderness Diary",
     "type": "Diary",
-    "questPrereqs": "",
-    "skillReqs": "Agility 15; Mining 15; Magic 15",
+    "questPrereqs": "Enter the Abyss",
+    "skillReqs": "Mining 15 (boostable); Agility 15 (boostable); Magic 21 (boostable)",
     "qp": 0,
     "info": "Rewards Wilderness sword 1: unlimited teleport to the Edgeville Wilderness lever.",
     "location": "Wilderness",
@@ -3431,8 +3433,8 @@ const SPINE_DATA = [
     "order": 240,
     "name": "Medium Ardougne Diary",
     "type": "Diary",
-    "questPrereqs": "Biohazard; Plague City; The Eyes of Glouphrie",
-    "skillReqs": "Agility 39; Crafting 48; Construction 42; Farming 31; Fishing 46; Hunter 31; Magic 56; Thieving 38",
+    "questPrereqs": "Enlightened Journey; The Hand in the Sand; Rune Mysteries; Tower of Life; Underground Pass; Fairytale II - Cure a Queen (started); Sea Slug (started); Watchtower (started)",
+    "skillReqs": "Strength 38 (boostable); Agility 39 (boostable); Ranged 25 (boostable); Thieving 38 (boostable); Crafting 49 (boostable); Firemaking 50 (boostable); Magic 51 (boostable); Woodcutting 36 (boostable); Farming 31 (boostable); Construction 10 (boostable); Quest points 20",
     "qp": 0,
     "info": "Rewards Ardougne cloak 2: 10% increased pickpocketing success in Ardougne. 3 daily teleports to Ardougne farming patch. Use crystal saw, hunter potion, botanical pie for boostable tasks.",
     "location": "Ardougne",
@@ -3455,8 +3457,8 @@ const SPINE_DATA = [
     "order": 242,
     "name": "Medium Desert Diary",
     "type": "Diary",
-    "questPrereqs": "Icthlarin's Little Helper; The Golem; Tourist Trap",
-    "skillReqs": "Agility 30; Crafting 50; Fletching 55; Firemaking 40; Slayer 22; Thieving 37",
+    "questPrereqs": "Eagles' Peak; Enakhra's Lament; The Golem; Spirits of the Elid; Icthlarin's Little Helper (started)",
+    "skillReqs": "Mining 37 (boostable); Agility 30 (boostable); Herblore 36 (boostable); Ranged 37 (boostable); Thieving 37 (boostable); Prayer 43 (unboostable); Crafting 50 (unboostable); Firemaking 45 (boostable); Magic 39 (boostable); Woodcutting 35 (boostable); Slayer 22 (boostable); Construction 20 (boostable); Hunter 47 (boostable)",
     "qp": 0,
     "info": "Rewards Desert amulet 2: 4 daily teleports to Nardah. Use all antique lamps on Slayer.",
     "location": "Kharidian Desert",
@@ -3467,8 +3469,8 @@ const SPINE_DATA = [
     "order": 243,
     "name": "Medium Falador Diary",
     "type": "Diary",
-    "questPrereqs": "Wanted!; Recruitment Drive",
-    "skillReqs": "Agility 42; Crafting 40; Farming 45; Mining 40; Prayer 37; Smithing 40; Thieving 40",
+    "questPrereqs": "Doric's Quest; The Knight's Sword; Recruitment Drive; Skippy and the Mogres; Ratcatchers (started)",
+    "skillReqs": "Mining 40 (boostable); Strength 37 (boostable); Agility 42 (boostable); Smithing 13 (boostable); Defence 20 (boostable); Ranged 19 (boostable); Thieving 40 (boostable); Cooking 20 (boostable); Prayer 10 (boostable); Crafting 40 (boostable); Firemaking 49 (boostable); Magic 37 (boostable); Woodcutting 30 (boostable); Slayer 32 (boostable); Farming 23 (boostable); Construction 16 (boostable); Quest points 12",
     "qp": 0,
     "info": "Rewards Falador shield 2: unlocks Motherlode Mine shortcut (requires 72 Mining to use). Unlimited prayer at Falador altar. Use antique lamps on Slayer.",
     "location": "Falador",
@@ -3479,8 +3481,8 @@ const SPINE_DATA = [
     "order": 244,
     "name": "Medium Fremennik Diary",
     "type": "Diary",
-    "questPrereqs": "The Fremennik Trials; Mountain Daughter",
-    "skillReqs": "Agility 40; Construction 45; Crafting 46; Fishing 35; Magic 48; Smithing 60; Slayer 50; Thieving 40",
+    "questPrereqs": "Between a Rock...; Eagles' Peak; Horror from the Deep; Fairytale II - Cure a Queen (started); The Giant Dwarf (started); Troll Stronghold (started); Olaf's Quest (started)",
+    "skillReqs": "Mining 40 (boostable); Agility 35 (boostable); Smithing 50 (boostable); Defence 30 (boostable); Thieving 42 (boostable); Crafting 31 (boostable); Firemaking 40 (boostable); Woodcutting 50 (boostable); Slayer 47 (boostable); Construction 37 (boostable); Hunter 35 (boostable)",
     "qp": 0,
     "info": "Rewards Fremennik sea boots 2: access to Peer the Seer's bank in Rellekka. Use antique lamps on Slayer.",
     "location": "Fremennik Province",
@@ -3491,8 +3493,8 @@ const SPINE_DATA = [
     "order": 245,
     "name": "Medium Kandarin Diary",
     "type": "Diary",
-    "questPrereqs": "Fishing Contest; Big Chompy Bird Hunting; The Grand Tree",
-    "skillReqs": "Agility 36; Farming 26; Fishing 46; Firemaking 40; Magic 45; Ranged 40; Strength 22; Thieving 32",
+    "questPrereqs": "Alfred Grimhand's Barcrawl; Waterfall Quest; Fairytale II - Cure a Queen (started); Elemental Workshop II (started)",
+    "skillReqs": "Mining 30 (boostable); Strength 22 (boostable); Agility 36 (boostable); Smithing 30 (boostable); Herblore 48 (boostable); Fishing 46 (boostable); Ranged 40 (boostable); Thieving 47 (boostable); Cooking 43 (boostable); Crafting 31 (boostable); Magic 45 (boostable); Fletching 50 (boostable); Woodcutting 36 (boostable); Farming 26 (boostable)",
     "qp": 0,
     "info": "Rewards Kandarin headgear 2: unlimited Watchtower teleport. Combat level 70 required for the Lumbridge & Draynor medium diary (separate).",
     "location": "Kandarin",
@@ -3503,8 +3505,8 @@ const SPINE_DATA = [
     "order": 246,
     "name": "Medium Kourend & Kebos Diary",
     "type": "Diary",
-    "questPrereqs": "A Porcine of Interest; Client of Kourend; Architectural Alliance",
-    "skillReqs": "Agility 49; Farming 45; Fishing 43; Herblore 38; Hunter 44; Mining 42; Slayer 55; Woodcutting 50",
+    "questPrereqs": "The Ascent of Arceuus; The Depths of Despair; The Forsaken Tower; The Queen of Thieves; Tale of the Righteous; Fairytale II - Cure a Queen (started); Eagles' Peak (started)",
+    "skillReqs": "Mining 42 (boostable); Strength 16 (boostable); Agility 49 (boostable); Herblore 12 (boostable); Fishing 43 (boostable); Thieving 25 (boostable); Crafting 31 (boostable); Firemaking 50 (boostable); Woodcutting 50 (boostable); Farming 45 (boostable); Construction 30 (boostable); Hunter 53 (boostable)",
     "qp": 0,
     "info": "Rewards Rada's blessing 2: 4% chance to catch 2 fish. 3 extra daily teleports on Xeric's talisman.",
     "location": "Great Kourend",
@@ -3515,8 +3517,8 @@ const SPINE_DATA = [
     "order": 247,
     "name": "Medium Lumbridge & Draynor Diary",
     "type": "Diary",
-    "questPrereqs": "Lost City; Recipe for Disaster (started); Nature Spirit",
-    "skillReqs": "Agility 30; Combat 70; Crafting 40; Farming 30; Magic 31; Mining 30; Ranged 30; Slayer 18; Woodcutting 50",
+    "questPrereqs": "Animal Magnetism; Cook's Assistant; Rune Mysteries; Fairytale II - Cure a Queen (started)",
+    "skillReqs": "Mining 15 (boostable); Strength 19 (boostable); Agility 20 (boostable); Fishing 30 (boostable); Ranged 50 (unboostable); Thieving 38 (boostable); Crafting 38 (boostable); Firemaking 15 (boostable); Magic 31 (boostable); Woodcutting 36 (boostable); Runecraft 23 (boostable); Slayer 18 (boostable); Hunter 42 (boostable); Combat level 70",
     "qp": 0,
     "info": "Rewards Explorer's ring 2: 3 daily free High Alchemy casts.",
     "location": "Lumbridge",
@@ -3527,8 +3529,8 @@ const SPINE_DATA = [
     "order": 248,
     "name": "Medium Morytania Diary",
     "type": "Diary",
-    "questPrereqs": "In Aid of the Myreque; Creature of Fenkenstrain; The Restless Ghost",
-    "skillReqs": "Agility 42; Crafting 45; Fishing 50; Magic 33; Prayer 50; Slayer 42; Woodcutting 50",
+    "questPrereqs": "Cabin Fever; Dwarf Cannon; Ghosts Ahoy; Lair of Tarn Razorlor; In Aid of the Myreque (started)",
+    "skillReqs": "Mining 15 (boostable); Agility 42 (unboostable); Smithing 50 (unboostable); Herblore 22 (boostable); Fishing 50 (boostable); Ranged 40 (unboostable); Cooking 40 (boostable); Prayer 47 (boostable); Crafting 45 (unboostable); Magic 7 (boostable); Fletching 5 (boostable); Woodcutting 45 (boostable); Slayer 42 (unboostable); Farming 40 (boostable); Hunter 29 (boostable); Combat level 20",
     "qp": 0,
     "info": "Rewards Morytania legs 2: 100% Prayer XP from Paterdomus altar. 2 daily teleports to Ectofuntus.",
     "location": "Morytania",
@@ -3539,8 +3541,9 @@ const SPINE_DATA = [
     "order": 249,
     "name": "Medium Varrock Diary",
     "type": "Diary",
-    "questPrereqs": "Gertrude's Cat; Garden of Tranquillity; Tree Gnome Village; A Soul's Bane; The Dig Site; Enlightened Journey",
-    "skillReqs": "Agility 30; Farming 30; Firemaking 40; Herblore 10; Magic 49; Thieving 25",
+    "questPrereqs": "The Dig Site; Enlightened Journey; Garden of Tranquillity; Gertrude's Cat; Rune Mysteries; A Soul's Bane; Tree Gnome Village",
+    "skillReqs": "Mining 15 (boostable); Agility 30 (boostable); Herblore 10 (boostable); Fishing 20 (boostable); Thieving 25 (boostable); Crafting 36 (boostable); Firemaking 40 (boostable); Magic 25 (boostable); Runecraft 9 (boostable); Farming 30 (boostable); Combat level 40; Quest points 32",
+    "otherReqs": "Own a Jagex Account, or set up the older RuneScape Authenticator; Reach 50 kudos with the Varrock Museum",
     "qp": 0,
     "info": "Rewards Varrock armour 2: toggle Varrock teleport to the Grand Exchange. 30 daily discounted battlestaves from Zaff.",
     "location": "Varrock",
@@ -3551,8 +3554,9 @@ const SPINE_DATA = [
     "order": 250,
     "name": "Medium Western Provinces Diary",
     "type": "Diary",
-    "questPrereqs": "Big Chompy Bird Hunting; Eagle's Peak; Animal Magnetism",
-    "skillReqs": "Agility 30; Farming 37; Fishing 42; Fletching 40; Hunter 31; Ranged 42; Slayer 32; Woodcutting 35",
+    "questPrereqs": "Big Chompy Bird Hunting; Eagles' Peak; The Eyes of Glouphrie; Monkey Madness I (started); One Small Favour (started)",
+    "skillReqs": "Mining 40 (boostable); Agility 37 (boostable); Smithing 30 (boostable); Herblore 18 (boostable); Fishing 46 (boostable); Ranged 30 (unboostable); Cooking 42 (boostable); Crafting 25 (boostable); Firemaking 35 (boostable); Magic 46 (boostable); Fletching 20 (boostable); Woodcutting 35 (boostable); Construction 5 (boostable); Hunter 31 (boostable); Combat level 70",
+    "otherReqs": "Reach 125 chompy or jubbly bird kills",
     "qp": 0,
     "info": "Rewards Western banner 2: 50% more Chompy spawns. Access to Piscatoris bank.",
     "location": "Western Provinces",
@@ -3719,47 +3723,47 @@ const SPINE_DATA = [
     "notableDrops": [
       [
         "Blood moon helm",
-        "1/56 per Blood Moon kill"
+        "1/224"
       ],
       [
         "Blood moon chestplate",
-        "1/56 per Blood Moon kill"
+        "1/224"
       ],
       [
         "Blood moon tassets",
-        "1/56 per Blood Moon kill"
+        "1/224"
       ],
       [
         "Blue moon helm",
-        "1/56 per Blue Moon kill"
+        "1/224"
       ],
       [
         "Blue moon chestplate",
-        "1/56 per Blue Moon kill"
+        "1/224"
       ],
       [
         "Blue moon tassets",
-        "1/56 per Blue Moon kill"
+        "1/224"
       ],
       [
         "Eclipse moon helm",
-        "1/56 per Eclipse Moon kill"
+        "1/224"
       ],
       [
         "Eclipse moon chestplate",
-        "1/56 per Eclipse Moon kill"
+        "1/224"
       ],
       [
         "Eclipse moon tassets",
-        "1/56 per Eclipse Moon kill"
+        "1/224"
       ],
       [
         "Dual macuahuitl",
-        "1/56 Eclipse Moon"
+        "1/224"
       ],
       [
         "Eclipse atlatl",
-        "1/56 Eclipse Moon"
+        "1/224"
       ]
     ],
     "kc": 0
@@ -4882,8 +4886,9 @@ const SPINE_DATA = [
     "order": 327,
     "name": "Medium Karamja Diary",
     "type": "Diary",
-    "questPrereqs": "Jungle Potion; Shilo Village; Tai Bwo Wannai Trio; Zogre Flesh Eaters",
-    "skillReqs": "Agility 52; Cooking 30; Crafting 35; Farming 30; Fishing 65; Herblore 15; Mining 40; Slayer 42; Strength 50; Thieving 50",
+    "questPrereqs": "The Grand Tree; Shilo Village; Dragon Slayer I (started); Tai Bwo Wannai Trio (started)",
+    "skillReqs": "Mining 40 (boostable); Agility 32 (boostable); Herblore 3 (boostable); Fishing 65 (boostable); Cooking 16 (boostable); Crafting 20 (boostable); Woodcutting 50 (boostable); Farming 27 (boostable); Hunter 41 (boostable); Quest points 32",
+    "otherReqs": "Reach 100% Tai Bwo Wannai Cleanup favour",
     "qp": 0,
     "info": "Rewards Karamja gloves 2: unlimited teleport to Shilo Village gem store. Use admiral pie to boost Fishing to 65. Use antique lamp on Slayer.",
     "location": "Karamja",
@@ -4894,8 +4899,9 @@ const SPINE_DATA = [
     "order": 328,
     "name": "Medium Wilderness Diary",
     "type": "Diary",
-    "questPrereqs": "",
-    "skillReqs": "Agility 60; Fishing 55; Magic 60; Mining 55; Ranged 50; Slayer 55; Woodcutting 60",
+    "questPrereqs": "Enter the Abyss; Between a Rock... (started)",
+    "skillReqs": "Mining 55 (boostable); Agility 52 (boostable); Smithing 50 (boostable); Magic 60 (boostable); Woodcutting 61 (unboostable); Slayer 50 (boostable)",
+    "otherReqs": "Access to the Wilderness God Wars Dungeon",
     "qp": 0,
     "info": "Rewards Wilderness sword 2: teleport to Fountain of Rune for unlimited jewellery recharging. Use antique lamp on Slayer.",
     "location": "Wilderness",
@@ -5219,7 +5225,7 @@ const SPINE_DATA = [
     "location": "Ardeaglais, Wyrmscraig",
     "entryType": "boss",
     "bossTier": "Elite tier",
-    "notableDrops": ["Hallowfell", "Jar of Light", "Ardeaglais teleport", "Granite dust", "Aggy"],
+    "notableDrops": [["Hallowfell", "1/127"], ["Jar of Light", "1/1000"], ["Ardeaglais teleport", "1/25"], ["Granite dust", "Always"], ["Aggy", "1/2000"]],
     "kc": 0
   },
   {
@@ -6274,7 +6280,7 @@ const SPINE_DATA = [
     "location": "Vampyrium",
     "entryType": "boss",
     "bossTier": "Master tier",
-    "notableDrops": ["Elder venator fang", "Crimson kisten", "Maggot marquess"],
+    "notableDrops": [["Elder venator fang", "1/340"], ["Crimson kisten", "1/520"], ["Maggot marquess", "1/3500"]],
     "kc": 0
   },
   {
@@ -6317,8 +6323,8 @@ const SPINE_DATA = [
     "order": 398,
     "name": "Hard Ardougne Diary",
     "type": "Diary",
-    "questPrereqs": "Biohazard; Legends Quest; Mournings End II; Underground Pass; various",
-    "skillReqs": "Agility 56; Construction 65; Crafting 70; Farming 70; Fishing 68; Herblore 45; Magic 68; RC 65; Slayer 50; Smithing 55; Thieving 72; WC 61",
+    "questPrereqs": "Enlightened Journey; The Hand in the Sand; Legends' Quest; Monkey Madness I; Mourning's End Part II; Rune Mysteries; Tower of Life; Watchtower; Fairytale II - Cure a Queen (started); Sea Slug (started)",
+    "skillReqs": "Mining 52 (boostable); Strength 50 (boostable); Agility 56 (boostable); Smithing 68 (boostable); Herblore 45 (boostable); Fishing 53 (boostable); Ranged 60 (boostable); Thieving 72 (boostable); Cooking 53 (boostable); Prayer 42 (boostable); Crafting 50 (boostable); Firemaking 50 (boostable); Magic 66 (boostable); Fletching 5 (boostable); Woodcutting 50 (boostable); Runecraft 65 (boostable); Farming 70 (boostable); Construction 50 (boostable); Hunter 59 (boostable); Quest points 107",
     "qp": 0,
     "info": "Hard tier. Notable: 10% pickpocket boost worldwide (Ardy cloak 3), unlimited Ardougne farming teleports.",
     "location": "",
@@ -6329,10 +6335,10 @@ const SPINE_DATA = [
     "order": 399,
     "name": "Hard Desert Diary",
     "type": "Diary",
-    "questPrereqs": "Desert Treasure I; The Feud; Enakhras Lament; Contact; various desert quests",
-    "skillReqs": "Agility 70; Crafting 50; Fletching 55; Firemaking 65; Magic 68; Ranged 70; Slayer 75; Thieving 65; WC 55",
+    "questPrereqs": "Contact!; Desert Treasure I; Dream Mentor; Eagles' Peak; Enakhra's Lament; The Feud; The Golem; Spirits of the Elid; Kalphite Queen defeated",
+    "skillReqs": "Attack 50 (boostable); Mining 60 (unboostable); Agility 70 (boostable); Smithing 68 (boostable); Defence 40 (unboostable); Herblore 36 (boostable); Ranged 40 (unboostable); Thieving 65 (boostable); Prayer 43 (unboostable); Crafting 61 (unboostable); Firemaking 60 (boostable); Magic 68 (boostable); Fletching 10 (boostable); Woodcutting 55 (unboostable); Slayer 65 (boostable); Construction 20 (boostable); Hunter 47 (boostable); Combat level 85",
     "qp": 0,
-    "info": "Hard tier. Slayer 75 for Dust Devil. Notable: Desert Amulet 3 (unlimited Nardah teleports), Kalphite Queen shortcut.",
+    "info": "Hard tier. Notable: Desert Amulet 3 (unlimited Nardah teleports), Kalphite Queen shortcut.",
     "location": "",
     "entryType": "activity",
     "bossTier": ""
@@ -6367,8 +6373,9 @@ const SPINE_DATA = [
     "order": 402,
     "name": "Hard Falador Diary",
     "type": "Diary",
-    "questPrereqs": "Rum Deal; Grim Tales; Wanted; various Falador quests",
-    "skillReqs": "Agility 59; Farming 70; Fishing 53; Herblore 52; Mining 60; Prayer 70; RC 56; Slayer 72; Smithing 68; Strength 65; Thieving 58; WC 71",
+    "questPrereqs": "Doric's Quest; Grim Tales; Heroes' Quest; The Knight's Sword; Skippy and the Mogres; The Slug Menace; Ratcatchers (started); Giant Mole defeated",
+    "skillReqs": "Mining 60 (boostable); Strength 37 (boostable); Agility 59 (boostable); Smithing 13 (boostable); Defence 50 (boostable); Herblore 52 (boostable); Fishing 53 (boostable); Ranged 19 (boostable); Thieving 58 (boostable); Cooking 53 (boostable); Prayer 70 (unboostable); Crafting 40 (boostable); Firemaking 49 (boostable); Magic 37 (boostable); Woodcutting 71 (boostable); Runecraft 56 (boostable); Slayer 72 (boostable); Farming 45 (boostable); Construction 16 (boostable); Quest points 55",
+    "otherReqs": "Access to the Warriors' Guild; Acquire a prospector helmet from the Motherlode Mine",
     "qp": 0,
     "info": "Hard tier. Notable: Falador Shield 3 (daily full prayer restore, mole locator, noted mole drops).",
     "location": "",
@@ -6418,8 +6425,8 @@ const SPINE_DATA = [
     "order": 406,
     "name": "Hard Fremennik Diary",
     "type": "Diary",
-    "questPrereqs": "The Fremennik Isles; The Fremennik Trials; Lunar Diplomacy; various",
-    "skillReqs": "Agility 56; Construction 57; Crafting 61; Fishing 53; Herblore 66; Hunter 55; Magic 72; Mining 50; RC 44; Slayer 72; Smithing 65; Thieving 75; WC 56",
+    "questPrereqs": "Between a Rock...; Eadgar's Ruse; Eagles' Peak; Horror from the Deep; Lunar Diplomacy; Throne of Miscellania; Fairytale II - Cure a Queen (started); The Giant Dwarf (started); The Fremennik Isles (started); Olaf's Quest (started)",
+    "skillReqs": "Mining 70 (boostable); Agility 35 (boostable); Smithing 60 (unboostable); Defence 40 (unboostable); Herblore 66 (boostable); Fishing 53 (boostable); Thieving 75 (boostable); Cooking 53 (boostable); Crafting 61 (unboostable); Firemaking 49 (unboostable); Magic 72 (boostable); Woodcutting 56 (boostable); Slayer 47 (boostable); Construction 37 (boostable); Hunter 55 (boostable); Quest points 55",
     "qp": 0,
     "info": "Hard tier. Thieving 75 for Keldagrim gem stall. Notable: Rellekka course +10k XP/hr, tan leather + recharge dragonstone spells.",
     "location": "",
@@ -6430,8 +6437,9 @@ const SPINE_DATA = [
     "order": 407,
     "name": "Hard Kandarin Diary",
     "type": "Diary",
-    "questPrereqs": "Grim Tales; A Souls Bane; Legends Quest; various Kandarin quests",
-    "skillReqs": "Agility 60; Construction 50; Farming 65; Fishing 70; Fletching 70; Herblore 69; Hunter 69; Magic 64; Smithing 65; Strength 60; Thieving 55; WC 60",
+    "questPrereqs": "Alfred Grimhand's Barcrawl; Desert Treasure I (started); Fairytale II - Cure a Queen (started); Elemental Workshop II (started); Knight Waves Training Grounds (miniquest)",
+    "skillReqs": "Attack 20 (boostable); Mining 30 (boostable); Strength 50 (boostable); Agility 60 (boostable); Smithing 75 (boostable); Defence 70 (unboostable); Herblore 48 (boostable); Fishing 70 (boostable); Ranged 40 (boostable); Thieving 53 (boostable); Cooking 43 (boostable); Prayer 70 (unboostable); Crafting 31 (boostable); Firemaking 65 (boostable); Magic 56 (boostable); Fletching 70 (boostable); Woodcutting 60 (boostable); Farming 26 (boostable); Construction 50 (unboostable); Quest points 12",
+    "otherReqs": "Access to Barbarian Fishing, Firemaking, and Smithing; Defeat the Penance Queen and complete Barbarian Assault",
     "qp": 0,
     "info": "Hard tier. Fishing 70 for manta ray at Fishing Trawler. Notable: Seers course teleport, increased marks of grace.",
     "location": "",
@@ -6442,10 +6450,11 @@ const SPINE_DATA = [
     "order": 408,
     "name": "Hard Karamja Diary",
     "type": "Diary",
-    "questPrereqs": "Jungle Potion; Shilo Village; Tai Bwo Wannai Trio; Legends Quest; various",
-    "skillReqs": "Agility 53; Farming 65; Fishing 65; Herblore 87; Hunter 50; Mining 40; Ranged 42; RC 42; Slayer 50; Strength 50; Thieving 50; WC 55",
+    "questPrereqs": "The Grand Tree; Tai Bwo Wannai Trio; Legends' Quest (started)",
+    "skillReqs": "Mining 52 (boostable); Strength 50 (boostable); Agility 53 (boostable); Smithing 40 (boostable); Herblore 25 (boostable); Fishing 65 (boostable); Ranged 42 (boostable); Thieving 50 (boostable); Cooking 53 (boostable); Crafting 50 (boostable); Magic 59 (boostable); Woodcutting 50 (boostable); Runecraft 44 (boostable); Slayer 50 (boostable); Farming 27 (boostable); Hunter 41 (boostable); Combat level 100; Quest points 107",
+    "otherReqs": "Defeat a Ket-Zek in the TzHaar Fight Cave on the 31st wave; Reach 100% Tai Bwo Wannai Cleanup favour",
     "qp": 0,
-    "info": "Hard tier. Herblore 87 is highest req (mix Zulrah potion). Notable: Karamja Gloves 3 (gem rock mine access, Duradel noted gem drops).",
+    "info": "Hard tier. Notable: Karamja Gloves 3 (gem rock mine access, Duradel noted gem drops).",
     "location": "",
     "entryType": "activity",
     "bossTier": ""
@@ -6454,10 +6463,11 @@ const SPINE_DATA = [
     "order": 409,
     "name": "Hard Kourend & Kebos Diary",
     "type": "Diary",
-    "questPrereqs": "Architectural Alliance; Depths of Despair; Client of Kourend; various",
-    "skillReqs": "Agility 62; Farming 65; Fishing 50; Herblore 66; Hunter 55; Magic 60; Mining 65; RC 66; Slayer 60; Strength 60; Thieving 49; WC 60",
+    "questPrereqs": "The Ascent of Arceuus; The Depths of Despair; Dream Mentor; The Forsaken Tower; The Queen of Thieves; Tale of the Righteous; Fairytale II - Cure a Queen (started); Eagles' Peak (started)",
+    "skillReqs": "Mining 65 (boostable); Strength 16 (boostable); Agility 49 (boostable); Smithing 70 (boostable); Defence 40 (boostable); Herblore 31 (boostable); Fishing 43 (boostable); Thieving 49 (boostable); Crafting 61 (unboostable); Firemaking 50 (boostable); Magic 66 (boostable); Fletching 25 (boostable); Woodcutting 60 (boostable); Slayer 62 (boostable); Farming 74 (boostable); Construction 30 (boostable); Hunter 53 (boostable); Combat level 85",
+    "otherReqs": "Defeat a Lizardman Shaman in the Lizardman Temple",
     "qp": 0,
-    "info": "Hard tier. RC 66 for soul runes. Notable: Xeric Amulet (t) extra charge storage.",
+    "info": "Hard tier. Notable: Xeric Amulet (t) extra charge storage.",
     "location": "",
     "entryType": "activity",
     "bossTier": ""
@@ -6479,8 +6489,9 @@ const SPINE_DATA = [
     "order": 411,
     "name": "Hard Lumbridge & Draynor Diary",
     "type": "Diary",
-    "questPrereqs": "Lost City; Haunted Mine; Tears of Guthix; Recipe for Disaster",
-    "skillReqs": "Agility 46; Construction 50; Crafting 70; Farming 65; Magic 60; Mining 55; Prayer 52; RC 56; Slayer 50; Smithing 58; Thieving 53; WC 50",
+    "questPrereqs": "Animal Magnetism; Another Slice of H.A.M.; All Recipe for Disaster subquests; Rune Mysteries; Tears of Guthix; Fairytale II - Cure a Queen (started)",
+    "skillReqs": "Mining 50 (boostable); Strength 19 (boostable); Agility 46 (boostable); Smithing 40 (boostable); Herblore 25 (boostable); Fishing 53 (boostable); Ranged 50 (unboostable); Thieving 53 (boostable); Cooking 70 (boostable); Prayer 52 (unboostable); Crafting 70 (boostable); Firemaking 65 (boostable); Magic 60 (boostable); Fletching 10 (boostable); Woodcutting 57 (boostable); Runecraft 59 (boostable); Slayer 18 (boostable); Farming 63 (boostable); Hunter 42 (boostable); Combat level 70; Quest points 175",
+    "otherReqs": "Access to the Bones to Peaches spell from the Mage Training Arena",
     "qp": 0,
     "info": "Hard tier. Crafting 70 for amulet of power from scratch. Notable: Explorer Ring 3 (unlimited cabbage teleports, 10% more Tears of Guthix XP).",
     "location": "",
@@ -6491,8 +6502,8 @@ const SPINE_DATA = [
     "order": 412,
     "name": "Hard Morytania Diary",
     "type": "Diary",
-    "questPrereqs": "Desert Treasure I; Haunted Mine; In Aid of the Myreque; Kings Ransom; started Great Brain Robbery",
-    "skillReqs": "Agility 71; Construction 50; Defence 70; Farming 53; Firemaking 50; Magic 66; Mining 55; Prayer 70; Slayer 58; Smithing 50; Thieving 53; WC 50",
+    "questPrereqs": "Desert Treasure I; Dwarf Cannon; Ghosts Ahoy; In Aid of the Myreque; Lair of Tarn Razorlor; The Great Brain Robbery (started); Knight Waves Training Grounds (miniquest)",
+    "skillReqs": "Attack 20 (boostable); Mining 55 (boostable); Agility 71 (boostable); Smithing 50 (unboostable); Defence 70 (unboostable); Herblore 22 (boostable); Fishing 50 (boostable); Ranged 40 (unboostable); Thieving 53 (unboostable); Cooking 40 (boostable); Prayer 70 (unboostable); Crafting 45 (unboostable); Firemaking 50 (boostable); Magic 66 (boostable); Fletching 10 (boostable); Woodcutting 50 (boostable); Slayer 58 (boostable); Farming 53 (boostable); Construction 50 (boostable); Hunter 29 (boostable); Combat level 20; Quest points 12",
     "qp": 0,
     "info": "Hard tier. Agility 71 for Slayer Tower chain. Notable: Bonecrusher (half prayer XP on kill), 50% more Barrows runes, 7.5% Slayer Tower bonus XP.",
     "location": "",
@@ -6516,10 +6527,11 @@ const SPINE_DATA = [
     "order": 414,
     "name": "Hard Varrock Diary",
     "type": "Diary",
-    "questPrereqs": "Priest in Peril; Garden of Tranquility; Dream Mentor; various Varrock quests",
-    "skillReqs": "Agility 51; Crafting 54; Farming 68; Herblore 45; Magic 54; Mining 68; Prayer 52; RC 54; Smithing 70; Thieving 53; WC 60",
+    "questPrereqs": "Desert Treasure I; Enlightened Journey; Garden of Tranquillity; Gertrude's Cat; Rune Mysteries; A Soul's Bane; Tree Gnome Village",
+    "skillReqs": "Mining 15 (boostable); Agility 51 (boostable); Smithing 20 (boostable); Herblore 10 (boostable); Fishing 20 (boostable); Ranged 40 (boostable); Thieving 53 (boostable); Prayer 52 (boostable); Crafting 36 (boostable); Firemaking 60 (boostable); Magic 54 (boostable); Fletching 10 (boostable); Woodcutting 60 (boostable); Runecraft 9 (boostable); Farming 68 (boostable); Construction 50 (boostable); Hunter 66 (unboostable); Combat level 40; Quest points 32",
+    "otherReqs": "Own a Jagex Account, or set up the older RuneScape Authenticator; Reach 153 kudos with the Varrock Museum",
     "qp": 0,
-    "info": "Hard tier. Smithing 70, Mining 68 for rune ore. Notable: Varrock Armour 3, cooking guild bank.",
+    "info": "Hard tier. Notable: Varrock Armour 3, cooking guild bank.",
     "location": "",
     "entryType": "activity",
     "bossTier": ""
@@ -6528,8 +6540,9 @@ const SPINE_DATA = [
     "order": 415,
     "name": "Hard Western Provinces Diary",
     "type": "Diary",
-    "questPrereqs": "Roving Elves; Swan Song; Monkey Madness I; Regicide; Big Chompy Bird Hunting; Tree Gnome Village; started Mournings End Part I; freed Awowogei (RFD); 175+ chompy kills",
-    "skillReqs": "Agility 50; Construction 65; Cooking 62; Farming 68; Fishing 62; Hunter 69; Magic 64; Mining 70; Ranged 70; Thieving 75; WC 50; Combat 100",
+    "questPrereqs": "Eagles' Peak; The Eyes of Glouphrie; Recipe for Disaster/Freeing King Awowogei; Swan Song; Mourning's End Part I (started); Zulrah defeated",
+    "skillReqs": "Mining 70 (boostable); Agility 56 (boostable); Smithing 45 (boostable); Herblore 18 (boostable); Fishing 62 (boostable); Ranged 70 (unboostable); Thieving 75 (boostable); Cooking 70 (boostable); Crafting 40 (boostable); Firemaking 50 (boostable); Magic 66 (boostable); Fletching 20 (boostable); Woodcutting 50 (boostable); Farming 68 (boostable); Construction 65 (boostable); Hunter 69 (boostable); Combat level 100; Quest points 100",
+    "otherReqs": "Reach 300 chompy or jubbly bird kills",
     "qp": 0,
     "info": "Hard tier. Combat 100 for Veteran Pest Control. Thieving 75 to pickpocket a gnome. Ranged 70 to kill elf with crystal bow. Notable: red chinchompa hunting ground, elite void upgrade access, crystal halberd from Islwyn.",
     "location": "",
@@ -6553,10 +6566,11 @@ const SPINE_DATA = [
     "order": 417,
     "name": "Hard Wilderness Diary",
     "type": "Diary",
-    "questPrereqs": "Desert Treasure I; Mage Arena I; various wilderness quests",
-    "skillReqs": "Agility 60; Fishing 67; Magic 75; Mining 60; Ranged 70; RC 65; Slayer 67; Smithing 60; Strength 60; WC 60",
+    "questPrereqs": "Death Plateau; Enter the Abyss; Mage Arena I; Between a Rock... (started); Chaos Elemental defeated; Crazy Archaeologist defeated; Chaos Fanatic defeated; Scorpia defeated",
+    "skillReqs": "Mining 55 (boostable); Agility 64 (boostable); Smithing 75 (boostable); Fishing 53 (boostable); Magic 66 (boostable); Woodcutting 61 (unboostable); Slayer 68 (boostable); Hunter 67 (boostable)",
+    "otherReqs": "Access to at least one of the three god spells; Access to the Wilderness God Wars Dungeon",
     "qp": 0,
-    "info": "Hard tier. Magic 75 for Ice Barrage. Combat 100 recommended. Notable: Wilderness Sword 3.",
+    "info": "Hard tier. Combat 100 recommended. Notable: Wilderness Sword 3.",
     "location": "",
     "entryType": "activity",
     "bossTier": ""
@@ -6589,8 +6603,9 @@ const SPINE_DATA = [
     "order": 420,
     "name": "Elite Ardougne Diary",
     "type": "Diary",
-    "questPrereqs": "Song of the Elves; Desert Treasure I; Haunted Mine; Mournings End II; various",
-    "skillReqs": "Agility 90; Cooking 91; Crafting 35; Farming 85; Firemaking 50; Fishing 81; Fletching 69; Magic 94; Ranged 40; Smithing 91; Thieving 82",
+    "questPrereqs": "Desert Treasure I; Enlightened Journey; The Hand in the Sand; Haunted Mine; Legends' Quest; Monkey Madness I; Mourning's End Part II; Rune Mysteries; Tower of Life; Watchtower; Fairytale II - Cure a Queen (started); Sea Slug (started)",
+    "skillReqs": "Mining 52 (boostable); Strength 50 (boostable); Agility 90 (boostable); Smithing 91 (boostable); Herblore 45 (boostable); Fishing 81 (unboostable); Ranged 60 (boostable); Thieving 82 (boostable); Cooking 91 (boostable); Prayer 42 (boostable); Crafting 50 (boostable); Firemaking 50 (boostable); Magic 94 (boostable); Fletching 69 (boostable); Woodcutting 50 (boostable); Runecraft 65 (boostable); Farming 85 (boostable); Construction 50 (boostable); Hunter 59 (boostable); Quest points 107",
+    "otherReqs": "Reach 800,000 Nightmare Zone points (or 400,000 with the hard tier of the Combat Achievements)",
     "qp": 0,
     "info": "Elite tier. Magic 94 for Ice Barrage. Notable: Ardougne Cloak 4 (best-in-slot prayer cape, unlimited farming teleports, 84 sand buckets/day).",
     "location": "",
@@ -6601,8 +6616,9 @@ const SPINE_DATA = [
     "order": 421,
     "name": "Elite Desert Diary",
     "type": "Diary",
-    "questPrereqs": "Desert Treasure I; Contact; Enakhras Lament; various desert quests",
-    "skillReqs": "Agility 80; Crafting 85; Fletching 95; Firemaking 76; Magic 90; Mining 85; Prayer 80; RC 90; Slayer 75; Thieving 91; WC 82",
+    "questPrereqs": "Contact!; Desert Treasure I; Dream Mentor; Eagles' Peak; Enakhra's Lament; The Feud; The Golem; Spirits of the Elid; Kalphite Queen defeated",
+    "skillReqs": "Attack 50 (boostable); Mining 60 (unboostable); Agility 70 (boostable); Smithing 68 (boostable); Defence 40 (unboostable); Herblore 36 (boostable); Ranged 40 (unboostable); Thieving 91 (unboostable); Cooking 85 (boostable); Prayer 85 (unboostable); Crafting 61 (unboostable); Firemaking 60 (boostable); Magic 94 (boostable); Fletching 95 (boostable); Woodcutting 55 (unboostable); Slayer 65 (boostable); Construction 78 (boostable); Hunter 47 (boostable); Combat level 85",
+    "otherReqs": "Defeat the Kalphite Queen and obtain her (tattered) head; Open the Grand Gold Chest in the final room of Pyramid Plunder",
     "qp": 0,
     "info": "Elite tier. Fletching 95 for dragon darts. Thieving 91 unboostable. Notable: Desert Amulet 4 (unlimited Nardah teleport + infinite prayer/run/spec restore at statuette).",
     "location": "",
@@ -6613,8 +6629,9 @@ const SPINE_DATA = [
     "order": 422,
     "name": "Elite Falador Diary",
     "type": "Diary",
-    "questPrereqs": "Quest cape (or 99 in any skill, or all music tracks unlocked)",
-    "skillReqs": "Agility 80; Construction 82; Crafting 77; Farming 91; Herblore 81; Mining 72; Prayer 74; RC 88; Smithing 89; Strength 80; Thieving 80; WC 75",
+    "questPrereqs": "Doric's Quest; Grim Tales; Heroes' Quest; The Knight's Sword; Skippy and the Mogres; The Slug Menace; Ratcatchers (started); Giant Mole defeated",
+    "skillReqs": "Mining 60 (boostable); Strength 37 (boostable); Agility 80 (boostable); Smithing 13 (boostable); Defence 50 (boostable); Herblore 81 (boostable); Fishing 53 (boostable); Ranged 19 (boostable); Thieving 58 (boostable); Cooking 53 (boostable); Prayer 70 (unboostable); Crafting 40 (boostable); Firemaking 49 (boostable); Magic 37 (boostable); Woodcutting 75 (boostable); Runecraft 88 (boostable); Slayer 72 (boostable); Farming 91 (boostable); Construction 16 (boostable); Quest points 55",
+    "otherReqs": "Access to the Warriors' Guild; Reach the rank of White Knight Master; Acquire a prospector helmet from the Motherlode Mine; Completion of all quests, discovery of all music tracks, or level 99 in any skill",
     "qp": 0,
     "info": "Elite tier. Unique requirement: quest cape OR 99 in any skill OR all music tracks. Farming 91. Notable: Falador Shield 4 (unlimited daily prayer restore), disease-free Falador tree patch.",
     "location": "",
@@ -6625,10 +6642,10 @@ const SPINE_DATA = [
     "order": 423,
     "name": "Elite Fremennik Diary",
     "type": "Diary",
-    "questPrereqs": "Lunar Diplomacy; Dream Mentor; The Fremennik Exiles; various",
-    "skillReqs": "Agility 80; Construction 72; Crafting 80; Fishing 76; Herblore 84; Hunter 76; Magic 80; Mining 72; Prayer 85; RC 82; Slayer 83; Smithing 77; Strength 70; Thieving 80; WC 80",
+    "questPrereqs": "Between a Rock...; Eadgar's Ruse; Eagles' Peak; Horror from the Deep; Lunar Diplomacy; Throne of Miscellania; Fairytale II - Cure a Queen (started); The Giant Dwarf (started); Olaf's Quest (started); Dagannoth Kings defeated; Commander Zilyana defeated; General Graardor defeated; Kree'arra defeated; K'ril Tsutsaroth defeated",
+    "skillReqs": "Hitpoints 70 (unboostable); Mining 70 (boostable); Strength 70 (unboostable); Agility 80 (boostable); Smithing 60 (unboostable); Defence 40 (unboostable); Herblore 66 (boostable); Fishing 53 (boostable); Ranged 70 (unboostable); Thieving 75 (boostable); Cooking 53 (boostable); Crafting 80 (boostable); Firemaking 49 (unboostable); Magic 72 (boostable); Woodcutting 56 (boostable); Runecraft 82 (boostable); Slayer 83 (boostable); Construction 37 (boostable); Hunter 55 (boostable); Quest points 55",
     "qp": 0,
-    "info": "Elite tier. Prayer 85 unboostable. Slayer 83 for Dagannoth Kings. Notable: Sea Boots 4 (noted DK bones, no Seal of Passage, unlimited Rellekka teleport).",
+    "info": "Elite tier. Slayer 83 for Dagannoth Kings. Notable: Sea Boots 4 (noted DK bones, no Seal of Passage, unlimited Rellekka teleport).",
     "location": "",
     "entryType": "activity",
     "bossTier": ""
@@ -6637,8 +6654,9 @@ const SPINE_DATA = [
     "order": 424,
     "name": "Elite Kandarin Diary",
     "type": "Diary",
-    "questPrereqs": "Legends Quest; Grim Tales; Dream Mentor; Mournings End II; various",
-    "skillReqs": "Agility 90; Construction 78; Crafting 87; Farming 80; Fishing 76; Fletching 87; Herblore 87; Hunter 80; Magic 87; Mining 72; RC 82; Smithing 90; Strength 80; Thieving 82; WC 82",
+    "questPrereqs": "Alfred Grimhand's Barcrawl; Family Crest; Lunar Diplomacy; Desert Treasure I (started); Fairytale II - Cure a Queen (started); Elemental Workshop II (started); Knight Waves Training Grounds (miniquest)",
+    "skillReqs": "Attack 20 (boostable); Mining 60 (unboostable); Strength 50 (boostable); Agility 60 (boostable); Smithing 90 (boostable); Defence 70 (unboostable); Herblore 86 (boostable); Fishing 76 (boostable); Ranged 40 (boostable); Thieving 53 (boostable); Cooking 80 (boostable); Prayer 70 (unboostable); Crafting 85 (boostable); Firemaking 85 (boostable); Magic 87 (boostable); Fletching 70 (boostable); Woodcutting 60 (boostable); Farming 79 (boostable); Construction 50 (unboostable); Quest points 12",
+    "otherReqs": "Access to Barbarian Fishing, Firemaking, Smithing, and Herblore; Defeat the Penance Queen and acquire level 5 in all Barbarian Assault roles",
     "qp": 0,
     "info": "Elite tier. Smithing 90. Notable: Kandarin Headgear 4 (increased barbarian fishing XP, 15% more marks of grace on Seers course).",
     "location": "",
@@ -6649,8 +6667,9 @@ const SPINE_DATA = [
     "order": 425,
     "name": "Elite Karamja Diary",
     "type": "Diary",
-    "questPrereqs": "Legends Quest; Shilo Village; various; Fire Cape required",
-    "skillReqs": "Agility 70; Farming 72; Fishing 70; Herblore 87; Hunter 74; Magic 68; Mining 40; RC 91; Ranged 70; Slayer 75; Strength 70; Thieving 65; WC 75",
+    "questPrereqs": "The Grand Tree; Tai Bwo Wannai Trio; Legends' Quest (started); TzTok-Jad defeated",
+    "skillReqs": "Mining 52 (boostable); Strength 50 (boostable); Agility 53 (boostable); Smithing 40 (boostable); Herblore 87 (boostable); Fishing 65 (boostable); Ranged 42 (boostable); Thieving 50 (boostable); Cooking 53 (boostable); Crafting 50 (boostable); Magic 59 (boostable); Woodcutting 50 (boostable); Runecraft 91 (boostable); Slayer 50 (boostable); Farming 72 (boostable); Hunter 41 (boostable); Combat level 100; Quest points 107",
+    "otherReqs": "Reach 100% Tai Bwo Wannai Cleanup favour",
     "qp": 0,
     "info": "Elite tier. RC 91 for double nature runes (boostable to 86 with raiments). Fire Cape required. Notable: Karamja Gloves 4 (private gem mine, unlimited gem rock teleport).",
     "location": "",
@@ -6658,38 +6677,14 @@ const SPINE_DATA = [
     "bossTier": ""
   },
   {
-    "order": 426,
-    "name": "Elite Kourend & Kebos Diary",
-    "type": "Diary",
-    "questPrereqs": "Architectural Alliance; A Kingdom Divided; various; Chambers of Xeric completion",
-    "skillReqs": "Agility 74; Construction 75; Farming 78; Fishing 82; Herblore 78; Hunter 77; Magic 76; Mining 77; RC 91; Slayer 95; Smithing 80; Strength 74; Thieving 84; WC 90",
-    "qp": 0,
-    "info": "Elite tier. Slayer 95 for Hydra (boostable from 90 with wild pie). WC 90 for redwood. Notable: Rada Blessing 4 (5 daily teleports).",
-    "location": "",
-    "entryType": "activity",
-    "bossTier": ""
-  },
-  {
-    "order": 427,
-    "name": "Rada's Blessing 4",
-    "type": "Unlock",
-    "questPrereqs": "Elite Kourend & Kebos Diary (extensive quest and skill reqs)",
-    "skillReqs": "Farming 95; Fishing 85; Mining 90; Woodcutting 90; Slayer 93; various others",
-    "qp": 0,
-    "info": "Reward from completing the Elite Kourend & Kebos Diary \u2014 one of the hardest achievement diaries in the game. | Unlimited teleports to Kourend Woodland and Mount Karuulm (Alchemical Hydra). Ash Sanctifier gives full Prayer XP. 10% chance to not consume Hallowed Sepulchre run energy. Additional farming patch access. Coveted diary reward for any dedicated Zeah player.",
-    "location": "",
-    "entryType": "unlock",
-    "bossTier": "",
-    "unlockCategory": "Teleport / Prayer Bonus"
-  },
-  {
     "order": 428,
     "name": "Elite Lumbridge & Draynor Diary",
     "type": "Diary",
-    "questPrereqs": "Song of the Elves; Desert Treasure I; Dream Mentor; Legends Quest; various",
-    "skillReqs": "Agility 70; Crafting 80; Farming 74; Firemaking 85; Herblore 85; Magic 87; Mining 82; Prayer 85; RC 76; Slayer 72; Smithing 88; Thieving 78; WC 75",
+    "questPrereqs": "All quests",
+    "skillReqs": "Attack 50 (boostable); Hitpoints 50 (unboostable); Mining 72 (boostable); Strength 70 (boostable); Agility 70 (unboostable); Smithing 88 (boostable); Defence 65 (unboostable); Herblore 70 (unboostable); Fishing 62 (boostable); Ranged 70 (boostable); Thieving 78 (boostable); Cooking 72 (boostable); Prayer 52 (unboostable); Crafting 70 (unboostable); Firemaking 75 (unboostable); Magic 75 (unboostable); Fletching 70 (unboostable); Woodcutting 75 (boostable); Runecraft 76 (boostable); Slayer 74 (unboostable); Farming 70 (unboostable); Construction 70 (unboostable); Hunter 70 (unboostable); Sailing 65 (unboostable); Combat level 85",
+    "otherReqs": "Access to the Bones to Peaches spell from the Mage Training Arena",
     "qp": 0,
-    "info": "Elite tier. Smithing 88. Magic 87 for lvl 6 enchant. Notable: Explorer Ring 4 (30 high alchs/day, no dramen staff at fairy rings, 3 run restores/day).",
+    "info": "Elite tier. Smithing 88. Notable: Explorer Ring 4 (30 high alchs/day, no dramen staff at fairy rings, 3 run restores/day).",
     "location": "",
     "entryType": "activity",
     "bossTier": ""
@@ -6698,8 +6693,9 @@ const SPINE_DATA = [
     "order": 429,
     "name": "Elite Varrock Diary",
     "type": "Diary",
-    "questPrereqs": "Dream Mentor; Rune Mysteries; The Tourist Trap; various",
-    "skillReqs": "Agility 66; Cooking 95; Farming 68; Fletching 81; Herblore 90; Magic 86; Mining 85; RC 78; Smithing 89; Thieving 58; WC 80",
+    "questPrereqs": "Desert Treasure I; Dream Mentor; Enlightened Journey; Garden of Tranquillity; Gertrude's Cat; A Soul's Bane; Tree Gnome Village",
+    "skillReqs": "Mining 60 (boostable); Agility 51 (boostable); Smithing 89 (boostable); Defence 40 (boostable); Herblore 90 (boostable); Fishing 20 (boostable); Ranged 40 (boostable); Thieving 53 (boostable); Cooking 95 (boostable); Prayer 52 (boostable); Crafting 61 (boostable); Firemaking 60 (boostable); Magic 86 (boostable); Fletching 81 (boostable); Woodcutting 60 (boostable); Runecraft 78 (boostable); Farming 68 (boostable); Construction 50 (boostable); Hunter 66 (boostable); Combat level 40; Quest points 32",
+    "otherReqs": "Own a Jagex Account, or set up the older RuneScape Authenticator; Reach 153 kudos with the Varrock Museum",
     "qp": 0,
     "info": "Elite tier. Cooking 95 for summer pie. Herblore 90. Smithing 89. Notable: Varrock Armour 4 (2 rune bars smelted at once, amethyst mining), 120 battlestaves/day from Zaff.",
     "location": "",
@@ -6710,8 +6706,9 @@ const SPINE_DATA = [
     "order": 430,
     "name": "Elite Western Provinces Diary",
     "type": "Diary",
-    "questPrereqs": "Monkey Madness I & II; Legends Quest; 300+ chompy kills; full Void Knight set",
-    "skillReqs": "Agility 80; Construction 78; Farming 75; Fishing 62; Fletching 80; Hunter 80; Magic 75; Ranged 80; RC 58; Slayer 93; Strength 80; Thieving 80",
+    "questPrereqs": "Eagles' Peak; The Eyes of Glouphrie; Recipe for Disaster/Freeing King Awowogei; Swan Song; Mourning's End Part I (started); Thermonuclear smoke devil defeated; Zulrah defeated; Void Knight Set",
+    "skillReqs": "Attack 42 (boostable); Hitpoints 42 (boostable); Mining 70 (boostable); Strength 42 (boostable); Agility 85 (boostable); Smithing 45 (boostable); Defence 42 (boostable); Herblore 18 (boostable); Fishing 62 (boostable); Ranged 70 (unboostable); Thieving 85 (boostable); Cooking 70 (boostable); Prayer 22 (boostable); Crafting 40 (boostable); Firemaking 50 (boostable); Magic 66 (boostable); Fletching 85 (boostable); Woodcutting 50 (boostable); Slayer 93 (unboostable); Farming 75 (boostable); Construction 65 (boostable); Hunter 69 (boostable); Combat level 100; Quest points 100",
+    "otherReqs": "Reach 1,000 chompy or jubbly bird kills",
     "qp": 0,
     "info": "Elite tier. Slayer 93 non-boostable. Full Void Knight set required. Often considered hardest elite overall. Notable: Western Banner 4 (free daily Zulrah resurrection).",
     "location": "",
@@ -6722,10 +6719,11 @@ const SPINE_DATA = [
     "order": 431,
     "name": "Elite Wilderness Diary",
     "type": "Diary",
-    "questPrereqs": "Desert Treasure I; Mage Arena II; Legends Quest; various",
-    "skillReqs": "Agility 60; Crafting 85; Fishing 85; Herblore 90; Magic 96; Mining 85; Prayer 85; Ranged 90; RC 91; Slayer 83; Smithing 90; Strength 85; Thieving 84; WC 90",
+    "questPrereqs": "Death Plateau; Desert Treasure I; Enter the Abyss; Mage Arena I; Between a Rock... (started); Callisto and Artio defeated; Venenatis and Spindel defeated; Vet'ion and Calvar'ion defeated; Chaos Elemental defeated; Crazy Archaeologist defeated; Chaos Fanatic defeated; Scorpia defeated",
+    "skillReqs": "Mining 85 (boostable); Agility 64 (boostable); Smithing 90 (boostable); Herblore 10 (boostable); Fishing 85 (boostable); Ranged 40 (boostable); Thieving 84 (boostable); Cooking 90 (boostable); Firemaking 75 (boostable); Magic 96 (boostable); Fletching 10 (boostable); Woodcutting 75 (boostable); Slayer 83 (boostable); Hunter 67 (boostable)",
+    "otherReqs": "Access to at least one of the three god spells; Access to the Wilderness God Wars Dungeon",
     "qp": 0,
-    "info": "Elite tier. Magic 96 for ice barrage (game's highest Magic req). RC 91. Herblore 90. Notable: Wilderness Sword 4 (unlimited Fountain of Rune teleports).",
+    "info": "Elite tier. Magic 96 for ice barrage (game's highest Magic req). Notable: Wilderness Sword 4 (unlimited Fountain of Rune teleports).",
     "location": "",
     "entryType": "activity",
     "bossTier": ""
@@ -6856,46 +6854,72 @@ const SPINE_DATA = [
     "notableDrops": [
       [
         "Twisted bow",
-        "~1/34.5 unique"
+        "1/30 of uniques"
       ],
       [
         "Twisted buckler",
-        "~1/17.25 unique"
+        "1/15 of uniques"
       ],
       [
         "Dragon claws",
-        "~1/23 unique"
+        "1/20 of uniques"
       ],
       [
         "Ancestral hat",
-        "~1/23"
+        "1/15 of uniques"
       ],
       [
         "Ancestral robe top",
-        "~1/23"
+        "1/15 of uniques"
       ],
       [
         "Ancestral robe bottom",
-        "~1/23"
+        "1/15 of uniques"
       ],
       [
         "Dexterous prayer scroll",
-        "~1/3.45"
+        "1/4.29 of uniques"
       ],
       [
         "Arcane prayer scroll",
-        "~1/3.45"
+        "1/4.29 of uniques"
       ],
       [
         "Elder maul",
-        "~1/34.5"
+        "1/30 of uniques"
       ],
       [
         "Kodai insignia",
-        "~1/34.5"
+        "1/30 of uniques"
       ]
     ],
     "kc": 0
+  },
+  {
+    "order": 426,
+    "name": "Elite Kourend & Kebos Diary",
+    "type": "Diary",
+    "questPrereqs": "The Ascent of Arceuus; The Depths of Despair; Dream Mentor; The Forsaken Tower; The Queen of Thieves; Tale of the Righteous; Fairytale II - Cure a Queen (started); Eagles' Peak (started); Chambers of Xeric completed; Skotizo defeated",
+    "skillReqs": "Mining 65 (boostable); Strength 16 (boostable); Agility 49 (boostable); Smithing 70 (boostable); Defence 40 (boostable); Herblore 31 (boostable); Fishing 82 (boostable); Thieving 49 (boostable); Cooking 84 (boostable); Crafting 61 (unboostable); Firemaking 50 (boostable); Magic 90 (boostable); Fletching 40 (boostable); Woodcutting 90 (boostable); Runecraft 77 (boostable); Slayer 95 (boostable); Farming 85 (boostable); Construction 30 (boostable); Hunter 53 (boostable); Combat level 85",
+    "otherReqs": "Defeat a Hydra in the Karuulm Slayer Dungeon; Defeat a Lizardman Shaman in the Lizardman Temple",
+    "qp": 0,
+    "info": "Elite tier. Slayer 95 for Hydra (boostable from 90 with wild pie). WC 90 for redwood. Notable: Rada Blessing 4 (5 daily teleports).",
+    "location": "",
+    "entryType": "activity",
+    "bossTier": ""
+  },
+  {
+    "order": 427,
+    "name": "Rada's Blessing 4",
+    "type": "Unlock",
+    "questPrereqs": "Elite Kourend & Kebos Diary (extensive quest and skill reqs)",
+    "skillReqs": "Farming 95; Fishing 85; Mining 90; Woodcutting 90; Slayer 93; various others",
+    "qp": 0,
+    "info": "Reward from completing the Elite Kourend & Kebos Diary \u2014 one of the hardest achievement diaries in the game. | Unlimited teleports to Kourend Woodland and Mount Karuulm (Alchemical Hydra). Ash Sanctifier gives full Prayer XP. 10% chance to not consume Hallowed Sepulchre run energy. Additional farming patch access. Coveted diary reward for any dedicated Zeah player.",
+    "location": "",
+    "entryType": "unlock",
+    "bossTier": "",
+    "unlockCategory": "Teleport / Prayer Bonus"
   },
   {
     "order": 437,
@@ -7079,31 +7103,31 @@ const SPINE_DATA = [
     "notableDrops": [
       [
         "Scythe of vitur (uncharged)",
-        "1/19"
+        "1/19 of uniques"
       ],
       [
         "Ghrazi rapier",
-        "1/9.5"
+        "1/9.5 of uniques"
       ],
       [
         "Sanguinesti staff (uncharged)",
-        "1/9.5"
+        "1/9.5 of uniques"
       ],
       [
         "Avernic defender hilt",
-        "1/2.375"
+        "1/2.38 of uniques"
       ],
       [
         "Justiciar faceguard",
-        "1/9.5 each"
+        "1/9.5 of uniques"
       ],
       [
         "Justiciar chestguard",
-        "1/9.5 each"
+        "1/9.5 of uniques"
       ],
       [
         "Justiciar legguards",
-        "1/9.5 each"
+        "1/9.5 of uniques"
       ],
       [
         "Lil' zik",
@@ -7155,10 +7179,11 @@ const SPINE_DATA = [
     "order": 446,
     "name": "Elite Morytania Diary",
     "type": "Diary",
-    "questPrereqs": "Desert Treasure I; A Taste of Hope; Theatre of Blood (must complete)",
-    "skillReqs": "Agility 73; Construction 70; Crafting 76; Defence 70; Farming 78; Firemaking 85; Fishing 96; Magic 74; Prayer 82; Slayer 88; Smithing 70; Strength 76; Thieving 97; WC 82",
+    "questPrereqs": "Desert Treasure I; Dwarf Cannon; Ghosts Ahoy; In Aid of the Myreque; Lair of Tarn Razorlor; Lunar Diplomacy; Shades of Mort'ton; The Great Brain Robbery (started); Knight Waves Training Grounds (miniquest)",
+    "skillReqs": "Attack 20 (boostable); Mining 60 (unboostable); Strength 76 (boostable); Agility 71 (boostable); Smithing 50 (unboostable); Defence 70 (unboostable); Herblore 22 (boostable); Fishing 96 (boostable); Ranged 40 (unboostable); Thieving 53 (unboostable); Cooking 40 (boostable); Prayer 70 (unboostable); Crafting 84 (boostable); Firemaking 80 (boostable); Magic 83 (boostable); Fletching 10 (boostable); Woodcutting 55 (unboostable); Slayer 85 (boostable); Farming 53 (boostable); Construction 50 (boostable); Hunter 29 (boostable); Combat level 20; Quest points 12",
+    "otherReqs": "Access to Barbarian Fishing; Open the Barrows chest while wearing a full Barrows set",
     "qp": 0,
-    "info": "Elite tier. Fishing 96 (bare-handed shark) and Thieving 97 (unboostable) among game's highest reqs. Requires ToB completion. Notable: Morytania Legs 4 (full prayer XP from bonecrusher, disease-free Harmony patch, 10% more Slayer Tower XP).",
+    "info": "Elite tier. Fishing 96 (bare-handed shark) is among the game's highest reqs. Notable: Morytania Legs 4 (full prayer XP from bonecrusher, disease-free Harmony patch, 10% more Slayer Tower XP).",
     "location": "",
     "entryType": "activity",
     "bossTier": ""
@@ -7513,31 +7538,31 @@ const SPINE_DATA = [
     "notableDrops": [
       [
         "Osmumten's fang",
-        "1/5.5"
+        "1/5.5 of uniques"
       ],
       [
         "Lightbearer",
-        "1/4.71"
+        "1/4.71 of uniques"
       ],
       [
         "Elidinis' ward",
-        "1/5.5"
+        "1/5.5 of uniques"
       ],
       [
         "Masori mask",
-        "1/8.25"
+        "1/8.25 of uniques"
       ],
       [
         "Masori body",
-        "1/8.25"
+        "1/8.25 of uniques"
       ],
       [
         "Masori chaps",
-        "1/8.25"
+        "1/8.25 of uniques"
       ],
       [
         "Tumeken's shadow (uncharged)",
-        "1/16.5"
+        "1/16.5 of uniques"
       ]
     ],
     "kc": 0
