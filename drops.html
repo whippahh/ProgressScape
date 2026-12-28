@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OSRS Drop Rate Calculator: Am I Dry? | ProgressScape</title>
+<meta name="description" content="OSRS drop rate calculator: your odds of a drop at your kill count, how many you should have had, and how dry or lucky you are.">
+<link rel="canonical" href="https://progressscape.net/drops.html">
+
+<meta property="og:type"         content="website">
+<meta property="og:url"          content="https://progressscape.net/drops.html">
+<meta property="og:title"        content="OSRS Drop Calculator">
+<meta property="og:description"  content="OSRS drop rate calculator: your odds of a drop at your kill count, how many you should have had, and how dry or lucky you are.">
+<meta property="og:image"        content="https://progressscape.net/og-image.png">
+<meta property="og:image:width"  content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt"    content="ProgressScape — OSRS Progression Tracker">
+<meta property="og:site_name"    content="ProgressScape">
+<meta property="og:locale"       content="en_GB">
+<meta name="twitter:card"        content="summary_large_image">
+<meta name="twitter:title"       content="OSRS Drop Calculator">
+<meta name="twitter:description" content="OSRS drop rate calculator: your odds of a drop at your kill count, how many you should have had, and how dry or lucky you are.">
+<meta name="twitter:image"       content="https://progressscape.net/og-image.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=MedievalSharp&family=Cinzel:wght@400;600;700&family=Source+Sans+3:wght@300;400;600&display=swap" rel="stylesheet">
+<script>
+(function(){try{var t=localStorage.getItem('ps_theme');
+if(!t)t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
+document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
+</script>
+<meta name="color-scheme" content="dark light">
+<link rel="stylesheet" href="shared.css">
+<!-- Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-8YXGC1W0GW"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-8YXGC1W0GW');
+</script>
+<style>
+  /* ===== DROP CALCULATOR (page-scoped) =====
+     "You" is marked with --dc-you and a text label, never colour alone. */
+  :root { --dc-dry:#e0624f; --dc-typ:#4f93e0; --dc-luck:#3fa564; --dc-you:#f0e8d0; --dc-dry-bg:rgba(224,98,79,.26); --dc-typ-bg:rgba(79,147,224,.30); --dc-luck-bg:rgba(63,165,100,.24); --dc-grid:rgba(255,255,255,.07); }
+  :root[data-theme="light"] { --dc-dry:#b03a26; --dc-typ:#2a66a8; --dc-luck:#2b7540; --dc-you:#241a08; --dc-dry-bg:rgba(176,58,38,.20); --dc-typ-bg:rgba(42,102,168,.20); --dc-luck-bg:rgba(43,117,64,.20); --dc-grid:rgba(60,40,0,.12); }
+  .dc-crumb { font-size:.88rem; margin-bottom:.4rem; } .dc-crumb a { color:var(--text-muted); text-decoration:none; } .dc-crumb a:hover { color:var(--gold); }
+  .dc-sub { color:var(--text-muted); margin:.35rem 0 1.4rem; }
+  .dc-card { margin-bottom:1.1rem; }
+
+  /* ---- Inputs ---- */
+  .dc-field { display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; position: relative; }
+  .dc-field label { font-size: 0.95rem; color: var(--text-muted); }
+  .dc-field input { background: var(--stone); border: 1px solid var(--stone-lighter); border-radius: 4px; color: var(--text-light);
+    font-family: 'Source Sans 3', sans-serif; font-size: 1rem; padding: 0.55rem 0.75rem; outline: none; width: 100%; min-width: 0; }
+  .dc-field input:focus { border-color: var(--gold-dark); }
+  .dc-field input::placeholder { color: var(--text-muted); opacity: .75; }
+  .dc-search input { font-size: 1.05rem; padding: 0.7rem 0.85rem; }
+  .dc-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-top: 0.85rem; }
+  .dc-hint { font-size: 0.85rem; color: var(--text-muted); }
+
+  .dc-results { position: absolute; top: 100%; left: 0; right: 0; z-index: 50; margin-top: 3px; max-height: 300px; overflow-y: auto;
+    background: var(--stone); border: 1px solid var(--gold-dark); border-radius: 4px; box-shadow: 0 8px 24px rgba(0,0,0,0.6); display: none; }
+  .dc-results.open { display: block; }
+  .dc-result { display: flex; align-items: center; gap: 0.6rem; padding: 0.5rem 0.75rem; cursor: pointer; border-bottom: 1px solid var(--dc-grid); }
+  .dc-result:last-child { border-bottom: none; }
+  .dc-result:hover, .dc-result.active { background: var(--dc-grid); }
+  .dc-result img { width: 22px; height: 22px; object-fit: contain; image-rendering: pixelated; flex-shrink: 0; }
+  .dc-result-txt { flex: 1; min-width: 0; }
+  .dc-result-name { color: var(--text-light); font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dc-result-src { color: var(--text-muted); font-size: 0.88rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dc-result-rate { color: var(--gold-light); font-size: 0.8rem; font-family: monospace; white-space: nowrap; }
+  .dc-result-rate.dc-na { color: var(--text-muted); font-style: italic; font-family: 'Source Sans 3', sans-serif; }
+  .dc-empty-res { padding: 0.6rem 0.75rem; color: var(--text-muted); font-size: 0.82rem; font-style: italic; }
+
+  .dc-more { margin-top: 0.85rem; }
+  .dc-more summary { cursor: pointer; font-size: 0.95rem; font-weight: 600; min-height: 36px; color: var(--gold); list-style: none; display: inline-flex; gap: 0.4rem; align-items: center; }
+  .dc-more summary::-webkit-details-marker { display: none; }
+  .dc-more summary::before { content: '▸'; transition: transform 0.15s; display: inline-block; }
+  .dc-more[open] summary::before { transform: rotate(90deg); }
+  .dc-more summary:hover { color: var(--gold-light); }
+  .dc-more-body { display: grid; grid-template-columns: 1fr 2fr; gap: 0.75rem; margin-top: 0.7rem; }
+
+  .dc-foot { display: flex; align-items: center; gap: 0.75rem; margin-top: 0.85rem; flex-wrap: wrap; }
+  .dc-note { flex: 1; font-size: 0.92rem; color: var(--text-muted); line-height: 1.45; min-width: 200px; }
+  .dc-note strong { color: var(--text-light); font-weight: 600; }
+  .dc-note .dc-warn { color: var(--dc-dry); }
+  .dc-btns { display: flex; gap: 1.4rem; } .dc-btns .hm-link { min-height: 40px; }
+
+  /* ---- Verdict ---- */
+  .dc-verdict { display: grid; grid-template-columns: 1.3fr 1fr; gap: 1.4rem; align-items: center; }
+  .dc-v-item { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.5rem; }
+  .dc-v-item img { width: 36px; height: 36px; object-fit: contain; image-rendering: pixelated; }
+  .dc-v-item-name { font-family: 'Cinzel', serif; font-size: 0.95rem; color: var(--gold-light); font-weight: 600; }
+  .dc-v-item-src { font-size: 0.9rem; color: var(--text-muted); }
+  .dc-v-head { font-family: 'Cinzel', serif; font-size: 1.9rem; font-weight: 700; line-height: 1.15; color: var(--text-light); display: flex; align-items: center; gap: 0.55rem; margin: 0.2rem 0 0.5rem; }
+  .dc-v-dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; box-shadow: 0 0 0 3px rgba(0,0,0,0.25); }
+  .dc-v-lines { font-size: 0.95rem; color: var(--text-muted); line-height: 1.6; }
+  .dc-v-lines strong { color: var(--text-light); font-weight: 600; }
+
+  .dc-meter-wrap { padding: 0.4rem 0 0; }
+  .dc-meter-cap { font-size: 0.92rem; color: var(--text-muted); margin-bottom: 1.6rem; }
+  .dc-meter { position: relative; height: 14px; border-radius: 7px; display: flex; overflow: visible; }
+  .dc-meter > i { display: block; height: 100%; }
+  .dc-meter > i:first-child { border-radius: 7px 0 0 7px; }
+  .dc-meter > i:nth-child(3) { border-radius: 0 7px 7px 0; }
+  .dc-meter-mark { position: absolute; top: -1.45rem; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; transition: left 0.35s ease; }
+  .dc-meter-mark span { font-size: 0.9rem; font-weight: 700; color: var(--dc-you); letter-spacing: 0.08em; }
+  .dc-meter-mark b { width: 4px; height: 26px; background: var(--dc-you); border-radius: 2px; margin-top: 2px; box-shadow: 0 0 0 2px var(--stone-mid); }
+  .dc-meter-lbls { display: flex; justify-content: space-between; margin-top: 0.45rem; font-size: 0.88rem; color: var(--text-muted); }
+  .dc-meter-lbls span:nth-child(1) { color: var(--dc-dry); }
+  .dc-meter-lbls span:nth-child(2) { color: var(--dc-typ); }
+  .dc-meter-lbls span:nth-child(3) { color: var(--dc-luck); }
+
+  /* ---- Fact strip ---- */
+  .dc-facts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; border-top: 1px solid var(--stone-lighter); margin-top: 1.1rem; padding-top: 0.9rem; }
+  .dc-fact { padding: 0 1rem; border-left: 1px solid var(--dc-grid); min-width: 0; }
+  .dc-fact:first-child { padding-left: 0; border-left: none; }
+  .dc-fact-q { font-size: 0.9rem; color: var(--text-muted); }
+  .dc-fact-a { font-family: 'Cinzel', serif; font-size: 1.25rem; font-weight: 700; color: var(--text-light); margin: 0.15rem 0; }
+  .dc-fact-s { font-size: 0.88rem; color: var(--text-muted); opacity: 0.8; line-height: 1.4; }
+  .dc-fact-s b { color: var(--text-muted); font-weight: 600; }
+
+  /* ---- Charts ---- */
+  .dc-tabs { display: flex; gap: 0 1.5rem; margin-bottom: 1rem; flex-wrap: wrap; border-bottom: 1px solid var(--stone-lighter); }
+  .dc-tab { background: none; border: none; border-bottom: 2px solid transparent; margin-bottom: -1px; color: var(--text-muted); font: 600 1rem 'Source Sans 3', sans-serif; min-height: 44px; padding: 0; cursor: pointer; }
+  .dc-tab:hover { color: var(--text-light); }
+  .dc-tab.active { color: var(--gold); border-color: var(--gold); }
+  .dc-panel { display: none; }
+  .dc-panel.active { display: block; }
+  .dc-chart-desc { font-size: 0.95rem; color: var(--text-muted); margin-bottom: 0.55rem; line-height: 1.45; }
+  .dc-chart-desc strong { color: var(--text-light); }
+  .dc-legend { display: flex; flex-wrap: wrap; gap: 0.35rem 1rem; font-size: 0.88rem; color: var(--text-muted); margin-bottom: 0.3rem; }
+  .dc-legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+  .dc-k { width: 11px; height: 11px; border-radius: 2px; display: inline-block; }
+  .dc-kl { width: 16px; height: 3px; border-radius: 2px; display: inline-block; }
+
+  .dc-chart { position: relative; width: 100%; user-select: none; touch-action: pan-y; }
+  .dc-chart svg { display: block; width: 100%; overflow: visible; }
+  .dc-chart svg text { font-family: 'Source Sans 3', sans-serif; }
+  .dc-tip { position: absolute; pointer-events: none; z-index: 20; background: var(--stone); border: 1px solid var(--gold-dark); border-radius: 4px;
+    padding: 0.45rem 0.6rem; font-size: 0.9rem; color: var(--text-muted); box-shadow: 0 6px 18px rgba(0,0,0,0.7); display: none; min-width: 150px; }
+  .dc-tip-head { color: var(--text-muted); font-size: 0.85rem; margin-bottom: 0.25rem; }
+  .dc-tip-row { display: flex; align-items: center; gap: 0.45rem; line-height: 1.55; white-space: nowrap; }
+  .dc-tip-row strong { color: var(--text-light); font-weight: 600; min-width: 3.2em; }
+  .dc-tip-key { width: 12px; height: 3px; display: inline-block; flex-shrink: 0; border-radius: 1px; }
+
+  .dc-table-wrap { margin-top: 0.6rem; }
+  .dc-table-wrap summary { cursor: pointer; font-size: 0.92rem; font-weight: 600; color: var(--gold); min-height: 36px; }
+  .dc-table-wrap summary:hover { color: var(--gold-light); }
+  .dc-tbl { width: 100%; border-collapse: collapse; font-size: 0.92rem; margin-top: 0.5rem; }
+  .dc-tbl th { background: var(--stone); color: var(--text-muted); font-size: 0.88rem; font-weight: 600; font-family: inherit; text-transform: none; letter-spacing: 0; text-align: right; padding: 0.35rem 0.6rem; }
+  .dc-tbl th:first-child, .dc-tbl td:first-child { text-align: left; }
+  .dc-tbl td { padding: 0.3rem 0.6rem; border-bottom: 1px solid var(--dc-grid); text-align: right; color: var(--text-light); }
+  .dc-tbl tr.dc-you td { color: var(--gold-light); font-weight: 600; }
+
+  .dc-placeholder { text-align: center; padding: 2.5rem 1rem; color: var(--text-muted); border: 1px dashed var(--stone-lighter); border-radius: 6px; }
+  .dc-placeholder b { display: block; font-family: 'Cinzel', serif; color: var(--text-light); font-size: 1rem; margin-bottom: 0.3rem; }
+  .dc-examples { margin-top: 0.8rem; display: flex; gap: 0.4rem; justify-content: center; flex-wrap: wrap; }
+  .dc-examples button { background: var(--stone-mid); border: 1px solid var(--stone-lighter); color: var(--text-muted); border-radius: 20px;
+    font-size: 0.92rem; min-height: 40px; padding: 0.3rem 0.95rem; cursor: pointer; font-family: 'Source Sans 3', sans-serif; }
+  .dc-examples button:hover { border-color: var(--gold-dark); color: var(--gold-light); }
+
+  @media (max-width: 768px) {
+    .dc-tbl { display: table !important; }
+    .dc-tbl thead { display: table-header-group !important; }
+    .dc-tbl tbody { display: table-row-group !important; }
+    .dc-tbl tr { display: table-row !important; }
+    .dc-tbl th, .dc-tbl td { display: table-cell !important; }
+    .dc-verdict { grid-template-columns: 1fr; gap: 1rem; }
+  }
+  @media (max-width: 560px) {
+    .dc-tabs { gap: 0 1rem; } .dc-tab { font-size: .92rem; }
+    .dc-row { grid-template-columns: 1fr 1fr; }
+    .dc-row .dc-field:first-child { grid-column: 1 / -1; }
+    .dc-more-body { grid-template-columns: 1fr; }
+    .dc-v-head { font-size: 1.35rem; }
+    .dc-facts { grid-template-columns: 1fr; gap: 0.75rem; }
+    .dc-fact { padding: 0; border-left: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <a href="index.html" class="site-logo" title="Home"><img src="./ProgressionScape_Logo_v1.png" alt="ProgressScape" class="site-title-img"></a>
+    <button type="button" class="ps-burger" id="ps-burger" aria-expanded="false" aria-controls="ps-menu">Menu</button>
+    <div class="ps-menu" id="ps-menu">
+      <nav aria-label="Main">
+        <a href="progression.html" class="nav-btn">Progression</a>
+        <details class="ps-dd" data-menu="track">
+          <summary class="nav-btn">Trackers</summary>
+          <div class="ps-dd-menu">
+            <a class="ps-dd-row" href="bosses.html"><span>Bosses</span><span class="ps-dd-val" data-count="boss"></span></a>
+            <a class="ps-dd-row" href="combat.html"><span>Combat tasks</span><span class="ps-dd-val" data-count="ca"></span></a>
+            <a class="ps-dd-row" href="clog.html"><span>Collection log</span><span class="ps-dd-val" data-count="clog"></span></a>
+          </div>
+        </details>
+        <details class="ps-dd" data-menu="play">
+          <summary class="nav-btn">Players</summary>
+          <div class="ps-dd-menu">
+            <button type="button" class="ps-dd-row" onclick="psOpenLookup()"><span class="ps-lk-label">Look up a player</span><span class="ps-dd-val ps-rsn"></span></button>
+            <a class="ps-dd-row" href="stats.html"><span>My stats</span></a>
+            <a class="ps-dd-row" href="compare.html"><span>Compare</span></a>
+            <a class="ps-dd-row" href="group.html"><span>Group</span></a>
+            <a class="ps-dd-row" href="welcome-back.html"><span>Catch up</span></a>
+          </div>
+        </details>
+        <details class="ps-dd" data-menu="tools">
+          <summary class="nav-btn active">Tools</summary>
+          <div class="ps-dd-menu">
+            <a class="ps-dd-row" href="oracles.html"><span>Oracles</span></a>
+            <a class="ps-dd-row" href="planner.html"><span>Custom path</span></a>
+            <a class="ps-dd-row" href="bank.html"><span>Bank sorter</span></a>
+            <a class="ps-dd-row" href="drops.html" aria-current="page"><span>Drop calculator</span></a>
+          </div>
+        </details>
+      </nav>
+      <div class="header-right">
+        <button type="button" class="ps-who" onclick="psOpenLookup()" title="Look up or switch player"><span class="ps-who-name">Look up player</span></button>
+        <details class="ps-dd ps-dd-right" data-menu="settings">
+          <summary class="nav-btn">Settings</summary>
+          <div class="ps-dd-menu">
+            <button type="button" class="ps-dd-row" id="ironman-toggle-btn" role="switch" aria-checked="false" onclick="toggleIronman()"><span>Ironman mode</span><span class="ps-dd-val">Off</span></button>
+            <button type="button" class="ps-dd-row" id="theme-toggle-btn" role="switch" aria-checked="false" onclick="psToggleTheme()"><span>Light mode</span><span class="ps-dd-val">Off</span></button>
+            <button type="button" class="ps-dd-row" onclick="psOpenBackup()"><span>Back up progress</span></button>
+            <button type="button" class="ps-dd-row ps-dd-danger" id="ps-clear-btn" onclick="psClearAllData()"><span>Clear data</span></button>
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="hm-page" id="page-drops">
+  <div class="dc-crumb"><a href="tools.html">← Tools</a></div>
+  <h1 class="hm-title">Drop Calculator</h1>
+  <p class="dc-sub">Find out how dry (or lucky) you really are.</p>
+
+  <!-- ===== INPUTS ===== -->
+  <div class="hm-card dc-card">
+    <div class="dc-field dc-search">
+      <label for="dc-item">Item</label>
+      <input type="text" id="dc-item" placeholder="Tanzanite fang, Pet snakeling, Abyssal whip" autocomplete="off">
+      <div class="dc-results" id="dc-results"></div>
+    </div>
+    <div class="dc-row">
+      <div class="dc-field">
+        <label for="dc-rate">Drop rate</label>
+        <input type="text" id="dc-rate" placeholder="1/512">
+      </div>
+      <div class="dc-field">
+        <label for="dc-kc">Kills (or chests)</label>
+        <input type="number" id="dc-kc" min="0" placeholder="0" inputmode="numeric">
+      </div>
+      <div class="dc-field">
+        <label for="dc-drops">Drops you've had</label>
+        <input type="number" id="dc-drops" min="0" placeholder="0" inputmode="numeric">
+      </div>
+    </div>
+    <details class="dc-more" id="dc-more">
+      <summary>More options</summary>
+      <div class="dc-more-body">
+        <div class="dc-field">
+          <label for="dc-kph">Kills per hour</label>
+          <input type="number" id="dc-kph" min="0" placeholder="0" inputmode="decimal">
+          <span class="dc-hint">Turns KC into hours</span>
+        </div>
+        <div class="dc-field">
+          <label for="dc-hist">KC you got each drop at</label>
+          <input type="text" id="dc-hist" placeholder="e.g. 412, 1890" inputmode="numeric">
+          <span class="dc-hint">Draws your full drop history on the Am I dry? chart</span>
+        </div>
+      </div>
+    </details>
+    <div class="dc-foot">
+      <div class="dc-note" id="dc-note"></div>
+      <div class="dc-btns">
+        <button class="hm-link" id="dc-copy" type="button">Copy link</button>
+        <button class="hm-link" id="dc-reset" type="button">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== EMPTY STATE ===== -->
+  <div class="dc-placeholder" id="dc-placeholder">
+    <b>Pick an item and enter your kill count</b>
+    <span id="dc-ph-msg">Or type any drop rate. Try one:</span>
+    <div class="dc-examples" id="dc-examples">
+      <button data-q="?item=Occult%20necklace&src=Thermonuclear%20smoke%20devil&kc=1050&drops=0">Occult necklace, 1,050 kills</button>
+      <button data-q="?item=Tanzanite%20fang&src=Zulrah&kc=1500&drops=1">Tanzanite fang, 1,500 kills</button>
+      <button data-q="?rate=1/5000&kc=5000&drops=0">A 1/5,000 pet, 5,000 kills</button>
+    </div>
+  </div>
+
+  <!-- ===== RESULTS ===== -->
+  <div id="dc-live" style="display:none">
+    <div class="hm-card dc-card">
+      <div class="dc-verdict">
+        <div>
+          <div class="dc-v-item" id="dc-v-item"></div>
+          <div class="dc-v-head" id="dc-v-head"></div>
+          <div class="dc-v-lines" id="dc-v-lines"></div>
+        </div>
+        <div class="dc-meter-wrap">
+          <div class="dc-meter-cap">Where you sit among all players</div>
+          <div class="dc-meter" id="dc-meter">
+            <i style="width:10%;background:var(--dc-dry)"></i>
+            <i style="width:80%;background:var(--dc-typ)"></i>
+            <i style="width:10%;background:var(--dc-luck)"></i>
+            <div class="dc-meter-mark" id="dc-meter-mark"><span>YOU</span><b></b></div>
+          </div>
+          <div class="dc-meter-lbls"><span>Dry</span><span>Typical</span><span>Lucky</span></div>
+        </div>
+      </div>
+      <div class="dc-facts" id="dc-facts"></div>
+    </div>
+
+    <div class="hm-card dc-card">
+      <div class="dc-tabs" role="tablist">
+        <button type="button" aria-selected="true" class="dc-tab active" data-tab="count" role="tab">How many should I have?</button>
+        <button type="button" aria-selected="false" class="dc-tab" data-tab="curve" role="tab">When will I get it?</button>
+        <button type="button" aria-selected="false" class="dc-tab" data-tab="luck" role="tab">Am I dry?</button>
+      </div>
+
+      <div class="dc-panel active" data-panel="count">
+        <div class="dc-chart-desc" id="dc-desc-count"></div>
+        <div class="dc-legend">
+          <span><i class="dc-k" style="background:var(--dc-dry)"></i>Dry (bottom 10%)</span>
+          <span><i class="dc-k" style="background:var(--dc-typ)"></i>Typical (middle 80%)</span>
+          <span><i class="dc-k" style="background:var(--dc-luck)"></i>Lucky (top 10%)</span>
+          <span><i class="dc-k" style="background:transparent;outline:2px solid var(--dc-you);outline-offset:-2px"></i>You</span>
+        </div>
+        <div class="dc-chart" id="dc-chart-count"></div>
+        <details class="dc-table-wrap"><summary>Show as table</summary><div id="dc-tbl-count"></div></details>
+      </div>
+
+      <div class="dc-panel" data-panel="curve">
+        <div class="dc-chart-desc" id="dc-desc-curve"></div>
+        <div class="dc-legend">
+          <span><i class="dc-kl" style="background:var(--dc-typ)"></i>Players who have it</span>
+          <span><i class="dc-kl" style="background:var(--dc-you)"></i>You</span>
+        </div>
+        <div class="dc-chart" id="dc-chart-curve"></div>
+        <details class="dc-table-wrap"><summary>Show as table</summary><div id="dc-tbl-curve"></div></details>
+      </div>
+
+      <div class="dc-panel" data-panel="luck">
+        <div class="dc-chart-desc" id="dc-desc-luck"></div>
+        <div class="dc-legend">
+          <span><i class="dc-k" style="background:var(--dc-luck-bg);outline:1px solid var(--dc-luck);outline-offset:-1px"></i>Lucky</span>
+          <span><i class="dc-k" style="background:var(--dc-typ-bg);outline:1px solid var(--dc-typ);outline-offset:-1px"></i>Typical (middle 80%)</span>
+          <span><i class="dc-k" style="background:var(--dc-dry-bg);outline:1px solid var(--dc-dry);outline-offset:-1px"></i>Dry</span>
+          <span><i class="dc-kl" style="background:var(--dc-typ)"></i>Average player</span>
+          <span><i class="dc-kl" style="background:var(--dc-you)"></i>You</span>
+        </div>
+        <div class="dc-chart" id="dc-chart-luck"></div>
+        <details class="dc-table-wrap"><summary>Show as table</summary><div id="dc-tbl-luck"></div></details>
+      </div>
+    </div>
+  </div>
+</main>
+
+<button id="back-to-top" class="back-to-top" onclick="scrollToTop()" title="Back to top">&#9650;</button>
+
+<script src="data.js"></script>
+<script src="ironman_data.js"></script>
+<script src="boss_data.js"></script>
+<script src="clog_data.js"></script>
+<script src="shared.js"></script>
+<script src="drops.js"></script>
+
+</body>
+</html>
