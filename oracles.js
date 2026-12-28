@@ -93,7 +93,7 @@
     if (!r) idle(); else {
       var k = t === 'combat' ? r.boss : t === 'clog' ? r.source : r.location || kind(t, r), d = t === 'combat' ? r.description : '';
       if (t === 'task') { d = (String(r.info || '').match(/^.*?[.!?](?=\s|$)/) || [r.info || ''])[0]; if (d.length > 130) d = d.slice(0, 127).replace(/\s+\S*$/, '') + '…'; }
-      if (t === 'clog') { var all = CLOG_DATA.filter(function(i) { return i.source === r.source; }); d = all.filter(function(i) { return isObtained(i.name); }).length + ' of ' + all.length + ' from here' + (/\d/.test(r.rate) ? '. Drop rate ' + r.rate : ''); }
+      if (t === 'clog') { var all = CLOG_DATA.filter(function(i) { return i.source === r.source; }); d = all.filter(function(i) { return isObtained(i.name); }).length + ' of ' + all.length + ' from here' + (/\d/.test(r.rate) ? (/^[\d,]+ (bark|marks|pts|pheasant|abyssal pearls)/.test(r.rate) ? '. Costs ' : '. Drop rate ') + r.rate : ''); }
       var nm = name(t, r), full = t === 'task' ? (kind(t, r) === 'Activity/Goal' ? 'Activity' : r.type) + (r.location ? ' · ' + r.location : '') : t === 'combat' ? r.tier + ' · ' + k : k;
       s.querySelector('.or-res').innerHTML = '<div class="or-k">' + esc(full) + '</div><h2' + (nm.length > 22 ? ' class="long"' : '') + '>' + esc(nm) + '</h2>' + (d ? '<p>' + esc(d) + '</p>' : '') + status(t, r); }
     // actions

@@ -4068,7 +4068,7 @@ function addToPath(btn) {
     item = {
       id: planUid(), itemType: 'existing', link: { k: 'clog', r: ref },
       name: ref, type: 'Collection Log', skillReqs: '',
-      location: ci ? ci.source : '', notes: (ci && ci.rate) ? (/^Lockbox|quest$|^From |completions/.test(ci.rate) ? 'How to get it: ' : 'Drop rate: ') + ci.rate : '',
+      location: ci ? ci.source : '', notes: (ci && ci.rate) ? (/^Lockbox|quest$|^From |completions|^[\d,]+ (bark|marks|pts|pheasant|abyssal pearls)/.test(ci.rate) ? 'How to get it: ' : 'Drop rate: ') + ci.rate : '',
       done: !!clogObtained[ref.toLowerCase()]
     };
   } else if (kind === 'ca') {

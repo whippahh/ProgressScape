@@ -41,10 +41,11 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 </script>
 <style>
 /* Tools page (page-scoped) */
+.tl-sub { color:var(--text-muted); margin:.35rem 0 1.4rem; }
 .tl-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:.9rem; }
 .tl-card { display:block; background:var(--stone-mid); border:1px solid var(--stone-lighter); border-left:3px solid var(--gold-dark); border-radius:4px; padding:1.1rem 1.2rem; text-decoration:none; transition:border-color .18s, transform .18s; }
 .tl-card:hover, .tl-card:focus-visible { border-color:var(--gold); transform:translateY(-2px); }
-.tl-card h2 { font-family:'Cinzel',serif; font-size:1rem; font-weight:700; color:var(--gold-light); margin:0 0 .4rem; display:flex; align-items:center; gap:.55rem; }
+.tl-card h2 { margin:0 0 .4rem; display:flex; align-items:center; gap:.55rem; }
 .tl-card h2 img { width:26px; height:26px; object-fit:contain; image-rendering:pixelated; }
 .tl-card p { font-size:.9rem; line-height:1.5; color:var(--text-muted); margin:0; }
 @media (prefers-reduced-motion:reduce) { .tl-card { transition:none; } .tl-card:hover { transform:none; } }
@@ -103,17 +104,17 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 </header>
 
 <div class="page active">
-  <div class="stats-page">
-    <h1 class="ps-h1">Tools</h1>
-    <p class="ps-lead">Small tools for one job each. They work without an account or the plugin.</p>
+  <div class="hm-page">
+    <h1 class="hm-title">Tools</h1>
+    <p class="tl-sub">Small tools for one job each. They work without an account or the plugin.</p>
     <div class="tl-grid">
       <a class="tl-card" href="bank.html">
-        <h2><img src="https://oldschool.runescape.wiki/images/Coins_10000.png" alt="">Bank Sorter</h2>
+        <h2 class="hm-h"><img src="https://oldschool.runescape.wiki/images/Coins_10000.png" alt="">Bank Sorter</h2>
         <p>Paste your bank and get a tidy layout, plus what to sell, alch, drop, combine or put in your house. Copy the result into RuneLite.</p>
       </a>
       <!-- Drop Calculator: remove these comment marks when drops.html goes live
       <a class="tl-card" href="drops.html">
-        <h2><img src="https://oldschool.runescape.wiki/images/Collection_log.png" alt="">Drop Calculator</h2>
+        <h2 class="hm-h"><img src="https://oldschool.runescape.wiki/images/Collection_log.png" alt="">Drop Calculator</h2>
         <p>Your odds of a drop at your kill count, and how dry or lucky you are.</p>
       </a>
       -->

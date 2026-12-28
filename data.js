@@ -1432,7 +1432,7 @@ const SPINE_DATA = [
     "questPrereqs": "",
     "skillReqs": "Woodcutting 1 (scales with level)",
     "qp": 0,
-    "info": "Special events spawn near trees while woodcutting (Struggling Sapling, Pheasant, etc.). Rewards Forestry kit, Lumberjack outfit recolours, and Ring of the Elements. Fully AFK-compatible.",
+    "info": "Special events spawn near trees while woodcutting (Struggling Sapling, Pheasant, etc.). Rewards Forestry kit and Lumberjack outfit recolours. Fully AFK-compatible.",
     "location": "Various woodcutting locations",
     "entryType": "activity",
     "bossTier": ""
