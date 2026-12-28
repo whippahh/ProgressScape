@@ -103,9 +103,9 @@ function stWentSet(n) { _st.went = n; stWent(); }
 
 function stWent() {
   var g = SKILLS.map(function(s) { return [s, stGain(_st.went, 'xp:' + s.name) || 0]; }).filter(function(x) { return x[1] > 0; }).sort(function(a, b) { return b[1] - a[1]; }), tot = g.reduce(function(a, x) { return a + x[1]; }, 0), rest = g.slice(6);
-  $st('went').innerHTML = '<div class="st-head"><h2 class="hm-h">Where your XP went</h2>' + stBtns(_st.went, [[7, '7 days'], [30, '30 days'], [99999, 'All']], 'stWentSet') + '</div>' + (g.length ? g.slice(0, 6).map(function(x) {
-    return '<div class="st-b"><span><img src="' + x[0].icon + '" alt="">' + x[0].name + '</span>' + stBar(x[1] / tot * 100) + '<span>' + psFmtXp(x[1]) + ' <b>' + (x[1] / tot < .01 ? '&lt;1' : Math.round(x[1] / tot * 100)) + '%</b></span></div>'; }).join('') +
-    '<p class="hm-muted" style="margin-top:.6rem">' + psFmtXp(tot) + ' in total' + (rest.length ? '. The other ' + psFmtXp(rest.reduce(function(a, x) { return a + x[1]; }, 0)) + ' (' + Math.round(rest.reduce(function(a, x) { return a + x[1]; }, 0) / tot * 100) + '%) is in ' + psPlural(rest.length, 'more skill') : '') + '.</p>' : '<p class="hm-muted">No XP gained in this time yet.</p>'); }
+  $st('went').innerHTML = '<div class="st-head"><h2 class="hm-h">Where your XP went</h2>' + stBtns(_st.went, [[7, '7 days'], [30, '30 days'], [99999, 'All']], 'stWentSet') + '</div>' + (g.length ? g.slice(0, _st.allXp ? g.length : 6).map(function(x) {
+    return '<div class="st-b st-x"><span><img src="' + x[0].icon + '" alt="">' + x[0].name + '</span>' + '<span>' + psFmtXp(x[1]) + '</span><span><b>' + (x[1] / tot < .01 ? '&lt;1' : Math.round(x[1] / tot * 100)) + '%</b></span></div>'; }).join('') +
+    (rest.length ? '<button type="button" class="hm-link st-all" aria-expanded="' + !!_st.allXp + '" onclick="_st.allXp=!_st.allXp;stWent()">' + (_st.allXp ? 'Show less' : 'Show ' + psPlural(rest.length, 'more skill')) + '</button>' : '') + '<p class="hm-muted" style="margin-top:.4rem">' + psFmtXp(tot) + ' in total.</p>' : '<p class="hm-muted">No XP gained in this time yet.</p>'); }
 
 function stMiles() {
   var cb = getCombatLevel(), out = [], add = function(n, have, need, txt, ic) { if (have < need) out.push([n, have / need, txt, ic]); };

@@ -19,6 +19,7 @@ function pgInfo(e, who, known) {
 function pgLoad() {
   var who = psMe(), known = who.hasStats || who.qp > 0, list = getActiveData(), R = psTierRanges(list);
   _pg.who = who; _pg.known = known; _pg.L = list.map(function(e) { return pgInfo(e, who, known); });
+  _pg.get = psToCollect();
   _pg.T = TIERS.map(function(t) { return { t: t, name: PG_TIER[t.id] || t.label, all: _pg.L.filter(function(x) { return psInTier(x.e, t, R); }) }; });
   var open = _pg.L.filter(function(x) { return (x.st === 'ready' || x.st === 'todo') && !x.e.isStartMarker; });
   // Where you're up to: the point with most of what's done before it and most of what isn't after it. One forgotten unlock
@@ -67,11 +68,12 @@ function pgSlide(b, d) { var u = b.closest('section').querySelector('ul'); u.scr
 function pgNext() {
   var N = _pg.next.slice(0, 10), sk = _pg.skip.length, o = (_pg.known && psUnlockOptions() || []).slice(0, 8);
   $pg('next').hidden = !N.length; $pg('step').hidden = !o.length; if (N.length) pgLane('nextl', N.map(pgCard).join('')); if (o.length) pgLane('stepl', o.map(pgAway).join(''));
-  $pg('skip').hidden = !sk; $pg('skip').textContent = sk + ' skipped earlier'; }
-function pgSkipped() { _pg.type = _pg.q = ''; $pg('q').value = ''; _pg.show = $pg('show').value = 'skip'; _pg.skip.forEach(function(x) { _pg.T.forEach(function(t) { if (t.all.indexOf(x) >= 0) openTiers.add(t.t.id); }); }); pgList(); $pg('types').scrollIntoView({ block: 'start' }); scrollBy(0, -90); }
+  $pg('skip').hidden = !sk; $pg('skip').textContent = sk + ' skipped earlier';
+  var g = Object.keys(_pg.get).length; $pg('get').hidden = !g; $pg('get').innerHTML = g ? '<i class="pg-bang">!</i><span>You\u2019ve unlocked <b>' + psPlural(g, 'thing') + '</b> you still need to go and get.</span> <button type="button" class="hm-link" onclick="pgOnly(\'get\')">Show me</button>' : ''; }
+function pgOnly(f) { _pg.type = _pg.q = ''; $pg('q').value = ''; _pg.show = $pg('show').value = f; _pg.L.filter(pgFit).forEach(function(x) { _pg.T.forEach(function(t) { if (t.all.indexOf(x) >= 0) openTiers.add(t.t.id); }); }); pgList(); $pg('types').scrollIntoView({ block: 'start' }); scrollBy(0, -90); }
 
 // ── The list ──
-function pgFit(x) { var e = x.e, q = _pg.q; return (!_pg.type || (_pg.type === 'Quest' ? /quest/i.test(e.type) : e.type === _pg.type)) && (!_pg.show || (_pg.show === 'skip' ? _pg.skip.indexOf(x) >= 0 : _pg.show === 'todo' ? x.st !== 'done' : _pg.show === 'ready' ? x.st === 'ready' || x.st === 'todo' : x.st === _pg.show)) && (!q || (e.name + ' ' + e.location + ' ' + e.type).toLowerCase().indexOf(q) >= 0); }
+function pgFit(x) { var e = x.e, q = _pg.q; return (!_pg.type || (_pg.type === 'Quest' ? /quest/i.test(e.type) : e.type === _pg.type)) && (!_pg.show || (_pg.show === 'get' ? _pg.get[x.e.order] : _pg.show === 'skip' ? _pg.skip.indexOf(x) >= 0 : _pg.show === 'todo' ? x.st !== 'done' : _pg.show === 'ready' ? x.st === 'ready' || x.st === 'todo' : x.st === _pg.show)) && (!q || (e.name + ' ' + e.location + ' ' + e.type).toLowerCase().indexOf(q) >= 0); }
 function pgReqs(x) {
   var e = x.e, all = parseSkillReqs(e.skillReqs), sk = [], short = {}, skill = function(r) { return SKILLS.some(function(s) { return s.name.toLowerCase() === r.skill.toLowerCase(); }); };
   if (x.st === 'done') return '';
@@ -83,9 +85,10 @@ function pgReqs(x) {
   return sk.join(''); }
 function pgRow(x) {
   var e = x.e, mark = e.isStartMarker, kc = bossKC[e.order] || 0, r = kc && bossFor(e), dr = r && r.drops || [], got = dr.filter(function(d) { return obtainedDrops[e.order + '-' + d.name]; }).length, p = _pg.comm && x.st === 'done' ? psOverall(_pg.comm, e.order) : null, need = pgReqs(x);
-  var tag = x === _pg.here ? '<span class="pg-here">You\u2019re here</span>' : p !== null && p <= .15 ? '<span class="pg-rare" title="Share of synced players who have this">' + psSharePct(p * _pg.comm.n, _pg.comm.n) + ' of players</span>' : mark ? '<span class="pg-rare">start here</span>' : userNotes[e.order] ? '<span class="pg-rare">your notes</span>' : '';
-  return '<li id="pg-r-' + x.pos + '" class="pg-r ' + x.st + (x === _pg.here ? ' here' : '') + (_pg.just === e.order ? ' just' : '') + (_pg.open === e.order ? ' open' : '') + '" data-e="' + e.order + '"><button type="button" class="pg-tk" role="checkbox" aria-checked="' + (x.st === 'done') + '" aria-label="' + _psEsc(e.name) + '" data-o="' + e.order + '"' + (mark ? ' disabled title="Ticks by itself when the quest is done"' : ' onclick="pgTick(' + e.order + ')"') + '><i></i></button><span class="pg-ps">' + x.pos + '</span>' + pgPic(e) +
-    '<div class="pg-b"><button type="button" class="pg-nm" aria-expanded="' + (_pg.open === e.order) + '">' + _psEsc(e.name) + '</button>' + tag + '</div><span class="pg-ty">' + pgKind(e) + '<span class="pg-lo">' + _psEsc(e.location) + '</span></span><span class="pg-wh">' + _psEsc(e.location) + '</span><div class="pg-rq">' + (need || (kc ? '<span class="pg-sk">' + kc.toLocaleString() + ' kills' + (dr.length ? ', ' + got + '/' + dr.length + ' drops' : '') + '</span>' : '')) + '</div><span class="pg-qp">' + (e.qp || '') + '</span>' + (x.st === 'done' ? '' : planAddBtn('spine', e.order)) + '<span class="pg-cv" aria-hidden="true"></span></li>' + (_pg.open === e.order ? pgSlot(e.order) : ''); }
+  var log = kc ? [] : psLogItems(e), lg = log.filter(function(i) { return clogObtained[i.name.toLowerCase()]; }).length, bang = _pg.get[e.order];
+  var tag = bang ? '<span class="pg-goget">Unlocked, go and get it</span>' : x === _pg.here ? '<span class="pg-here">You\u2019re here</span>' : p !== null && p <= .15 ? '<span class="pg-rare" title="Share of synced players who have this">' + psSharePct(p * _pg.comm.n, _pg.comm.n) + ' of players</span>' : mark ? '<span class="pg-rare">start here</span>' : userNotes[e.order] ? '<span class="pg-rare">your notes</span>' : '';
+  return '<li id="pg-r-' + x.pos + '" class="pg-r ' + x.st + (x === _pg.here ? ' here' : '') + (_pg.just === e.order ? ' just' : '') + (_pg.open === e.order ? ' open' : '') + '" data-e="' + e.order + '"><button type="button" class="pg-tk" role="checkbox" aria-checked="' + (x.st === 'done') + '" aria-label="' + _psEsc(e.name) + '" data-o="' + e.order + '"' + (mark ? ' disabled title="Ticks by itself when the quest is done"' : ' onclick="pgTick(' + e.order + ')"') + '><i></i></button><span class="pg-ps">' + x.pos + '</span>' + (bang ? '<span class="pg-pic">' + pgPic(e) + '<i class="pg-bang" title="You still need to get this">!</i></span>' : pgPic(e)) +
+    '<div class="pg-b"><button type="button" class="pg-nm" aria-expanded="' + (_pg.open === e.order) + '">' + _psEsc(e.name) + '</button>' + tag + '</div><span class="pg-ty">' + pgKind(e) + '<span class="pg-lo">' + _psEsc(e.location) + '</span></span><span class="pg-wh">' + _psEsc(e.location) + '</span><div class="pg-rq">' + (need || (kc ? '<span class="pg-sk">' + kc.toLocaleString() + ' kills' + (dr.length ? ', ' + got + '/' + dr.length + ' drops' : '') + '</span>' : lg ? '<span class="pg-sk">' + lg + '/' + log.length + ' log items</span>' : '')) + '</div><span class="pg-qp">' + (e.qp || '') + '</span>' + (x.st === 'done' ? '' : planAddBtn('spine', e.order)) + '<span class="pg-cv" aria-hidden="true"></span></li>' + (_pg.open === e.order ? pgSlot(e.order) : ''); }
 function pgTier(id) { var o = openTiers.has(id); if (o) openTiers.delete(id); else openTiers.add(id); saveToStorage(); pgList(); var h = $pg('t-' + id), top = h.parentNode.getBoundingClientRect().top; if (o && top < 0) scrollBy(0, top - 80); h.focus({ preventScroll: true }); }
 function pgList() {
   var types = [['', 'Everything'], ['Quest', 'Quests'], ['Boss', 'Bosses'], ['Diary', 'Diaries'], ['Activity/Goal', 'Activities'], ['Unlock', 'Unlocks']], keep = _pg.type;
@@ -99,7 +102,7 @@ function pgList() {
 function pgUrl() { var q = []; if (_pg.type || _pg.show) q.push('filter=' + encodeURIComponent([_pg.type, _pg.show === 'ready' ? 'available' : _pg.show].filter(Boolean).join(','))); if (_pg.q) q.push('q=' + encodeURIComponent(_pg.q)); try { history.replaceState(null, '', location.pathname + (q.length ? '?' + q.join('&') : '') + location.hash); } catch (e) {} }
 function pgFromUrl() {
   var p = new URLSearchParams(location.search), q = (p.get('q') || '').trim();
-  (p.get('filter') || '').split(',').forEach(function(f) { f = f.trim(); if (/^(Mini)?quest$/i.test(f)) _pg.type = 'Quest'; else if (/^(Boss|Diary|Unlock|Activity\/Goal)$/.test(f)) _pg.type = f; else if (f === 'available') _pg.show = 'ready'; else if (/^(todo|ready|skip|locked|done)$/.test(f)) _pg.show = f; });
+  (p.get('filter') || '').split(',').forEach(function(f) { f = f.trim(); if (/^(Mini)?quest$/i.test(f)) _pg.type = 'Quest'; else if (/^(Boss|Diary|Unlock|Activity\/Goal)$/.test(f)) _pg.type = f; else if (f === 'available') _pg.show = 'ready'; else if (/^(todo|ready|skip|get|locked|done)$/.test(f)) _pg.show = f; });
   _pg.q = q.toLowerCase(); $pg('q').value = q; $pg('show').value = _pg.show; }
 
 // ── Opening a step ──
@@ -137,8 +140,9 @@ pgPanel.addEventListener('focusout', function() { setTimeout(function() { if (_p
 // ── Ticking ──
 function pgTick(o) {
   var e = psEntry(o), was = completedSet.has(o), r = e.type === 'Boss' && bossFor(e), had = r ? (r.drops || []).filter(function(d) { return obtainedDrops[o + '-' + d.name]; }) : [];
-  toggleDone(o); _pg.just = was ? 0 : o; pgDraw(true); clearTimeout(pgTick.t); pgTick.t = setTimeout(function() { _pg.just = 0; }, 900);
-  planToast(e.name + (was ? ' unticked' : ' done'), function() { toggleDone(o); had.forEach(function(d) { obtainedDrops[o + '-' + d.name] = true; syncDropToClog(d.name, true); }); if (had.length) saveToStorage(); pgDraw(true); }); }
+  var old = new Set(completedSet); toggleDone(o); var gave = was ? [] : SPINE_DATA.filter(function(x) { return x.order !== o && completedSet.has(x.order) && !old.has(x.order); }).map(function(x) { return x.name; }).filter(function(n, i, a) { return a.indexOf(n) === i; });
+  _pg.just = was ? 0 : o; pgDraw(true); clearTimeout(pgTick.t); pgTick.t = setTimeout(function() { _pg.just = 0; }, 900);
+  planToast(e.name + (was ? ' unticked' : ' done') + (gave.length ? '. Unlocked ' + psNiceList(gave.slice(0, 3)) : ''), function() { toggleDone(o); had.forEach(function(d) { obtainedDrops[o + '-' + d.name] = true; syncDropToClog(d.name, true); }); if (had.length) saveToStorage(); pgDraw(true); }); }
 function pgAll(id) {
   var a = _pg.T.filter(function(t) { return t.t.id === id; })[0].all.filter(pgFit), all = a.every(function(x) { return x.st === 'done'; }), old = new Set(completedSet), set = function() { recalcQPFromCompleted(); saveToStorage(); pgDraw(true); }, n = 0;
   a.forEach(function(x) { var o = x.e.order; if (all) completedSet.delete(o); else if (!completedSet.has(o)) { completedSet.add(o); n++; } }); set(); planToast(all ? a.length + ' unticked' : n + ' ticked', function() { completedSet = old; set(); }); }

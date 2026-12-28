@@ -590,6 +590,7 @@ function loadFromStorage() {
 }
 
 function saveToStorage() {
+  psLogUnlocks();   // a quest just ticked may hand over an unlock
   localStorage.setItem('osrs_spine_stats', JSON.stringify(playerStats));
   localStorage.setItem('osrs_spine_qp', playerQP);
   localStorage.setItem('osrs_spine_completed', JSON.stringify([...completedSet]));
@@ -967,15 +968,20 @@ function psKcFromActivities(activities) {
 // Exact name first; then, when only ONE of our slots shares the name before the brackets
 // ("Crawling hand" -> "Crawling hand (item)"), that slot. Slots that share an in-game name
 // (chompy hats, ancient pages, decorative armour...) need the item id newer plugins send.
+var _psClogIdx = null;
 var PS_CLOG_ALIAS = { 'dragon sword': 'dragon shortsword' };
 function psClogMatch(names, ids) {
   var bare = function(s) { return String(s).toLowerCase().replace(/\s*\([^)]*\)\s*$/, '').trim(); };
-  var exact = {}, byBase = {}, idSet = {}, got = {}, bases = {};
-  CLOG_DATA.forEach(function(it) {
-    var k = it.name.toLowerCase();
-    exact[psNorm(k)] = k;
-    (byBase[bare(k)] = byBase[bare(k)] || {})[k] = true;
-  });
+  var idSet = {}, got = {}, bases = {};
+  if (!_psClogIdx) {      // built once: some pages match over a thousand names one at a time
+    _psClogIdx = { exact: {}, byBase: {} };
+    CLOG_DATA.forEach(function(it) {
+      var k = it.name.toLowerCase(), b = bare(k);
+      _psClogIdx.exact[psNorm(k)] = k;
+      (_psClogIdx.byBase[b] = _psClogIdx.byBase[b] || {})[k] = true;
+    });
+  }
+  var exact = _psClogIdx.exact, byBase = _psClogIdx.byBase;
   (names || []).forEach(function(raw) {
     var n = String(raw).replace(/ \(Members\)$/, '').toLowerCase();   // suffix added on free-to-play worlds
     n = PS_CLOG_ALIAS[n] || n;
@@ -2059,7 +2065,7 @@ function psSimpleCardHtml(item, tab) {
 
   // Notable drops (some activities): tick like the boss log
   var drops = item.notableDrops || [];
-  if (drops.length) {
+  if (drops.length && !psLogItems(item).length) {
     var got = drops.filter(function(d) { return obtainedDrops[item.order + '-' + d[0]]; }).length;
     var sd = '<div class="bgrid">' + drops.map(function(d) {
       var on = !!obtainedDrops[item.order + '-' + d[0]], price = d[2] ? gePrice(d[2], 'short') : '';
@@ -2072,12 +2078,25 @@ function psSimpleCardHtml(item, tab) {
     tabs.push(['sd', 'Drops ' + got + '/' + drops.length, sd]);
   }
 
+  var li = psLogItems(item);
+  if (li.length) {
+    var on = function(i) { return !!clogObtained[i.name.toLowerCase()]; };
+    tabs.push(['sl', 'Log ' + li.filter(on).length + '/' + li.length, '<div class="bgrid">' + li.map(function(i) {
+      return '<div class="btile' + (on(i) ? ' on' : '') + '" onclick="psSLogToggle(' + item.order + ',\'' + i.name.replace(/\\/g, '\\\\').replace(/'/g, "\\'") + '\')" title="' + _qe(i.name) + '">' + (on(i) ? '<span class="btile-ok">✓</span>' : '') +
+        '<img src="' + psItemIcon(i.name) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><span class="btile-n">' + _qe(i.name) + '</span><span class="btile-r">' + (/^\d/.test(i.rate || '') ? _qe(i.rate) : '&nbsp;') + '</span></div>'; }).join('') + '</div>']);
+  }
+
   var act = tab && tabs.some(function(t) { return t[0] === tab; }) ? tab : 'so';
   return '<div class="detail-tabs">' + tabs.map(function(t) {
     return '<button class="detail-tab' + (t[0] === act ? ' active' : '') + '" data-qtab="' + t[0] + '" onclick="psQuestTab(\'' + t[0] + '\')">' + t[1] + '</button>';
   }).join('') + '</div>' + tabs.map(function(t) {
     return '<div class="detail-tab-panel' + (t[0] === act ? ' active' : '') + '" data-tab="' + t[0] + '">' + t[2] + '</div>';
   }).join('');
+}
+function psSLogToggle(order, name) {
+  toggleClogItem(name); saveToStorage();
+  var item = psEntryBy(order), body = document.getElementById('detail-body');
+  if (item && body && currentDetailOrder === order) body.innerHTML = psSimpleCardHtml(item, 'sl');
 }
 function psSDropToggle(order, name) {
   var k = order + '-' + name, on = !obtainedDrops[k];
@@ -2370,6 +2389,8 @@ function openDetail(order) {
 
   document.getElementById('detail-actions').innerHTML = psDetailActions(item);
   psDetailTidy();
+  var _get = psToCollect()[order];
+  if (_get) document.getElementById('detail-subtitle').insertAdjacentHTML('afterbegin', '<div id="ps-collect"><p><b>Unlocked! You still need to get it.</b> ' + _psEsc(_get) + '</p><button type="button" onclick="psCollected(' + order + ')">I\'ve got it</button></div>');
   document.getElementById('detail-overlay').classList.add('open');
   currentDetailOrder = order;
 }
@@ -4214,29 +4235,95 @@ var PS_LOG_SETS = {
   'Trident of the Seas':          ['Trident of the Seas (full)|Uncharged trident'],
   "Champions' Challenge":         ["Champion's cape"]
 };
-function psInLog(entry) {
-  var has = function(n) { n = n.toLowerCase(); return !!(clogObtained[n] || clogObtained[n + ' (uncharged)']); };
-  return (PS_LOG_SETS[entry.name] || [entry.name]).every(function(l) { return l.split('|').some(has); });
+// Activities with their own section in the collection log: its items show in the entry, and a full section ticks it
+var PS_LOG_PAGE = { 'Mage Training Arena': 'Magic Training Arena', "Hunters' Rumours": 'Hunter Guild' };
+function psLogItems(entry) {
+  if (entry.type !== 'Activity/Goal' || typeof CLOG_DATA === 'undefined') return [];
+  if (!_psLogPages) { _psLogPages = {}; CLOG_DATA.forEach(function(i) { var L = _psLogPages[i.source] = _psLogPages[i.source] || []; if (!L.some(function(x) { return x.name === i.name; })) L.push(i); }); }
+  return _psLogPages[PS_LOG_PAGE[entry.name] || entry.name] || [];
 }
-// 'ps_log_unlocks' remembers { seen: in the log last time, auto: ticked by this }. An unlock is only ticked
-// the first time it's found, so one the player unticks stays unticked. If an item is taken back out of the
-// log (a mis-click), only a tick made by this is undone, never one the player made.
+var _psLogPages = null;   // items by log section, sorted out once: this runs on every save
+// Unlocks that tick themselves, by entry number: once every entry in "done" is done, "kill" is killed and "lv" levels are met.
+// "get" is for ones you still have to go and collect: they tick with a "!" that says where to get it.
+var PS_GIVES = {
+  18:  { done: [17] },                      // Spirit Tree Network: Tree Gnome Village
+  46:  { quest: 'Ghosts Ahoy' },            // Ectophial
+  69:  { quest: 'Fairytale I - Growing Pains' },   // Magic Secateurs
+  117: { done: [116], get: "The quest gives you an empty book. Fill it with 4 pages from the Grand Exchange or clue scrolls. Lost it? Ask Jossik at the lighthouse." },   // God Books
+  119: { done: [118], lv: { ranged: 50 } }, // Ava's Accumulator: Animal Magnetism (below 50 Ranged she gives the attractor)
+  142: { quest: 'Underground Pass' },       // Iban's Staff
+  151: { quest: 'The Fremennik Isles' },    // Helm of Neitiznot
+  166: { done: [90] },                      // Kharedst's Memoirs: Client of Kourend
+  186: { done: [257] },                     // Fairy Ring Network: Fairytale II
+  204: { done: [203], get: 'Buy it from Daga on Ape Atoll for 100,000 coins. You need 60 Attack to wield it.' },   // Dragon Scimitar: Monkey Madness I
+  214: { quest: 'Desert Treasure I' },      // Ancient Magicks
+  236: { done: [235] },                     // Arceuus Spellbook: A Kingdom Divided
+  261: { done: [260], get: "Buy them from the Culinaromancer's Chest in the Lumbridge Castle cellar for 130,000 coins." },   // Barrows Gloves: Recipe for Disaster
+  271: { quest: 'Lunar Diplomacy' },        // Lunar Spellbook
+  279: { kill: 278 },                       // Fire Cape: TzTok-Jad
+  297: { done: [272, 296], lv: { prayer: 70, defence: 70 } },   // Piety: King's Ransom, Knight Waves
+  356: { done: [352], get: "Buy it from Jack on the top floor of the Myths' Guild for 10,000 coins." },   // Mythical Cape: Dragon Slayer II
+  396: { type: 'Quest', get: 'Buy it from the Wise Old Man in Draynor Village for 99,000 coins.' },   // Quest point cape
+  410: { done: [409], get: 'Claim it from Tyss near the Dark Altar.' },   // Ash Sanctifier: Hard Kourend & Kebos Diary
+  413: { done: [412], get: 'Speak to a Ghost disciple at the Ectofuntus, wearing your Ghostspeak amulet.' },   // Bonecrusher: Hard Morytania Diary
+  416: { done: [415, 65], get: 'Take your Void top and robe to the Elite Void Knight. Each upgrade costs 200 commendation points.' },   // Elite Void: Hard Western Diary and Void
+  427: { done: [426], get: 'Claim it from Elise in Kourend Castle.' },   // Rada's Blessing 4: Elite Kourend & Kebos Diary
+  432: { kill: 457 },                       // Fortis Colosseum: Sol Heredit
+  453: { type: 'Diary', get: "Buy it from Twiggy O'Korn in Draynor Village for 99,000 coins." },   // Achievement diary cape
+  454: { lv: { construction: 99 }, get: 'Buy it from any Estate agent for 99,000 coins.' },   // Construction Cape
+  467: { kill: 461 },                       // Infernal Cape: TzKal-Zuk
+  476: { lv: 99, get: "Buy it from Mac on his island west of the Warriors' Guild for 2,376,000 coins." }   // Max cape: every skill at 99
+};
+function psGiven(entry) {
+  var g = PS_GIVES[entry.order]; if (!g) return false;
+  var all = function(a) { return a.length > 0 && a.every(function(e) { return completedSet.has(e.order); }); }, lv = function(k, n) { return (parseInt(playerStats[k]) || 1) >= n; };
+  if (g.quest || g.type) { g.list = g.list || SPINE_DATA.filter(function(e) { return g.quest ? e.name === g.quest : e.type === g.type; }); if (!all(g.list)) return false; }
+  if (g.kill && !completedSet.has(g.kill) && !(bossKC[g.kill] > 0)) return false;
+  if (g.lv === 99 ? !SKILLS.every(function(s) { return lv(s.name.toLowerCase(), 99); }) : !Object.keys(g.lv || {}).every(function(k) { return lv(k, g.lv[k]); })) return false;
+  return (g.done || []).every(function(o) { return completedSet.has(o); });
+}
+function psInLog(entry) {
+  var has = function(n) { n = n.toLowerCase(); return !!(clogObtained[n] || clogObtained[n + ' (uncharged)']); }, page = PS_LOG_SETS[entry.name] ? [] : psLogItems(entry);
+  return page.length ? page.every(function(i) { return has(i.name); }) : (PS_LOG_SETS[entry.name] || [entry.name]).every(function(l) { return l.split('|').some(has); });
+}
+// 'ps_log_unlocks' remembers { seen: found last time, auto: ticked by this, got: collected }. An unlock is only ticked
+// the first time it's found, so one the player unticks stays unticked. If the reason goes away again (a mis-click),
+// only a tick made by this is undone, never one the player made.
 var _psLogT = 0;
+function psLogState() { try { return JSON.parse(localStorage.getItem('ps_log_unlocks') || '{}') || {}; } catch (e) { return {}; } }
 function psLogUnlocks() {
-  if (typeof SPINE_DATA === 'undefined' || !PS_LOG_SETS) return;      // too early in page load: runs again once it's ready
-  var m = {}, changed = false; try { m = JSON.parse(localStorage.getItem('ps_log_unlocks') || '{}') || {}; } catch (e) {}
-  var seen = m.seen || [], found = SPINE_DATA.filter(function(e) { return (e.type === 'Unlock' || e.type === 'Activity/Goal') && psInLog(e); }).map(function(e) { return e.order; });
-  var auto = (m.auto || []).filter(function(o) {
-    if (!completedSet.has(o)) return false;
-    if (found.indexOf(o) >= 0) return true;
-    completedSet.delete(o); changed = true; return false; });
-  found.forEach(function(o) { if (seen.indexOf(o) < 0 && !completedSet.has(o)) { completedSet.add(o); auto.push(o); changed = true; } });
+  if (typeof SPINE_DATA === 'undefined' || !PS_LOG_SETS || !PS_GIVES) return;      // too early in page load: runs again once it's ready
+  var m = psLogState(), changed = false, seen = m.seen || [], auto = m.auto || [], found = [];
+  // one auto tick can set off another (Knight Waves, then Piety), so go round until nothing changes
+  for (var turn = 0; turn < 4; turn++) {
+    var was = changed; changed = false;
+    found = SPINE_DATA.filter(function(e) { return (e.type === 'Unlock' || e.type === 'Activity/Goal') && (psInLog(e) || psGiven(e)); }).map(function(e) { return e.order; });
+    auto = auto.filter(function(o) {
+      if (!completedSet.has(o)) return false;
+      if (found.indexOf(o) >= 0) return true;
+      completedSet.delete(o); changed = true; return false; });
+    found.forEach(function(o) { if (seen.indexOf(o) < 0) { seen = seen.concat(o); if (!completedSet.has(o)) { completedSet.add(o); auto.push(o); changed = true; } } });
+    if (!changed) { changed = was; break; }
+  }
   try {
-    var next = JSON.stringify({ seen: found, auto: auto });
+    var next = { seen: found, auto: auto }, got = (m.got || []).filter(function(o) { return found.indexOf(o) >= 0; }); if (got.length) next.got = got;
+    next = JSON.stringify(next);
     if ((found.length || m.seen) && next !== JSON.stringify(m)) localStorage.setItem('ps_log_unlocks', next);
     if (changed) localStorage.setItem('osrs_spine_completed', JSON.stringify([...completedSet]));
   } catch (e) {}
   if (changed) { clearTimeout(_psLogT); _psLogT = setTimeout(function() { psDataChanged(); }, 0); }
+}
+// Unlocked but not collected yet: entry number to where to get it
+function psToCollect() {
+  var m = psLogState(), out = {};
+  (m.auto || []).forEach(function(o) { var g = PS_GIVES[o], e = psEntryBy(o); if (g && g.get && e && completedSet.has(o) && (m.got || []).indexOf(o) < 0 && !psInLog(e)) out[o] = g.get; });
+  return out;
+}
+function psEntryBy(o) { return SPINE_DATA.filter(function(e) { return e.order === o; })[0]; }
+function psCollected(o) {
+  var m = psLogState(); m.got = (m.got || []).concat(o); try { localStorage.setItem('ps_log_unlocks', JSON.stringify(m)); } catch (e) {}
+  var b = document.getElementById('ps-collect'); if (b) b.remove();
+  psDataChanged();
 }
 
 function toggleClogItem(name) {

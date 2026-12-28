@@ -219,14 +219,27 @@ const SPINE_DATA = [
     "order": 18,
     "name": "Spirit Tree Network",
     "type": "Unlock",
-    "questPrereqs": "Tree Gnome Village; The Grand Tree",
+    "questPrereqs": "Tree Gnome Village",
     "skillReqs": "No combat req for access; Farming 83 for POH spirit tree",
     "qp": 0,
-    "info": "Granted via Gnome quest chain (Tree Gnome Village + The Grand Tree). Trees connect Gnome Stronghold, Gnome Village, Khazard Battlefield, West Ardougne, Prifddinas (post-Song of the Elves), and more. | Free teleport network with wide Gnome/western coverage. Combines with fairy ring in POH (Construction 75+83 Farm for combo hotspot) for exceptional travel. Essential for Ape Atoll, Gnome quests, and western farming patches.",
+    "info": "Unlocked by finishing Tree Gnome Village. Using the tree at the Gnome Stronghold to leave also needs The Grand Tree. Trees connect Gnome Stronghold, Gnome Village, Khazard Battlefield, West Ardougne, Prifddinas (post-Song of the Elves), and more. | Free teleport network with wide Gnome/western coverage. Combines with fairy ring in POH (Construction 75+83 Farm for combo hotspot) for exceptional travel. Essential for Ape Atoll, Gnome quests, and western farming patches.",
     "location": "",
     "entryType": "unlock",
     "bossTier": "",
     "unlockCategory": "Teleport Network"
+  },
+  {
+    "order": 67,
+    "name": "Amulet of Glory",
+    "type": "Unlock",
+    "questPrereqs": "",
+    "skillReqs": "No equip req",
+    "qp": 0,
+    "info": "Buy from the GE (~13k GP), or craft from Dragonstone (Crafting 80). Charge with Fountain of Heroes or Rune/Legends cape. | Teleports to Edgeville/Draynor/Al Kharid/Karamja. Best budget combat amulet until Fury. Strong early-game teleport utility. Essentially free from GE.",
+    "location": "",
+    "entryType": "unlock",
+    "bossTier": "",
+    "unlockCategory": "Amulet"
   },
   {
     "order": 19,
@@ -1013,19 +1026,6 @@ const SPINE_DATA = [
     "kc": 0
   },
   {
-    "order": 67,
-    "name": "Amulet of Glory",
-    "type": "Unlock",
-    "questPrereqs": "",
-    "skillReqs": "No equip req",
-    "qp": 0,
-    "info": "Craft from Dragonstone (Crafting 80) or buy from GE (~14k GP). Charge with Fountain of Heroes or Rune/Legends cape. | Teleports to Edgeville/Draynor/Al Kharid/Karamja. Best budget combat amulet until Fury. Strong early-game teleport utility. Essentially free from GE.",
-    "location": "",
-    "entryType": "unlock",
-    "bossTier": "",
-    "unlockCategory": "Amulet"
-  },
-  {
     "order": 68,
     "name": "Fairytale I - Growing Pains",
     "type": "Quest",
@@ -1333,9 +1333,9 @@ const SPINE_DATA = [
     "name": "Herb Sack",
     "type": "Unlock",
     "questPrereqs": "",
-    "skillReqs": "Farming 58; Herblore varies",
+    "skillReqs": "Herblore 58 (unboostable)",
     "qp": 0,
-    "info": "Unlock from Slayer reward shop (750 points) or Tithe Farm (Hosidius). Stores up to 30 of each herb. | Huge QoL for Slayer herb drops. Stores grimy herbs automatically. Saves dozens of bank trips per session. Get this early \u2014 it pays for itself immediately.",
+    "info": "Buy it for 250 points at Tithe Farm (Hosidius), or 750 Slayer points. Stores up to 30 of each herb. | Huge QoL for Slayer herb drops. Stores grimy herbs automatically. Saves dozens of bank trips per session. Get this early \u2014 it pays for itself immediately.",
     "location": "",
     "entryType": "unlock",
     "bossTier": "",
@@ -2184,7 +2184,7 @@ const SPINE_DATA = [
     "questPrereqs": "The Fremennik Isles",
     "skillReqs": "Defence 55",
     "qp": 0,
-    "info": "Purchase from Mord Gunnars after The Fremennik Isles quest for 50k GP. | Best all-round helm until Neitiznot Faceguard (raid drop). +3 Str, Prayer bonus. Standard helm for most mid-to-late game content alongside Slayer helm on task.",
+    "info": "Reward from The Fremennik Isles. Spares cost 50k GP from Mawnis Burowgar. | Best all-round helm until Neitiznot Faceguard (raid drop). +3 Str, Prayer bonus. Standard helm for most mid-to-late game content alongside Slayer helm on task.",
     "location": "",
     "entryType": "unlock",
     "bossTier": "",
@@ -2852,7 +2852,7 @@ const SPINE_DATA = [
     "questPrereqs": "Monkey Madness I",
     "skillReqs": "Attack 60",
     "qp": 0,
-    "info": "Buy from Daga's Scimitar Smithy on Ape Atoll (175k GP) after Monkey Madness I. | Best slash weapon before whip. Essential upgrade the moment MM1 is done. Still used for spec in PvP and budget setups.",
+    "info": "Buy from Daga's Scimitar Smithy on Ape Atoll (100k GP) after Monkey Madness I. | Best slash weapon before whip. Essential upgrade the moment MM1 is done. Still used for spec in PvP and budget setups.",
     "location": "",
     "entryType": "unlock",
     "bossTier": "",
@@ -4465,7 +4465,7 @@ const SPINE_DATA = [
     "name": "Piety Prayer",
     "type": "Unlock",
     "questPrereqs": "King's Ransom; Knight Waves Training Grounds",
-    "skillReqs": "Prayer 70; Defence 65",
+    "skillReqs": "Prayer 70; Defence 70",
     "qp": 0,
     "info": "Complete King's Ransom + Knight Waves Training Grounds miniquest. | +25% Melee accuracy, +23% Str, +25% Defence. The core bossing prayer for melee. Unlocking this is a major account milestone \u2014 dramatically changes melee DPS.",
     "location": "",
@@ -5334,6 +5334,19 @@ const SPINE_DATA = [
     "bossTier": ""
   },
   {
+    "order": 356,
+    "name": "Mythical Cape",
+    "type": "Unlock",
+    "questPrereqs": "Dragon Slayer II",
+    "skillReqs": "Many skill reqs via Dragon Slayer II (Combat 200 QP, Defence 65, Magic 70, Smithing 70, Mining 68, Crafting 62, Agility 60, Strength 65, Firemaking 60, Woodcutting 60)",
+    "qp": 0,
+    "info": "Buy it for 10,000 GP in the Myths' Guild after Dragon Slayer II. Unlimited teleports to the Myths' Guild on Corsair Cove island. | Unlimited teleport to Myths' Guild \u2014 access to Corsair Cove, southern Feldip Hills, and the Ava's Assembler upgrade from Vorkath's head. Secondary benefit to completing DS2, but the cape itself is a useful travel item for the area.",
+    "location": "",
+    "entryType": "unlock",
+    "bossTier": "",
+    "unlockCategory": "Teleport Cape"
+  },
+  {
     "order": 353,
     "name": "Vorkath",
     "type": "Boss",
@@ -5407,19 +5420,6 @@ const SPINE_DATA = [
     "entryType": "unlock",
     "bossTier": "",
     "unlockCategory": "Ranged Cape"
-  },
-  {
-    "order": 356,
-    "name": "Mythical Cape",
-    "type": "Unlock",
-    "questPrereqs": "Dragon Slayer II",
-    "skillReqs": "Many skill reqs via Dragon Slayer II (Combat 200 QP, Defence 65, Magic 70, Smithing 70, Mining 68, Crafting 62, Agility 60, Strength 65, Firemaking 60, Woodcutting 60)",
-    "qp": 0,
-    "info": "Reward from Dragon Slayer II. Unlimited teleports to the Myths' Guild on Corsair Cove island. | Unlimited teleport to Myths' Guild \u2014 access to Corsair Cove, southern Feldip Hills, and the Ava's Assembler upgrade from Vorkath's head. Secondary benefit to completing DS2, but the cape itself is a useful travel item for the area.",
-    "location": "",
-    "entryType": "unlock",
-    "bossTier": "",
-    "unlockCategory": "Teleport Cape"
   },
   {
     "order": 357,
@@ -7424,6 +7424,19 @@ const SPINE_DATA = [
     "kc": 0
   },
   {
+    "order": 467,
+    "name": "Infernal Cape",
+    "type": "Unlock",
+    "questPrereqs": "",
+    "skillReqs": "Defence 90; Ranged 95; Magic 94 recommended",
+    "qp": 0,
+    "info": "Complete TzKal-Zuk in the Inferno (72 waves of increasing difficulty). Hardest solo PvM content in the game. | +8 Str, +4 Prayer. BiS melee cape. Inferno is widely considered the hardest piece of content in OSRS. Requires significant prep, practice, and gear investment.",
+    "location": "",
+    "entryType": "unlock",
+    "bossTier": "",
+    "unlockCategory": "Melee Cape"
+  },
+  {
     "order": 462,
     "name": "Tumeken's Shadow",
     "type": "Unlock",
@@ -7497,19 +7510,6 @@ const SPINE_DATA = [
       ]
     ],
     "kc": 0
-  },
-  {
-    "order": 467,
-    "name": "Infernal Cape",
-    "type": "Unlock",
-    "questPrereqs": "",
-    "skillReqs": "Defence 90; Ranged 95; Magic 94 recommended",
-    "qp": 0,
-    "info": "Complete TzKal-Zuk in the Inferno (72 waves of increasing difficulty). Hardest solo PvM content in the game. | +8 Str, +4 Prayer. BiS melee cape. Inferno is widely considered the hardest piece of content in OSRS. Requires significant prep, practice, and gear investment.",
-    "location": "",
-    "entryType": "unlock",
-    "bossTier": "",
-    "unlockCategory": "Melee Cape"
   },
   {
     "order": 468,
