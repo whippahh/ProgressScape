@@ -48,15 +48,6 @@ html[data-home="you"] #hm-new { display:none; }
 .lp-look label { display:block; font-weight:600; font-size:1rem; margin-bottom:.6rem; }
 .lp-look-foot { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.3rem 1rem; margin-top:.7rem; font-size:.9rem; color:var(--text-muted); }
 #lookup-status { margin-top:.7rem; }
-.lp-tiles { display:grid; grid-template-columns:repeat(4,1fr); gap:.75rem; }
-.lp-tile { display:flex; align-items:center; gap:.85rem; min-height:72px; padding:.8rem 1rem; background:var(--stone-mid);
-  border:1px solid var(--stone-light); border-radius:6px; text-decoration:none; color:var(--text-light); transition:border-color .15s; }
-.lp-tile:hover { border-color:var(--gold); }
-.lp-tile svg { flex-shrink:0; color:var(--gold); }
-.lp-tile b { display:block; font-size:1rem; font-weight:600; }
-.lp-tile small { display:block; font-size:.86rem; color:var(--text-muted); }
-.lp-tile-wide { grid-column:1/-1; border-color:var(--gold-dark); padding:1.1rem 1.2rem; }
-.lp-tile-wide b { font-family:'Cinzel',serif; font-size:1.2rem; color:var(--gold-light); }
 .lp-chips { display:flex; flex-wrap:wrap; gap:.6rem; margin-top:.75rem; }
 .lp-chips a { display:inline-flex; align-items:center; min-height:44px; padding:0 1rem; border:1px solid var(--stone-lighter);
   border-radius:4px; color:var(--text-light); text-decoration:none; font-size:.95rem; }
@@ -109,14 +100,37 @@ html[data-home="you"] #hm-new { display:none; }
 .lp-log-badge.fix { background:var(--tint-4); color:var(--info-1); border:1px solid var(--info-3); }
 .lp-log-badge.data{ background:var(--tint-1); color:var(--gold); border:1px solid var(--gold-dark); }
 .lp-log p { font-size:.84rem; color:var(--text-muted); line-height:1.5; margin-top:.22rem; }
-@media (max-width:1040px){ .lp-tiles{grid-template-columns:1fr 1fr} }
 @media (max-width:700px){
   .lp-hero{grid-template-columns:minmax(0,1fr); gap:1.3rem}
-  .lp-tile{flex-direction:row; padding:.75rem .8rem; gap:.65rem}
   .header-discord-link{justify-content:flex-start; gap:.6rem; min-height:44px; padding:0 .75rem; margin-top:.5rem}
   .header-discord-link span{display:inline; font-size:1rem; color:var(--text-light)}
 }
-@media (max-width:360px){ .lp-tile svg{display:none} }
+/* ---- pictures and the board ---- */
+.early { --t:var(--success-3); --tl:var(--success-1); --tb:var(--tint-13); } .mid { --t:var(--info-3); --tl:var(--info-1); --tb:var(--tint-29); } .late { --t:var(--danger-7); --tl:var(--danger-3); --tb:var(--tint-53); } .end { --t:var(--gold); --tl:var(--gold-light); --tb:var(--tint-1); }
+.hb { display:grid; grid-template-columns:var(--cols); gap:1.6rem; } .hb-t { display:block; color:inherit; text-decoration:none; } .hb-t p { display:flex; align-items:baseline; gap:.6rem; margin:0 0 .45rem; white-space:nowrap; } .hb-t p b { font:700 1.05rem 'Cinzel',serif; color:var(--tl); } .hb-t p span { color:var(--text-muted); font-size:.92rem; }
+.hb-c { display:grid; grid-auto-flow:column; grid-template-rows:repeat(6,11px); grid-auto-columns:1fr; gap:2px; }
+.hb-c i, .hb-k i { display:block; border-radius:2px; background:var(--stone-light); } .hb i.b, .hb-k i.b { border-radius:50%; } i.done { background:var(--t) !important; } i.ready { background:var(--tb) !important; box-shadow:inset 0 0 0 1.5px var(--t); } i.wk { background:var(--tl) !important; box-shadow:0 0 0 1.5px var(--stone),0 0 0 3px var(--tl); position:relative; z-index:1; } i.here { background:var(--text-light) !important; box-shadow:0 0 0 2px var(--stone),0 0 0 4px var(--text-light); position:relative; z-index:2; } .hb-c i:hover { background:var(--tl) !important; }
+.hb-end { display:flex; align-items:center; gap:.55rem; min-height:34px; margin-top:.5rem; color:var(--text-muted); font-size:.95rem; } .hb-end b { color:var(--text-light); font-weight:600; } .hb-end img { height:32px; width:auto; }
+.hb-k { display:flex; flex-wrap:wrap; align-items:center; gap:.2rem 1.3rem; min-height:1.6rem; margin:.55rem 0 0; color:var(--text-muted); font-size:.93rem; } .hb-k span { display:inline-flex; align-items:center; gap:.45rem; } .hb-k i { width:12px; height:12px; flex:none; } .hb-k b { color:var(--text-light); }
+@media (prefers-reduced-motion:no-preference) { .hb.in i { animation:hbin .45s ease-out backwards; animation-delay:var(--d); } @keyframes hbin { 0% { opacity:0; transform:scale(.3); } } }
+.pic-it { --s:1; flex:none; display:block; width:calc(var(--w)*var(--s)*1px); height:calc(var(--h)*var(--s)*1px); background:url(img/items.png) calc(var(--x)*var(--s)*-1px) calc(var(--y)*var(--s)*-1px)/calc(532*var(--s)*1px) auto no-repeat; image-rendering:pixelated; }
+.pic { flex:none; display:flex; align-items:center; justify-content:center; width:62px; height:72px; border-radius:5px; background:var(--kb,var(--tint-1)); } .pic .pic-it { --s:1.5; } .pic img { max-width:58px; max-height:66px; } .pic img.ic { width:34px; height:34px; object-fit:contain; image-rendering:pixelated; }
+.pic.big { width:112px; height:128px; } .pic.big .pic-it { --s:2.8; } .pic.big img { max-width:104px; max-height:118px; } .pic.big img.ic { width:66px; height:66px; } .pic.sm { width:44px; height:48px; } .pic.sm .pic-it { --s:1.1; } .pic.sm img { max-width:40px; max-height:44px; } .pic.sm img.ic { width:24px; height:24px; }
+.k-Quest,.k-Miniquest { --kb:var(--tint-13); } .k-Boss { --kb:var(--tint-53); } .k-ActivityGoal { --kb:var(--tint-29); } .k-Unlock { --kb:var(--tint-44); } .k-Diary { --kb:var(--tint-111); }
+/* new visitor */
+.hn-board { margin-top:2.2rem; } .hn-board > h2 { margin-bottom:1rem; font-size:1.05rem; font-weight:400; color:var(--text-light); } .hn-board > h2 b { color:var(--gold-light); }
+.hc { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.8rem; } .hc a { display:flex; flex-direction:column; background:var(--stone-mid); border:1px solid var(--stone-light); border-radius:6px; overflow:hidden; color:var(--text-light); text-decoration:none; } .hc a:hover { border-color:var(--gold); } .hc-a { display:flex; align-items:center; justify-content:center; height:104px; background:var(--stone); overflow:hidden; } .hc b { padding:.75rem .9rem 0; font-size:1.06rem; font-weight:600; } .hc small { padding:.1rem .9rem .85rem; font-size:.92rem; line-height:1.4; color:var(--text-muted); }
+.a-boss img { height:88px; width:33%; object-fit:contain; margin:0 -4px; } .a-log { display:grid !important; grid-template-columns:repeat(5,36px); grid-auto-rows:38px; gap:4px 2px; place-content:center; place-items:center; } .a-ca { gap:.15rem; } .a-ca img { width:27px; height:27px; object-fit:contain; image-rendering:pixelated; } .a-st svg { width:100%; height:100%; }
+.hg { position:relative; display:flex; align-items:center; min-height:132px; margin-top:.8rem; padding:1rem 1.3rem; background:linear-gradient(90deg,var(--tint-53),transparent 70%) var(--stone-mid); border:1px solid var(--stone-light); border-radius:6px; overflow:hidden; color:var(--text-light); text-decoration:none; } .hg:hover { border-color:var(--gold); } .hg > div { position:relative; z-index:1; max-width:46%; } .hg b { display:block; font:700 1.3rem/1.25 'Cinzel',serif; color:var(--gold-light); } .hg small { display:block; margin-top:.3rem; font-size:.98rem; line-height:1.45; } .hg span { position:absolute; right:.6rem; top:0; bottom:0; display:flex; align-items:center; } .hg span img { height:112px; width:auto; margin-left:-12px; }
+/* returning player */
+.hm-list b a { color:var(--gold-light); } .hm-list a { text-underline-offset:3px; }
+.hy-next { display:flex; gap:1.2rem; align-items:center; } .hy-next > div:last-child { flex:1; min-width:0; }
+#you-get { display:flex; flex-wrap:wrap; align-items:center; gap:.3rem .7rem; margin-top:.9rem; } #you-get[hidden] { display:none; } #you-get i { display:flex; align-items:center; justify-content:center; width:20px; height:20px; border-radius:50%; background:var(--gold-light); color:var(--stone); font:700 13px/1 'Source Sans 3',sans-serif; }
+.hy-or { list-style:none; margin:0; padding:0; display:grid; grid-template-columns:minmax(0,1fr); gap:.6rem; } #you-or:not(:empty) { margin:0 0 2rem; } .hy-or a, .hy-tr a { display:flex; align-items:center; gap:.85rem; min-height:70px; padding:.6rem .9rem .6rem .6rem; background:var(--stone-mid); border:1px solid var(--stone-light); border-radius:6px; color:var(--text-light); text-decoration:none; } .hy-or a:hover, .hy-tr a:hover { border-color:var(--gold); } .hy-or b, .hy-tr b { display:block; font-weight:600; } .hy-or small { color:var(--text-muted); font-size:.93rem; }
+.hy-tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.7rem; } .hy-tr a > div:last-child { flex:1; min-width:0; } .hy-tr p { display:flex; justify-content:space-between; gap:.6rem; margin:0 0 .35rem; } .hy-tr p span { color:var(--text-muted); font-size:.93rem; } .hy-tr small { display:block; margin-top:.35rem; color:var(--text-muted); font-size:.92rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .hy-tr .hm-bar i { background:var(--t,var(--gold)); }
+@media (max-width:1040px) { .hc { grid-template-columns:repeat(2,minmax(0,1fr)); } .hb { gap:1rem; } }
+@media (max-width:760px) { .hb { grid-template-columns:minmax(0,1fr); gap:.9rem; } .hb-t p { margin-bottom:.35rem; } .hb-c { grid-auto-flow:row; grid-template-rows:none; grid-auto-columns:auto; grid-template-columns:repeat(31,1fr); } .hb-c i { aspect-ratio:1; } .hn-board .hb-t { display:grid; grid-template-columns:auto 1fr; } .hn-board .hb-c { grid-column:1/-1; grid-row:2; } .hn-board .hb-end { margin:0; justify-content:flex-end; font-size:.88rem; } .hn-board .hb-end img { height:24px; } .hn-board .hb-end .pic-it { --s:.8; } .hn-board .hb-t p { align-items:center; }
+  .hy-tr { grid-template-columns:minmax(0,1fr); } .hb-k { gap:.2rem .9rem; font-size:.88rem; } .hb-k > span { flex-wrap:wrap; gap:.2rem .9rem !important; } .hb-k > span > span { white-space:nowrap; } #you-get { flex-wrap:nowrap; align-items:flex-start; } #you-get .hm-link { white-space:nowrap; } #you-get i { flex:none; } .hy-next .hm-btns .hm-btn, .hy-next .hm-btns .hm-btn:first-child { flex:1 1 92px; padding:0 .5rem; } .hc-a { height:88px; } .a-boss img { height:74px; } .a-log { grid-template-columns:repeat(4,34px); grid-auto-rows:34px; } .a-log > :nth-child(n+9) { display:none; } .a-ca { gap:.1rem; } .a-ca img { width:25px; } .hg { min-height:0; padding:1rem; display:block; } .hg > div { max-width:none; } .hg span { position:static; justify-content:center; margin-top:.6rem; } .hg span img { height:76px; } .pic.big { width:84px; height:98px; } .pic.big .pic-it { --s:2.1; } .pic.big img { max-width:78px; max-height:90px; } .hy-next { align-items:flex-start; gap:.9rem; } }
 </style>
 <!-- Google Analytics -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-8YXGC1W0GW"></script>
@@ -223,48 +237,41 @@ html[data-home="you"] #hm-new { display:none; }
       <div class="lp-look-foot"><a class="hm-link" href="progression.html">Start without a name</a><span>No account. Saves in this browser.</span></div>
     </form>
   </section>
-  <div class="hm-strip"><span>The RuneLite plugin fills in quests, diaries, KC and your log for you.</span> <a href="https://runelite.net/plugin-hub/show/progressscape" target="_blank" rel="noopener noreferrer">Get the plugin</a></div>
+  <section class="hn-board"><h2>Your whole account on one board. <b id="hn-n">494 steps</b>, in the order to do them. Look yourself up and it fills in.</h2><div id="hn-b"></div><p class="hb-k" id="hn-cap"></p></section>
   <div class="hm-grid">
     <section>
-      <h2 class="hm-h">Pick up where you like</h2>
-      <div class="lp-tiles">
-      <a class="lp-tile lp-tile-wide" href="progression.html"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg><span><b>Progression</b><small>Every quest, boss, diary and unlock, in order</small></span></a>
-      <a class="lp-tile" href="bosses.html"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19M5 5v4M5 5h4M19 5v4M19 5h-4M4 16l4 4M20 16l-4 4"/></svg><span><b>Bosses</b><small><span id="st-boss">73</span> to track</small></span></a>
-      <a class="lp-tile" href="combat.html"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.2l2.4 2.4 4.6-4.9"/></svg><span><b>Combat tasks</b><small><span id="st-ca">655</span> tasks</small></span></a>
-      <a class="lp-tile" href="clog.html"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12v17H6zM9 8h6M9 12h6M9 16h3"/></svg><span><b>Collection log</b><small><span id="st-clog">1,738</span> slots</small></span></a>
-      <a class="lp-tile" href="stats.html"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V11M12 20V4M19 20v-6"/></svg><span><b>My stats</b><small>Levels and XP</small></span></a>
-      <a class="lp-tile lp-tile-wide" href="group.html"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8.5" cy="8.5" r="3.5"/><path d="M2.5 20c0-3.6 2.7-6 6-6s6 2.4 6 6M15.5 5.3a3.5 3.5 0 0 1 0 6.4M17.5 14.4c2.4.7 4 2.8 4 5.6"/></svg><span><b>What should we do tonight?</b><small>Playing with mates or a Group Ironman team? See the bosses you can all do</small></span></a>
+      <h2 class="hm-h">Or jump straight in</h2>
+      <div class="hc">
+        <a href="bosses.html"><span class="hc-a a-boss"><img src="img/bosses/general_graardor.webp" alt=""><img src="img/bosses/tztok_jad.webp" alt=""><img src="img/bosses/k_ril_tsutsaroth.webp" alt=""></span><b>Bosses</b><small>Kills, drops and what you can fight now</small></a>
+        <a href="clog.html"><span class="hc-a a-log" id="hn-log"></span><b>Collection log</b><small><span id="st-clog">1,738</span> slots, laid out like in game</small></a>
+        <a href="combat.html"><span class="hc-a a-ca" id="hn-ca"></span><b>Combat tasks</b><small><span id="st-ca">655</span> tasks and the quickest next reward</small></a>
+        <a href="stats.html"><span class="hc-a a-st"><svg viewBox="0 0 200 100" preserveAspectRatio="none" fill="none" stroke-width="2.5" stroke-linejoin="round" aria-hidden="true"><path d="M0 25H200M0 50H200M0 75H200" stroke="var(--stone-light)" stroke-width="1"/><path d="M0 86L22 82 40 83 62 68 84 66 104 50 126 47 150 28 172 25 200 10" stroke="var(--info-3)" vector-effect="non-scaling-stroke"/><path d="M0 90L30 86 55 84 80 74 110 72 135 58 165 54 200 40" stroke="var(--success-3)" vector-effect="non-scaling-stroke"/><path d="M0 92L40 91 70 86 100 85 140 74 170 73 200 63" stroke="var(--danger-7)" vector-effect="non-scaling-stroke"/></svg></span><b>My stats</b><small>Graphs of your XP and boss KC</small></a>
       </div>
-      <div class="lp-chips"><a href="oracles.html">Oracles</a><a href="planner.html">Custom path</a><a href="compare.html">Compare</a><a href="bank.html">Bank sorter</a><a href="welcome-back.html">Catch up</a></div>
+      <a class="hg" href="group.html"><div><b>What should we do tonight?</b><small>Add your mates and get a boss you can all do.</small></div><span><img src="img/bosses/nex.webp" alt=""><img src="img/bosses/chambers_of_xeric.webp" alt=""><img src="img/bosses/royal_titans.webp" alt=""><img src="img/bosses/theatre_of_blood.webp" alt=""></span></a>
+      <div class="lp-chips"><a href="compare.html">Compare with a mate</a><a href="oracles.html">Roll something to do</a><a href="planner.html">Plan a goal</a><a href="bank.html">Sort your bank</a><a href="welcome-back.html">Been away?</a></div>
+      <div class="hm-strip"><span>The RuneLite plugin fills in quests, diaries, KC and your log for you.</span> <a href="https://runelite.net/plugin-hub/show/progressscape" target="_blank" rel="noopener noreferrer">Get the plugin</a></div>
     </section>
-    <aside>
-      <h2 class="hm-h">What's new</h2>
-      <ul class="hm-list">
-        <li><b>Next unlock</b><small>See which quest or skill opens the most for you.</small></li>
-        <li><b>Players like you</b><small>Compare with others at your stage.</small></li>
-        <li><b>My Stats</b><small>XP graphs, a timeline and a monthly recap card.</small></li>
-      </ul>
-      <div class="hm-links lp-more"></div>
-    </aside>
+    <aside><h2 class="hm-h">What's new</h2><ul class="hm-list lp-auto"></ul><div class="hm-links lp-more"></div></aside>
   </div>
 </div>
 
 <!-- Someone with progress saved: drawn by lpDrawYou() below -->
 <div id="hm-you">
   <div class="hm-top"><h1 class="hm-title" id="you-title">Welcome back</h1><div class="hm-count" id="you-count"></div></div>
-  <div class="hm-tiers" id="you-tiers"></div>
+  <section style="margin-top:1.3rem"><div id="you-board"></div><p class="hb-k" id="you-cap"></p></section>
+  <p id="you-get" hidden></p>
   <div class="hm-strip" id="you-plugin" hidden><span>The RuneLite plugin fills in quests, diaries, KC and your log for you.</span> <a href="https://runelite.net/plugin-hub/show/progressscape" target="_blank" rel="noopener noreferrer">Get the plugin</a></div>
   <div class="hm-grid">
     <div>
       <section class="hm-card hm-next" id="you-next" aria-live="polite"></section>
       <section id="you-week" class="hm-sec" hidden></section>
-      <section id="you-or" class="hm-sec"></section>
-      <section class="hm-sec"><h2 class="hm-h">Your trackers</h2><div class="hm-track" id="you-track"></div></section>
-      <div class="hm-strip"><span>Playing with mates? See the bosses you can all do.</span> <a href="group.html">What should we do tonight?</a></div>
+      <section class="hm-sec"><h2 class="hm-h">Your trackers</h2><div class="hy-tr" id="you-track"></div></section>
+      <a class="hg" href="group.html"><div><b>What should we do tonight?</b><small>Add your mates and get a boss you can all do.</small></div><span><img src="img/bosses/nex.webp" alt=""><img src="img/bosses/chambers_of_xeric.webp" alt=""><img src="img/bosses/royal_titans.webp" alt=""><img src="img/bosses/theatre_of_blood.webp" alt=""></span></a>
     </div>
     <aside>
+      <section id="you-or"></section>
       <h2 class="hm-h" id="you-new-h">What's new</h2>
-      <ul class="hm-list" id="you-new"></ul>
+      <ul class="hm-list lp-auto"></ul>
       <div class="hm-links lp-more"></div>
     </aside>
   </div>
@@ -310,6 +317,7 @@ html[data-home="you"] #hm-new { display:none; }
 <script src="clog_data.js"></script>
 <script src="shared.js"></script>
 <script src="insights.js"></script>
+<script src="item_pics.js"></script>
 <script>
 
 /* Totals come from the data files, never typed by hand */
@@ -320,6 +328,7 @@ html[data-home="you"] #hm-new { display:none; }
 
 /* Changelog — edit this array by hand. */
 var LP_CHANGELOG = [
+  { date:'28 Dec 2026', type:'new',  text:'<strong>New front page:</strong> your whole account on one board, what to do next, and what each tracker is closest to finishing.' },
   { date:'28 Dec 2026', type:'new',  text:'<strong>New <a href="progression.html">Progression</a> page:</strong> your whole journey on one board, what to do next, and steps that open in the list with everything you need to know.' },
   { date:'28 Dec 2026', type:'new',  text:'<strong>Boss KC on your graph:</strong> a line for each boss you\'ve been killing, on <a href="stats.html">My Stats</a>. It starts from your next sync or lookup.' },
   { date:'28 Dec 2026', type:'new',  text:'<strong>New <a href="group.html">Group</a> page:</strong> add your mates and it picks a boss you can all do tonight, shows who\'s one level away, and who has the best level in each skill.' },
@@ -361,15 +370,10 @@ document.querySelectorAll('.lp-more').forEach(function(e) {
     '<a href="https://discord.gg/P4Gnn9jmGe" target="_blank" rel="noopener noreferrer">Discord</a>';
 });
 
-/* The short list beside a returning player's progress. Edit by hand: newest first, and change LP_NEWS_ID when it changes. */
-var LP_NEWS_ID = '2026-12-27';
-var LP_NEWS = [
-  ['What should we do tonight?', 'Add your mates to <a href="group.html">Group</a> and get a boss you can all do.'],
-  ['New menu and front page', 'Everything in four short menus, and your own progress up front.'],
-  ['The Oracles have their own page', 'Can\'t decide? <a href="oracles.html">Roll for something to do</a>.'],
-  ['New My Stats page', '<a href="stats.html">See your XP</a>, progress graph, top bosses and next milestones in one place.'],
-  ['The newest quests and bosses are in', '<a href="welcome-back.html">Catch up</a> shows which ones you can do now.']
-];
+/* "What's new" is the latest new things from the list above: the bold part, then what follows it */
+var LP_NEWS_ID = LP_CHANGELOG[0].date + LP_CHANGELOG[0].text.length;
+document.querySelectorAll('.lp-auto').forEach(function(u) { u.innerHTML = LP_CHANGELOG.filter(function(c) { return c.type === 'new' && /^<strong>/.test(c.text); }).slice(0, 4).map(function(c) {
+  var m = c.text.match(/^<strong>(.*?):?<\/strong>\s*(.*)$/), t = m[2].replace(/^./, function(x) { return x.toUpperCase(); }); return '<li><b>' + m[1] + '</b><small>' + t + '</small></li>'; }).join(''); });
 
 var LP_HELP = [
   { q:'What is ProgressScape?', a:"A progression tracker for OSRS. Everything in one list so you're not keeping it in your head or in a spreadsheet." },
@@ -403,7 +407,7 @@ function lpClose(){
 /* Which tool people actually pick from the front page, plus outbound
    clicks. Delegated so new tiles are covered automatically. */
 document.addEventListener('click', function (e) {
-  var tile = e.target.closest && e.target.closest('.lp-tile, .lp-chips a, .hm-track a');
+  var tile = e.target.closest && e.target.closest('.hc a, .hg, .lp-chips a, .hy-tr a');
   if (tile) {
     var h = tile.querySelector('b') || tile;
     psTrack('tool_tile_click', { tool: h ? h.textContent.trim() : (tile.getAttribute('href') || 'unknown') });
@@ -437,6 +441,42 @@ document.addEventListener('keydown', function(e){
 var _you = { skip: [], undo: null, weekKey: '' };
 var $you = function(id) { return document.getElementById('you-' + id); };
 
+
+// ── Pictures and the board ──
+function hpPic(e, c) {
+  var r = e.type === 'Boss' && bossFor(e), p = PS_ITEM_PIC[e.order], ic = { Quest: 'Quest_point_icon.png', Miniquest: 'Quest_start_icon.png', Diary: 'Achievement_Diaries.png', 'Activity/Goal': 'Minigame_map_icon.png', Unlock: 'Member_icon.png', Boss: 'Skull_%28status%29_icon.png' };
+  return '<span class="pic ' + (c || '') + ' k-' + psTypeClass(e.type) + '">' + (r && r.image ? '<img src="' + psBossImg(r.image) + '" alt="">' : p ? hpItem(p) : '<img class="ic" src="' + PS_WIMG + (ic[e.type] || ic.Quest) + '" alt="">') + '</span>'; }
+function hpItem(p) { return '<i class="pic-it" style="--x:' + p[0] + ';--y:' + p[1] + ';--w:' + p[2] + ';--h:' + p[3] + '"></i>'; }
+var HP_END = { early: [496, 'to <b>Dragon Slayer I</b>'], mid: [278, 'to <b>Jad</b>'], late: [396, 'to the <b>Quest cape</b>'], end: [478, 'to a <b>full log</b>'] };
+// you: { me, here, week } for a player. Without it every square is lit, as a picture of the whole journey
+function hpBoard(el, cap, you) {
+  var list = getActiveData(), R = psTierRanges(list), T = TIERS.map(function(t) { return { t: t, all: list.filter(function(e) { return psInTier(e, t, R); }) }; });
+  var name = { early: 'Early game', mid: 'Mid game', late: 'Late game', end: 'End game' }, n = 0;
+  var legend = !you ? 'Every square is a step, and the round ones are bosses.' : null, k = function(c, t, x) { return '<span class="' + (x || '') + '"><i class="' + c + '"></i>' + t + '</span>'; };
+  el.innerHTML = '<div class="hb' + (el.dataset.in ? '' : ' in') + '" style="--cols:' + T.map(function(t) { return Math.ceil(t.all.length / 6) + 'fr'; }).join(' ') + '">' + T.map(function(t) {
+    var d = t.all.filter(function(e) { return completedSet.has(e.order); }).length, end = HP_END[t.t.id];
+    return '<a class="hb-t ' + t.t.id + '" href="progression.html"><p><b>' + name[t.t.id] + '</b><span>' + (you ? (d === t.all.length ? 'complete' : d + ' of ' + t.all.length) : t.all.length + ' steps') + '</span></p><div class="hb-c" aria-hidden="true">' + t.all.map(function(e) {
+      var c = !you ? 'done' : completedSet.has(e.order) ? (you.week && you.week[e.name] ? 'wk' : 'done') : e.order === you.here ? 'here' : you.me.hasStats && !psReady(e, you.me) ? '' : 'ready';
+      return '<i class="' + c + (e.type === 'Boss' ? ' b' : '') + '" data-o="' + e.order + '" style="--d:' + Math.round(n++ * 1.6) + 'ms"></i>'; }).join('') + '</div>' +
+      (you ? '' : '<div class="hb-end">' + (end[0] === 278 ? '<img src="img/bosses/tztok_jad.webp" alt="">' : hpItem(PS_ITEM_PIC[end[0]])) + '<span>' + end[1] + '</span></div>') + '</a>'; }).join('') + '</div>';
+  el.dataset.in = 1;
+  var cur = you && T.filter(function(t) { return t.all.some(function(e) { return e.order === you.here; }); })[0], base = legend || '<span class="' + (cur ? cur.t.id : 'end') + '" style="gap:1.3rem">' + k('done', 'Done') + (you.week && Object.keys(you.week).length ? k('wk', 'Done this week') : '') + k('ready', 'Ready') + (you.me.hasStats ? k('', 'Not yet') : '') + (you.here ? k('here', 'Next') : '') + '</span>';
+  cap.innerHTML = base;
+  el.onpointerover = function(x) { var e = x.pointerType !== 'touch' && x.target.dataset.o && psEntry(+x.target.dataset.o); if (e) cap.innerHTML = '<span><b>' + _psEsc(e.name) + '</b>, step ' + (e._pos || (list.filter(function(q) { return q.order === e.order; })[0] || {})._pos) + '</span>'; };
+  el.onpointerleave = function() { cap.innerHTML = base; };
+  el.onclick = function(x) { if (x.target.dataset.o && you) { x.preventDefault(); location.href = 'progression.html#entry-' + x.target.dataset.o; } }; }
+hpBoard(document.getElementById('hn-b'), document.getElementById('hn-cap'));
+document.getElementById('hn-n').textContent = getActiveData().length + ' steps';
+document.getElementById('hn-log').innerHTML = [442, 381, 449, 279, 462, 358, 474, 454, 205, 432].map(function(o) { return PS_ITEM_PIC[o] ? hpItem(PS_ITEM_PIC[o]) : ''; }).join('');
+document.getElementById('hn-ca').innerHTML = ['easy', 'medium', 'hard', 'elite', 'master', 'grandmaster'].map(function(t) { return '<img src="' + PS_WIMG + 'Combat_Achievements_-_' + t + '_tier_icon.png" alt="">'; }).join('');
+
+// The section of the log, and the boss, you're nearest to finishing
+function hpNearLog(not) {
+  var S = {}; CLOG_DATA.forEach(function(i) { if (i.source === 'All Pets' || i.source === not) return; var x = S[i.source] = S[i.source] || { n: i.source, all: {}, i: i.name }; x.all[i.name.toLowerCase()] = 1; });
+  return Object.keys(S).map(function(k) { var a = Object.keys(S[k].all), g = a.filter(function(n) { return clogObtained[n]; }).length; return { n: k, left: a.length - g, p: g / a.length, g: g }; }).filter(function(x) { return x.left > 0 && x.g > 0; }).sort(function(a, b) { return a.left - b.left || b.p - a.p; })[0]; }
+function hpNearBoss(list) {
+  return list.filter(function(e) { return e.type === 'Boss' && !completedSet.has(e.order); }).map(function(e) { var r = bossFor(e), d = r && r.drops || [], g = d.filter(function(x) { return obtainedDrops[e.order + '-' + x.name]; }).length; return { e: e, left: d.length - g, g: g, n: d.length }; }).filter(function(x) { return x.g > 0 && x.left > 0; }).sort(function(a, b) { return a.left - b.left || b.g - a.g; })[0]; }
+
 // Things this player can do now, in list order. Skilling goals and unlocks can't be read from the
 // game, so unless the player ticks those by hand they'd always look unfinished: leave them out.
 function lpNextList(list, me) {
@@ -446,7 +486,10 @@ function lpNextList(list, me) {
     if (seen[e.order] || completedSet.has(e.order)) return false; seen[e.order] = 1;
     return !me.hasStats || psReady(e, me); });
   var known = open.filter(function(e) { return /^(Quest|Miniquest|Diary|Boss)$/.test(e.type) && e.order !== 13; });   // 13: Natural History Quiz isn't in the game's quest list either
-  return me.hasStats && !byHand && known.length ? known : open;
+  // start from where they're up to, the same point the Progression page uses, then anything skipped earlier
+  var best = 0, sum = 0, at = 0, pos = {}; list.forEach(function(e, i) { if (!(e.order in pos)) pos[e.order] = i; sum += completedSet.has(e.order) ? 1 : /quest|diary/i.test(e.type) ? -1 : -.3; if (sum > best) { best = sum; at = i + 1; } });
+  var out = me.hasStats && !byHand && known.length ? known : open;
+  return out.filter(function(e) { return pos[e.order] >= at; }).concat(out.filter(function(e) { return pos[e.order] < at; }));
 }
 function lpNextHtml(list, me) {
   var all = lpNextList(list, me), left = all.filter(function(e) { return _you.skip.indexOf(e.order) < 0; });
@@ -456,11 +499,11 @@ function lpNextHtml(list, me) {
   if (!e) return undo + '<div class="hm-k">Do this next</div><h2>' + (list.every(function(x) { return completedSet.has(x.order); }) ? 'Everything is done. Congratulations!' : 'Train a skill to open more') +
     '</h2><p>' + 'See what is left on your list.</p><div class="hm-btns"><a class="hm-btn" href="progression.html">Open your list</a></div>';
   var kind = e.type === 'Activity/Goal' ? 'Goal' : e.type, loc = String(e.location || '').trim();
-  return undo + '<div class="hm-k">Do this next</div><h2>' + _psEsc(e.name) + '</h2><p>' + _psEsc(kind) + (loc ? ' in ' + _psEsc(loc) : '') + '.' +
+  return undo + '<div class="hy-next">' + hpPic(e, 'big') + '<div><div class="hm-k">Do this next</div><h2>' + _psEsc(e.name) + '</h2><p>' + _psEsc(kind) + (loc ? ' in ' + _psEsc(loc) : '') + '.' +
     (me.hasStats ? ' You meet every requirement.' : '') + '</p><div class="hm-btns"><a class="hm-btn" href="progression.html#entry-' + e.order + '">Details</a>' +
     // marking a boss done also ticks every drop, so that stays on its own page
     (e.type === 'Boss' ? '' : '<button type="button" class="hm-btn hm-btn-2" onclick="lpDone()">Mark done</button>') +
-    (all.length > 1 ? '<button type="button" class="hm-skip" onclick="lpSkip()">Show another</button>' : '') + '</div>';
+    (all.length > 1 ? '<button type="button" class="hm-skip" onclick="lpSkip()">Show another</button>' : '') + '</div></div></div>';
 }
 function lpDone() {
   var e = psEntry(_you.next); if (!e) return;
@@ -477,13 +520,13 @@ function lpSkip() { _you.skip.push(_you.next); _you.undo = null; lpDrawYou(); }
 function lpOrHtml(me) {
   var opts = psUnlockOptions(me); if (!opts || !opts.length) return '';
   var rows = [], used = {}; used[_you.next] = 1;
-  var add = function(order, name, why) { rows.push('<li><a href="progression.html' + (order ? '#entry-' + order : '') + '"><b>' + _psEsc(name) + '</b><span>' + _psEsc(why) + '</span></a></li>'); used[order] = 1; };
+  var add = function(order, name, why) { rows.push('<li><a href="progression.html' + (order ? '#entry-' + order : '') + '">' + hpPic(psEntry(order), 'sm') + '<div><b>' + _psEsc(name) + '</b><small>' + _psEsc(why) + '</small></div></a></li>'); used[order] = 1; };
   var top = opts.filter(function(o) { return o.kind !== 'quest' || !used[o.quest.order]; })[0];
   if (top) add(top.kind === 'quest' ? top.quest.order : top.opens[0].order, top.kind === 'quest' ? top.quest.name : top.opens[0].name, top.kind === 'quest' ? 'Biggest unlock' : lpAway(top));
   opts.filter(function(o) { return o.kind === 'skill' && o !== top; }).sort(function(a, b) { return a.xp - b.xp; }).forEach(function(o) {
     var e = o.opens.filter(function(x) { return !used[x.order]; })[0];
     if (e && rows.length < 4) add(e.order, e.name, lpAway(o)); });
-  return rows.length ? '<h2 class="hm-h">Or go for one of these</h2><ul class="hm-or">' + rows.join('') + '</ul>' : '';
+  return rows.length ? '<h2 class="hm-h">Or go for one of these</h2><ul class="hy-or">' + rows.join('') + '</ul>' : '';
 }
 function lpAway(o) { return psPlural(o.level - o.have, o.skill + ' level') + ' away'; }
 
@@ -495,17 +538,18 @@ function lpDrawYou() {
   var done = uniq.filter(function(e) { return completedSet.has(e.order); }).length;
   $you('title').textContent = rsn ? 'Welcome back, ' + rsn : 'Welcome back';
   $you('count').innerHTML = '<span><strong>' + done + '</strong> of ' + uniq.length + ' done</span><a class="hm-link" href="progression.html">Open your list</a>';
-  $you('tiers').innerHTML = TIERS.map(function(t) {
-    var x = uniq.filter(function(e) { return psInTier(e, t, ranges); }), d = x.filter(function(e) { return completedSet.has(e.order); }).length;
-    return '<div class="hm-tier hm-tier-' + t.id + '" style="flex-grow:' + x.length + '"><div class="hm-bar"><i style="width:' + (x.length ? d / x.length * 100 : 0).toFixed(1) + '%"></i></div>' +
-      '<div class="hm-tier-l"><b>' + t.label.replace(' Game Content', '') + '</b> <span>' + d + '/' + x.length + '</span></div></div>'; }).join('');
   $you('next').innerHTML = lpNextHtml(list, me);
+  hpBoard($you('board'), $you('cap'), { me: me, here: _you.next, week: _you.week });
+  var get = Object.keys(psToCollect()).length; $you('get').hidden = !get; $you('get').innerHTML = '<i>!</i><span>You\u2019ve unlocked <b>' + psPlural(get, 'thing') + '</b> you still need to go and get.</span> <a class="hm-link" href="progression.html?filter=get">Show me</a>';
   $you('or').innerHTML = lpOrHtml(me);
   var q = psQuestCount(completedSet), cl = psClogTotals(), bosses = uniq.filter(function(e) { return e.type === 'Boss'; });
-  $you('track').innerHTML = [['bosses.html', 'Bosses', bosses.filter(function(e) { return completedSet.has(e.order); }).length, bosses.length],
-    ['combat.html', 'Combat tasks', CA_DATA.filter(function(t) { return caCompleted[t.id]; }).length, CA_DATA.length],
-    ['clog.html', 'Collection log', cl.got, cl.total], ['progression.html?filter=Quest', 'Quests', q.done, q.total]].map(function(t) {
-      return '<a class="hm-card" href="' + t[0] + '"><b>' + t[1] + '</b><small>' + t[2].toLocaleString() + ' of ' + t[3].toLocaleString() + '</small><div class="hm-bar"><i style="width:' + (t[2] / t[3] * 100).toFixed(1) + '%"></i></div></a>'; }).join('');
+  var nb = hpNearBoss(uniq), nl = hpNearLog(nb && nb.e.name), killed = bosses.filter(function(e) { return completedSet.has(e.order) || bossKC[e.order] > 0; }).length, pts = CA_DATA.reduce(function(a, t) { return a + (caCompleted[t.id] ? t.points : 0); }, 0), nh = psCaThresholds().filter(function(h) { return h.pts > pts; })[0], most = bosses.filter(function(e) { return bossKC[e.order] > 0; }).sort(function(a, b) { return bossKC[b.order] - bossKC[a.order]; })[0];
+  var tile = function(href, name, got, tot, sub, pic, c) { return '<a href="' + href + '" class="' + (c || '') + '">' + pic + '<div><p><b>' + name + '</b><span>' + got.toLocaleString() + ' of ' + tot.toLocaleString() + '</span></p><div class="hm-bar"><i style="width:' + (got / tot * 100).toFixed(1) + '%"></i></div><small>' + sub + '</small></div></a>'; };
+  var wi = function(f, t) { return '<span class="pic sm k-' + t + '"><img class="ic" src="' + PS_WIMG + f + '" alt=""></span>'; };
+  $you('track').innerHTML = tile('bosses.html', 'Bosses killed', killed, bosses.length, nb ? _psEsc(nb.e.name) + ' is ' + psPlural(nb.left, 'drop') + ' off done' : 'Finish one by getting all its drops', hpPic(nb ? nb.e : most || psEntry(278), 'sm'), 'late') +
+    tile('clog.html', 'Collection log', cl.got, cl.total, nl ? _psEsc(nl.n) + ' is ' + psPlural(nl.left, 'item') + ' off done' : 'Sync the plugin to fill it in', '<span class="pic sm k-Unlock">' + hpItem(PS_ITEM_PIC[478]) + '</span>') +
+    tile('combat.html', 'Combat tasks', CA_DATA.filter(function(t) { return caCompleted[t.id]; }).length, CA_DATA.length, nh ? (nh.pts - pts).toLocaleString() + ' points to the next reward' : 'Every reward earned', wi('Combat_Achievements_-_' + (['easy', 'medium', 'hard', 'elite', 'master', 'grandmaster'][Math.max(0, psCaThresholds().indexOf(nh))] || 'grandmaster') + '_tier_icon.png', 'ActivityGoal'), 'mid') +
+    tile('progression.html?filter=Quest', 'Quests', q.done, q.total, q.done < q.total ? (q.total - q.done) + ' to the Quest cape' : 'Quest cape earned', '<span class="pic sm k-Quest">' + hpItem(PS_ITEM_PIC[396]) + '</span>', 'early');
   var plug = ''; try { plug = localStorage.getItem('ps_has_plugin'); } catch (e) {}
   $you('plugin').hidden = plug !== '0';
   // keep the keyboard where it was after Mark done, Undo or Show another
@@ -522,6 +566,7 @@ function lpWeek(rsn) {
   if (first) { el.dataset.rsn = rsn; el.hidden = false; el.innerHTML = '<h2 class="hm-h">Your last 7 days</h2><p class="hm-muted">Loading…</p>'; }
   psWeek(rsn).then(function(w) {
     if (_you.weekKey !== key) return;
+    var wk = {}; (w && w.names || []).forEach(function(n) { wk[n] = 1; }); if (Object.keys(wk).length) { _you.week = wk; hpBoard($you('board'), $you('cap'), { me: psMe(), here: _you.next, week: wk }); }
     el.innerHTML = '<div class="hm-hrow"><h2 class="hm-h">' + (w && w.label || 'Your last 7 days') + '</h2><a class="hm-link" href="stats.html">My Stats</a></div>' +
       (!w ? '<p class="hm-muted">Could not load your history just now.</p>' : w.msg ? '<p class="hm-muted">' + w.msg + '</p>' :
         '<div class="hm-stats">' + w.stats.map(function(s) { return '<div><b>' + _psEsc(String(s[0])) + '</b><small>' + _psEsc(s[1]) + '</small></div>'; }).join('') + '</div>' +
@@ -532,7 +577,6 @@ function lpWeek(rsn) {
 (function() {
   var seen = ''; try { seen = sessionStorage.getItem('ps_news_was') || localStorage.getItem('ps_seen_news') || 'none'; sessionStorage.setItem('ps_news_was', seen); localStorage.setItem('ps_seen_news', LP_NEWS_ID); } catch (e) {}
   if (seen !== LP_NEWS_ID) $you('new-h').textContent = 'New since your last visit';
-  $you('new').innerHTML = LP_NEWS.map(function(n) { return '<li><b>' + n[0] + '</b><small>' + n[1] + '</small></li>'; }).join('');
 })();
 document.addEventListener('ps:data', lpDrawYou);
 lpDrawYou();

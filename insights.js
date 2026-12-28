@@ -409,7 +409,7 @@ function psWeekSum(days, events, now) {
   if (kind('clog').length) lines.push(['Log', cutTo(kind('clog'), 3)]);
   // say so when the nearest saved day isn't a week ago
   var gap = from ? Math.round((Date.parse(cut) - Date.parse(from.from.day)) / 864e5) : 0;
-  return { label: gap > 1 || gap < 0 ? 'Since ' + nice(from.from.day) : 'Your last 7 days', stats: stats, lines: lines, msg: stats.length || lines.length ? '' : 'No changes yet this week.' };
+  return { label: gap > 1 || gap < 0 ? 'Since ' + nice(from.from.day) : 'Your last 7 days', stats: stats, lines: lines, names: kind('quest').concat(kind('diary')), msg: stats.length || lines.length ? '' : 'No changes yet this week.' };
 }
 function psRecapHtml(elId, st) {
   var months = psRecapMonths(st.days, st.events);
