@@ -45,11 +45,12 @@ function stProg() {
   var el = $st('prog'), s = _st, isXp = s.metric === 'total_xp' || s.metric.indexOf('xp:') === 0, fmt = function(v) { return isXp ? psFmtXp(v) : Math.round(v).toLocaleString(); };
   if (!s.rsn) { el.innerHTML = '<p class="hm-muted">Look yourself up to start a history. One point is saved each day.</p>'; return; }
   var nice = function(d) { return new Date(d + 'T12:00:00Z').toLocaleDateString(undefined, { day: 'numeric', month: 'short' }); };
-  var opt = function(v, l) { return '<option value="' + v + '"' + (s.metric === v ? ' selected' : '') + '>' + l + '</option>'; };
-  var ctl = '<div class="st-ctl"><select aria-label="What to graph" onchange="_st.metric=this.value;stProg()">' + PS_HIST_METRICS.map(function(m) { return opt(m[0], m[0] === 'quests' ? 'Quests' : m[1]); }).join('') + '<optgroup label="Skill XP">' + SKILLS.map(function(k) { return opt('xp:' + k.name, k.name); }).join('') + '</optgroup></select>' + stBtns(s.range, [[30, '30 days'], [90, '90 days'], [365, '1 year'], [0, 'All']], 'stRange') + '</div>';
+  var kcs = psHistBosses(s.days), isKc = s.metric.indexOf('kc') === 0, opt = function(v, l) { return '<option value="' + v + '"' + (s.metric === v ? ' selected' : '') + '>' + l + '</option>'; };
+  var ctl = '<div class="st-ctl"><select aria-label="What to graph" onchange="_st.metric=this.value;stProg()">' + PS_HIST_METRICS.filter(function(m) { return m[0] !== 'kc'; }).map(function(m) { return opt(m[0], m[0] === 'quests' ? 'Quests' : m[1]); }).join('') + opt('kcs', 'Boss KC') + opt('kc', 'Total boss KC') + '<optgroup label="Skill XP">' + SKILLS.map(function(k) { return opt('xp:' + k.name, k.name); }).join('') + '</optgroup>' + (kcs.length ? '<optgroup label="One boss">' + kcs.map(function(k) { return opt('kc:' + k, k); }).join('') + '</optgroup>' : '') + '</select>' + stBtns(s.range, [[7, '7 days'], [30, '30 days'], [90, '90 days'], [365, '1 year'], [0, 'All']], 'stRange') + '</div>';
   var cut = s.range ? new Date(Date.now() - s.range * 864e5).toISOString().slice(0, 10) : '';
+  if (s.metric === 'kcs') return stKc(el, ctl, cut, kcs, nice);
   var pts = s.days.filter(function(d) { return d.day >= cut; }).map(function(d) { return { day: d.day, v: psHistValue(d, s.metric) }; }).filter(function(p) { return p.v != null; }), chart = '';
-  if (pts.length < 2) chart = '<p class="hm-muted" style="margin-top:.8rem">' + (pts.length ? 'One day saved so far. The graph starts on your second day.' : 'Nothing saved for this yet.') + '</p>';
+  if (pts.length < 2) chart = '<p class="hm-muted" style="margin-top:.8rem">' + (pts.length ? 'One day saved so far. The graph starts on your second day.' : 'Nothing saved for this yet.') + (isKc ? ' Boss KC has been saved since 28 December 2026.' : '') + '</p>';
   else {
     var W = Math.max(280, el.clientWidth || 600), H = innerWidth < 701 ? 190 : 230, l = 50, b = 26, t = 10, t0 = Date.parse(pts[0].day), t1 = Date.parse(pts[pts.length - 1].day);
     var lo = Math.min.apply(null, pts.map(function(p) { return p.v; })), hi = Math.max.apply(null, pts.map(function(p) { return p.v; })), raw = (hi - lo || 4) / 4, mag = Math.pow(10, Math.floor(Math.log10(raw)));
@@ -69,14 +70,42 @@ function stProg() {
     dot.setAttribute('cx', X(p.day)); dot.setAttribute('cy', Y(p.v)); dot.setAttribute('visibility', 'visible'); tip.hidden = false;
     tip.innerHTML = nice(p.day) + ': <b>' + Math.round(p.v).toLocaleString() + '</b>'; tip.style.left = Math.max(70, Math.min(r.width - 70, X(p.day) / W * r.width)) + 'px'; };
   box.onpointerleave = function() { dot.setAttribute('visibility', 'hidden'); tip.hidden = true; }; }
+// Boss KC: a line for each boss with kills in the time picked, counting up from 0 so a 2,000 KC boss doesn't flatten a new one
+function stKc(el, ctl, cut, names, nice) {
+  var all = _st.days.filter(function(d) { return d.bosses; }), from = 0; all.forEach(function(d, i) { if (cut && d.day <= cut) from = i; }); all = all.slice(from);
+  if (all.length < 2) { el.innerHTML = ctl + '<p class="hm-muted" style="margin-top:.8rem">' + (_st.days.some(function(d) { return d.bosses; }) ? 'One day saved so far. The graph starts on your second day.' : 'Nothing saved for this yet.') + ' Boss KC has been saved since 28 December 2026.</p>'; return; }
+  var L = names.map(function(b) { var b0 = null, last = 0; return { b: b, v: all.map(function(d, i) {
+    var v = +d.bosses[b] || 0; if (b0 === null && (v || !i)) b0 = i && v <= 50 ? 0 : v || null;   // first seen partway through with a big KC: it wasn't being saved before, so start there
+    last = Math.max(last, v); return b0 === null ? 0 : Math.max(0, last - b0); }) }; });
+  L.forEach(function(l) { l.end = l.v[l.v.length - 1]; }); L = L.filter(function(l) { return l.end > 0; }).sort(function(a, b) { return b.end - a.end; });
+  if (!L.length) { el.innerHTML = ctl + '<p class="hm-muted" style="margin-top:.8rem">No boss kills saved in this time.</p>'; return; }
+  // six lines at most, and a boss keeps its colour when you change the time
+  var top = L.slice(0, 6), rest = L.slice(6), C = _st.col = _st.col || {}, used = {}; top.forEach(function(l) { var c = C[l.b]; if (c && !used[c]) used[c] = l.b; });
+  top.forEach(function(l) { if (used[C[l.b]] === l.b) return; for (var i = 1; i < 7; i++) if (!used[i]) { used[i] = l.b; C[l.b] = i; break; } });
+  var W = Math.max(280, el.clientWidth || 600), H = innerWidth < 701 ? 190 : 230, lf = 50, b = 26, t = 10, t0 = Date.parse(all[0].day), t1 = Date.parse(all[all.length - 1].day), raw = top[0].end / 4, mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  var step = Math.max(1, Math.ceil([1, 2, 2.5, 5, 10].map(function(m) { return m * mag; }).filter(function(x) { return x >= raw; })[0])), hi = Math.ceil(top[0].end / step) * step;
+  var X = function(d) { return lf + (Date.parse(d) - t0) / Math.max(1, t1 - t0) * (W - lf - 8); }, Y = function(v) { return t + (1 - v / hi) * (H - t - b); }, g = '', dot = function(l) { return '<i class="st-dot" style="background:var(--p' + C[l.b] + ')"></i>'; };
+  for (var v = 0; v <= hi; v += step) g += '<path d="M' + lf + ' ' + Y(v) + 'H' + (W - 8) + '" stroke="var(--stone-light)"/><text x="' + (lf - 8) + '" y="' + (Y(v) + 4) + '" text-anchor="end">' + (v ? '+' + v.toLocaleString() : '0') + '</text>';
+  [all[0].day, all[all.length - 1].day].forEach(function(d, i) { g += '<text x="' + X(d) + '" y="' + (H - 4) + '" text-anchor="' + (i ? 'end' : 'start') + '">' + nice(d) + '</text>'; });
+  var lines = top.slice().reverse().map(function(l) { return '<path d="M' + l.v.map(function(v, i) { return X(all[i].day).toFixed(1) + ' ' + Y(v).toFixed(1); }).join('L') + '" fill="none" stroke="var(--p' + C[l.b] + ')" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="' + X(all[all.length - 1].day) + '" cy="' + Y(l.end) + '" r="4.5" fill="var(--p' + C[l.b] + ')" stroke="var(--stone-mid)" stroke-width="2"/>'; }).join('');
+  var row = function(l, d) { return '<li><button type="button" title="Graph ' + _psEsc(l.b) + ' on its own" data-b="' + _psEsc(l.b) + '">' + (d ? dot(l) : '<i class="st-dot"></i>') + '<span>' + _psEsc(l.b) + '</span><b>+' + l.end.toLocaleString() + '</b></button></li>'; };
+  el.innerHTML = ctl + '<div class="st-chart"><svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Kills since ' + nice(all[0].day) + ': ' + top.map(function(l) { return _psEsc(l.b) + ' ' + l.end; }).join(', ') + '">' + g + '<path class="st-xl" stroke="var(--text-muted)" visibility="hidden"/>' + lines + '</svg><div class="st-tip st-tip-l" hidden></div></div>' +
+    '<ul class="st-key">' + top.map(function(l) { return row(l, 1); }).join('') + '</ul>' + (rest.length ? '<details class="st-more"><summary class="hm-link">' + psPlural(rest.length, 'more boss', 'more bosses') + '</summary><ul class="st-key">' + rest.map(function(l) { return row(l); }).join('') + '</ul></details>' : '');
+  el.querySelectorAll('.st-key button').forEach(function(x) { x.onclick = function() { _st.metric = 'kc:' + x.dataset.b; stProg(); }; });
+  var box = el.querySelector('.st-chart'), tip = box.querySelector('.st-tip'), xl = box.querySelector('.st-xl');
+  box.onpointermove = box.onpointerdown = function(e) { var r = box.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, n = 0; all.forEach(function(d, i) { if (Math.abs(X(d.day) - x) < Math.abs(X(all[n].day) - x)) n = i; });
+    var px = X(all[n].day); xl.setAttribute('d', 'M' + px + ' ' + t + 'V' + (H - b)); xl.setAttribute('visibility', 'visible'); tip.hidden = false;
+    tip.innerHTML = nice(all[n].day) + top.slice().sort(function(a, b) { return b.v[n] - a.v[n]; }).map(function(l) { return '<span>' + dot(l) + _psEsc(l.b) + ' <b>+' + l.v[n].toLocaleString() + '</b></span>'; }).join('');
+    px = px / W * r.width; tip.style.left = Math.max(0, Math.min(r.width - tip.offsetWidth, px > r.width / 2 ? px - tip.offsetWidth - 10 : px + 10)) + 'px'; };
+  box.onpointerleave = function() { tip.hidden = true; xl.setAttribute('visibility', 'hidden'); }; }
 function stRange(n) { _st.range = n; stProg(); }
 function stWentSet(n) { _st.went = n; stWent(); }
 
 function stWent() {
   var g = SKILLS.map(function(s) { return [s, stGain(_st.went, 'xp:' + s.name) || 0]; }).filter(function(x) { return x[1] > 0; }).sort(function(a, b) { return b[1] - a[1]; }), tot = g.reduce(function(a, x) { return a + x[1]; }, 0), rest = g.slice(6);
   $st('went').innerHTML = '<div class="st-head"><h2 class="hm-h">Where your XP went</h2>' + stBtns(_st.went, [[7, '7 days'], [30, '30 days'], [99999, 'All']], 'stWentSet') + '</div>' + (g.length ? g.slice(0, 6).map(function(x) {
-    return '<div class="st-b"><span><img src="' + x[0].icon + '" alt="">' + x[0].name + '</span>' + stBar(x[1] / g[0][1] * 100) + '<span>' + psFmtXp(x[1]) + '</span></div>'; }).join('') +
-    '<p class="hm-muted" style="margin-top:.6rem">' + psFmtXp(tot) + ' in total' + (rest.length ? ', including ' + psFmtXp(rest.reduce(function(a, x) { return a + x[1]; }, 0)) + ' in ' + psPlural(rest.length, 'other skill') : '') + '.</p>' : '<p class="hm-muted">No XP gained in this time yet.</p>'); }
+    return '<div class="st-b"><span><img src="' + x[0].icon + '" alt="">' + x[0].name + '</span>' + stBar(x[1] / tot * 100) + '<span>' + psFmtXp(x[1]) + ' <b>' + (x[1] / tot < .01 ? '&lt;1' : Math.round(x[1] / tot * 100)) + '%</b></span></div>'; }).join('') +
+    '<p class="hm-muted" style="margin-top:.6rem">' + psFmtXp(tot) + ' in total' + (rest.length ? '. The other ' + psFmtXp(rest.reduce(function(a, x) { return a + x[1]; }, 0)) + ' (' + Math.round(rest.reduce(function(a, x) { return a + x[1]; }, 0) / tot * 100) + '%) is in ' + psPlural(rest.length, 'more skill') : '') + '.</p>' : '<p class="hm-muted">No XP gained in this time yet.</p>'); }
 
 function stMiles() {
   var cb = getCombatLevel(), out = [], add = function(n, have, need, txt, ic) { if (have < need) out.push([n, have / need, txt, ic]); };

@@ -107,8 +107,6 @@ function psQuestCount(done) {
 let playerStats = Object.fromEntries(['attack','hitpoints','mining','strength','agility','smithing','defence','herblore','fishing','ranged','thieving','cooking','prayer','crafting','firemaking','magic','fletching','woodcutting','runecraft','slayer','farming','construction','hunter','sailing'].map(s => [s, 1]));
 let playerQP = 0;
 let completedSet = new Set();
-let activeFilters = new Set(['all']);
-let showCompleted = true;
 let bossKC = {};
 let obtainedDrops = {};
 let spinHistory = [];      // recent Oracle rolls, drawn by oracles.js
@@ -176,14 +174,10 @@ function init() {
   loadFromStorage();
   recalcQPFromCompleted();
   buildSkillsGrid();
-  autoDetectOpenTier();
-  renderTable();
-  updateProgress();
   updateCombatDisplay();
   setTimeout(updateHeaderHeight, 50);
   loadPlan();
   renderPlanner();
-  loadFilterFromURL();
   fetchGEPrices(); // non-blocking — fires and forgets, page works fine if it fails
   buildBossDropLookup();
   psPrefillRsnInputs(); // restores last-looked-up RSN into any lookup box on this page
@@ -638,9 +632,6 @@ function toggleIronman() {
   ironmanMode = !ironmanMode;
   psTrack('ironman_toggle', { state: ironmanMode ? 'on' : 'off' });
   saveToStorage();
-  autoDetectOpenTier();
-  renderTable();
-  updateProgress();   // the total changes: Ironman-only entries count only in Ironman mode
 }
 
 // ---------------------------------------------------------------
@@ -725,40 +716,6 @@ function getActiveData() {
       ' IRONMAN_DATA name(s) have no SPINE_DATA match and were dropped:', unmatched);
   }
   return result;
-}
-
-// ============================================================
-// AUTO-DETECT OPEN TIER
-// ============================================================
-function autoDetectOpenTier() {
-  // If user has manually set openTiers, keep them unless empty
-  if (openTiers.size > 0) return;
-
-  const data = getActiveData();
-  const ranges = psTierRanges(data);
-  // Find first tier that isn't 100% complete
-  for (const tier of TIERS) {
-    const tierItems = data.filter(item => psInTier(item, tier, ranges));
-    if (tierItems.length === 0) continue;
-    const allDone = tierItems.every(item => completedSet.has(SPINE_DATA.find(s=>s.name===item.name)?.order || item.order));
-    if (!allDone) {
-      openTiers.add(tier.id);
-      return;
-    }
-  }
-  // All done — open end game
-  openTiers.add('end');
-}
-
-function toggleTier(tierId) {
-  if (openTiers.has(tierId)) {
-    openTiers.delete(tierId);
-  } else {
-    openTiers.add(tierId);
-  }
-  saveToStorage();
-  renderTable();
-  setTimeout(updateTierFloat, 20);
 }
 
 // ============================================================
@@ -1407,7 +1364,6 @@ async function lookupRSN(inputId, statusDivId, statusInnerId, opts) {
         }
       }
     });
-    autoDetectOpenTier();
     // Lookup outcome — the headline metric. `has_plugin` is the plugin
     // adoption rate; `account_type` splits normal vs ironman routes.
     // No RSN is sent, deliberately.
@@ -1419,8 +1375,6 @@ async function lookupRSN(inputId, statusDivId, statusInnerId, opts) {
       clog_items: pluginStat ? pluginStat.clog : 0,
       ca_tasks: pluginStat ? pluginStat.ca : 0
     });
-    renderTable();
-    updateProgress();
     updateCombatDisplay();
     // Refresh whatever page-specific views are on screen too — each of
     // these no-ops safely if this page doesn't have the elements they
@@ -1465,210 +1419,6 @@ async function lookupRSN(inputId, statusDivId, statusInnerId, opts) {
 // ============================================================
 // FILTERS & RENDERING
 // ============================================================
-function setFilter(f, silent) {
-  if (f === 'all') {
-    activeFilters = new Set(['all']);
-  } else {
-    activeFilters.delete('all');
-    if (activeFilters.has(f)) {
-      activeFilters.delete(f);
-      if (activeFilters.size === 0) activeFilters.add('all');
-    } else {
-      activeFilters.add(f);
-    }
-  }
-  document.querySelectorAll('.chip[data-filter]').forEach(el => {
-    el.classList.toggle('active', activeFilters.has(el.dataset.filter));
-  });
-  renderTable();
-  if (!silent) pushFilterState();
-}
-
-function renderTable() {
-  const searchEl = document.getElementById('search-input');
-  if (!searchEl) return;
-  const search = searchEl.value.toLowerCase();
-  const tbody = document.getElementById('main-tbody');
-  const data = getActiveData();
-
-  const typeFilters = ['Quest','Boss','Activity/Goal','Unlock','Miniquest','Diary'].filter(t => activeFilters.has(t));
-  const hasLocked = activeFilters.has('locked');
-  const hasAvailable = activeFilters.has('available');
-  const isFiltered = !activeFilters.has('all') || search || !showCompleted;
-
-  let filteredData = data.filter(item => {
-    if (activeFilters.has('all')) return true;
-    let pass = false;
-    if (typeFilters.length > 0 && typeFilters.includes(item.type)) pass = true;
-    if (hasLocked || hasAvailable) {
-      const m = meetsReqs(item);
-      if (hasLocked && m === false) pass = true;
-      if (hasAvailable && (m === true || m === null)) pass = true;
-    }
-    return pass;
-  });
-
-  if (search) {
-    filteredData = filteredData.filter(item =>
-      item.name.toLowerCase().includes(search) ||
-      item.location.toLowerCase().includes(search) ||
-      item.type.toLowerCase().includes(search)
-    );
-  }
-
-  if (!showCompleted) {
-    filteredData = filteredData.filter(item => !completedSet.has(item.order));
-  }
-
-  document.getElementById('results-count').textContent = `${filteredData.length} items`;
-
-  let html = '';
-  const noResultsMsg = (isFiltered && (search || !activeFilters.has('all') || !showCompleted))
-    ? `<tr><td colspan="10" style="text-align:center;padding:2rem;color:var(--text-muted);font-family:'IM Fell English',serif;font-style:italic">No items match the current filters.</td></tr>`
-    : `<tr><td colspan="10" style="text-align:center;padding:2rem;color:var(--text-muted)">No items found.</td></tr>`;
-
-  const tierRanges = psTierRanges(data);
-  for (const tier of TIERS) {
-    const tierItems = filteredData.filter(item => psInTier(item, tier, tierRanges));
-    if (tierItems.length === 0) continue;
-    const tierDone = tierItems.filter(item => completedSet.has(item.order)).length;
-    const tierTotal = tierItems.length;
-    const tierPct = Math.round((tierDone / tierTotal) * 100);
-    const allComplete = tierDone === tierTotal;
-    const isOpen = openTiers.has(tier.id);
-    html += buildTierHeaderHtml(tier, tierDone, tierTotal, tierPct, allComplete, isOpen);
-    if (isOpen) html += tierItems.map(item => buildRowHtml(item)).join('');
-  }
-
-  tbody.innerHTML = html || noResultsMsg;
-  if (typeof psRareRows === 'function') psRareRows();
-  updateHeaderHeight();
-  updateTierFloat();
-}
-
-function buildTierHeaderHtml(tier, tierDone, tierTotal, tierPct, allComplete, isOpen) {
-  return `<tr class="tier-header-row ${allComplete ? 'tier-complete' : ''}" data-tier="${tier.id}" onclick="toggleTier('${tier.id}')">
-    <td colspan="10">
-      <div class="tier-header-inner">
-        <div class="tier-header-left">
-          <span class="tier-chevron ${isOpen ? 'open' : ''}">${isOpen ? '▼' : '▶'}</span>
-          <span class="tier-label">${tier.label}</span>
-          ${allComplete ? '<span class="tier-done-badge">✓ Complete</span>' : ''}
-        </div>
-        <div class="tier-header-right">
-          <div class="tier-progress-wrap">
-            <div class="tier-progress-bar" style="width:${tierPct}%"></div>
-          </div>
-          <span class="tier-count">${tierDone}/${tierTotal}</span>
-          <button class="tier-mark-all ${allComplete ? 'tier-all-done' : ''}" onclick="markTierDone('${tier.id}', event)">${allComplete ? '✓ All Done' : 'Mark All'}</button>
-        </div>
-      </div>
-    </td>
-  </tr>`;
-}
-
-function buildRowHtml(item) {
-  const done = completedSet.has(item.order);
-  const met = meetsReqs(item);
-  const hasStats = Object.keys(playerStats).length > 0 || playerQP > 0;
-  const autoAchieve = hasStats && !done && isAutoAchievable(item) && met !== false;
-
-  let reqHtml = '';
-  if (item.skillReqs) {
-    const reqs = parseSkillReqs(item.skillReqs);
-    const line = r => {
-      const have = r.isQP ? playerQP : r.skill.toLowerCase() === 'combat' ? getCombatLevel() : (playerStats[r.skill.toLowerCase()] || 1);
-      r._fail = hasStats && have < r.level;
-      return `<span class="${r._fail ? 'req-unmet' : ''}">${r.isQP ? 'QP' : r.skill} ${r.level}${r.boostable ? ' (b)' : r.unboostable ? ' (u)' : ''}</span>`;
-    };
-    const lines = reqs.map(line);
-    if (reqs.length <= 8) reqHtml = lines.join('<br>');
-    else {   // diaries can need 20 levels: show the ones still missing, the card has them all
-      const left = lines.filter((l, i) => reqs[i]._fail), show = hasStats ? left : lines;
-      reqHtml = show.slice(0, 4).join('<br>') + (show.length ? '<br>' : '') +
-        `<span style="font-size:0.72rem;color:var(--text-muted)">${show.length > 4 ? '+' + (show.length - 4) + ' more' + (hasStats ? ' · ' : '') : ''}${hasStats ? (reqs.length - left.length) + '/' + reqs.length + ' met' : ''}</span>`;
-    }
-  }
-
-  const _rowPre = item.questPrereqs ? item.questPrereqs.split(';').map(p => p.trim()).filter(Boolean) : [];
-  const prereqHtml = _rowPre.length > 4
-    ? (() => {
-        const left = _rowPre.filter(p => !psPrereqDone(p));
-        return left.slice(0, 2).map(p => `<span class="req-unmet" style="font-size:0.78rem">${p}</span>`).join('<br>') +
-          `${left.length ? '<br>' : ''}<span style="font-size:0.72rem;color:var(--text-muted)">${left.length > 2 ? '+' + (left.length - 2) + ' more · ' : ''}${_rowPre.length - left.length}/${_rowPre.length} done</span>`;
-      })()
-    : item.questPrereqs
-    ? item.questPrereqs.split(';').map(p => p.trim()).filter(Boolean)
-        .map(p => {
-          const unmet = !psPrereqOptional(p) && psPrereqFind(p).some(e => !psPrereqMet(e) && !(PS_STARTED.test(p) && meetsReqs(e) !== false));
-          return `<span class="${unmet ? 'req-unmet' : ''}" style="font-size:0.78rem">${p}</span>`;
-        }).join('<br>')
-    : '';
-
-  let tierHtml = '';
-  if (item.bossTier) {
-    const tierClass = item.bossTier.toLowerCase().replace(' tier','').trim();
-    tierHtml = `<span class="boss-tier tier-${tierClass}">${item.bossTier}</span>`;
-  }
-
-  // Ironman type badge
-  let imBadge = '';
-  if (ironmanMode && item.imType && item.imType !== 'direct') {
-    const imLabels = { partial: '⚡ Start here', unlock: '🔓 Unlock', unlock_teleport: '🔓 Teleport' };
-    imBadge = `<span class="im-badge">${imLabels[item.imType] || item.imType}</span>`;
-  }
-
-  const hasKC = bossKC[item.order] > 0;
-  let allDropsDone = false;
-  let hasDrops = item.notableDrops && item.notableDrops.length > 0;
-  if (hasKC && hasDrops) {
-    allDropsDone = item.notableDrops.every(([dropName]) => !!obtainedDrops[`${item.order}-${dropName}`]);
-  }
-  const rowClass = done ? 'completed'
-    : (hasKC && hasDrops && allDropsDone) ? 'row-kc-complete'
-    : (hasKC && hasDrops && !allDropsDone) ? 'row-kc-progress'
-    : (hasKC && !hasDrops) ? 'row-kc-complete'
-    : autoAchieve ? 'row-achievable'
-    : (met === false && hasStats ? 'row-locked' : '');
-
-  const mobileDetail = [];
-  if (item.location) {
-    mobileDetail.push('📍 ' + item.location);
-  } else if (item.skillReqs) {
-    mobileDetail.push(item.skillReqs.split(';').map(s=>s.trim()).join(' · '));
-  }
-  const mobileDetailHtml = mobileDetail.length ? `<div class="card-detail">${mobileDetail.join('')}</div>` : '';
-
-  const displayOrder = item._pos || item.order;
-
-  // A 'partial' Ironman row is a START MARKER for a quest completed later.
-  // It shares the quest's `order`, so it mirrors completion but is not tickable
-  // in its own right — the real tick lives on the quest's own row.
-  const startMarker = ironmanMode && item.isStartMarker;
-  const checkCell = startMarker
-    ? `<div class="check-cell check-cell-mirror" title="Ticks automatically when the quest is completed">
-        <div class="check-box ${done ? 'checked' : ''}"></div>
-      </div>`
-    : `<div class="check-cell" onclick="event.stopPropagation(); toggleDone(${item.order})">
-        <div class="check-box ${done ? 'checked' : ''}"></div>
-      </div>`;
-
-  return `<tr class="${rowClass}${startMarker ? ' row-start-marker' : ''}" data-order="${item.order}"${startMarker ? ' data-start-marker="1"' : ''} onclick="openDetail(${item.order})">
-    <td>
-      ${checkCell}
-    </td>
-    <td>${displayOrder}</td>
-    <td class="td-name">${item.source ? `<a href="${item.source}" target="_blank" onclick="event.stopPropagation()">${item.name}</a>` : item.name}${psRfdTag(item)}${imBadge}${userNotes[item.order] ? '<span class="note-indicator" title="Has notes">📝</span>' : ''}${planAddBtn('spine', item.order, 'path-add-row')}${mobileDetailHtml}</td>
-    <td><span class="type-badge badge-${psTypeClass(item.type)}">${TYPE_ICONS[item.type] ? `<img src="${TYPE_ICONS[item.type]}" alt="" style="width:12px;height:12px;object-fit:contain;vertical-align:middle;margin-right:3px;opacity:0.85">` : ''} ${item.type}</span>${tierHtml}</td>
-    <td class="skill-req">${reqHtml}</td>
-    <td class="skill-req">${prereqHtml}</td>
-    <td class="qp-badge">${item.qp > 0 ? item.qp : ''}</td>
-    <td class="location-cell">${item.location}</td>
-    <td class="info-cell">${item.info.length > 100 ? item.info.substring(0,100)+'…' : item.info}</td>
-    <td class="drops-cell">${(item.notableDrops && item.notableDrops.length) ? item.notableDrops.slice(0,3).map(d => `<span style="font-size:0.75rem;color:var(--text-muted)">${d[0]}<span style="color:var(--text-muted)"> ${d[1]}</span></span>`).join('<br>') : ''}</td>
-  </tr>`;
-}
-
 function toggleDone(order) {
   const item = SPINE_DATA.find(d => d.order === order);
   psTrack('tick_entry', {
@@ -1712,93 +1462,9 @@ function toggleDone(order) {
     }
   }
   saveToStorage();
-  renderTable();
-  updateProgress();
   // Refresh boss card if on bosses page
   if (document.getElementById('bo-main')) refreshBossCard(order);
   planEntryChanged(order);
-}
-
-function markTierDone(tierId, e) {
-  e.stopPropagation();
-  var tier = TIERS.find(function(t) { return t.id === tierId; });
-  if (!tier) return;
-  var data = getActiveData();
-
-  // Start with all items in this tier
-  var ranges = psTierRanges(data);
-  var tierItems = data.filter(function(item) { return psInTier(item, tier, ranges); });
-
-  // Apply active type filters — only mark what's currently visible
-  var typeFilters = ['Quest','Boss','Activity/Goal','Unlock','Miniquest','Diary'].filter(function(t) { return activeFilters.has(t); });
-  var hasLocked = activeFilters.has('locked');
-  var hasAvailable = activeFilters.has('available');
-  if (!activeFilters.has('all')) {
-    tierItems = tierItems.filter(function(item) {
-      var pass = false;
-      if (typeFilters.length > 0 && typeFilters.includes(item.type)) pass = true;
-      if (hasLocked || hasAvailable) {
-        var m = meetsReqs(item);
-        if (hasLocked && m === false) pass = true;
-        if (hasAvailable && (m === true || m === null)) pass = true;
-      }
-      return pass;
-    });
-  }
-
-  // Apply search filter
-  var search = (document.getElementById('search-input') || {}).value || '';
-  search = search.toLowerCase().trim();
-  if (search) {
-    tierItems = tierItems.filter(function(item) {
-      return item.name.toLowerCase().includes(search) ||
-             item.location.toLowerCase().includes(search) ||
-             item.type.toLowerCase().includes(search);
-    });
-  }
-
-  var allDone = tierItems.every(function(item) { return completedSet.has(item.order); });
-  tierItems.forEach(function(item) {
-    if (allDone) { completedSet.delete(item.order); }
-    else { completedSet.add(item.order); }
-  });
-  recalcQPFromCompleted();
-  saveToStorage();
-  renderTable();
-  updateProgress();
-}
-
-function updateProgress() {
-  const progDone = document.getElementById('prog-done');
-  if (!progDone) return;
-  const inMode = SPINE_DATA.filter(psInMode);
-  const done = inMode.filter(i => completedSet.has(i.order)).length;
-  const total = inMode.length;
-  const pct = Math.round((done / total) * 100);
-  progDone.textContent = done;
-  document.getElementById('prog-total').textContent = total;
-  document.getElementById('prog-pct').textContent = pct + '%';
-  document.getElementById('prog-fill').style.width = pct + '%';
-}
-
-function toggleShowCompleted() {
-  showCompleted = !showCompleted;
-  document.getElementById('toggle-completed-label').textContent = showCompleted ? 'Hide Completed' : 'Show Completed';
-  renderTable();
-}
-
-function clearProgress() {
-  if (!confirm('Clear all progress? This cannot be undone.')) return;
-  completedSet.clear();
-  playerQP = 0;
-  openTiers.clear();
-  autoDetectOpenTier();
-  try { localStorage.removeItem('osrs_spine_badges_seen'); } catch(e) {}
-  saveToStorage();
-  const qpInput = document.getElementById('qp-input');
-  if (qpInput) qpInput.value = 0;
-  renderTable();
-  updateProgress();
 }
 
 // ============================================================
@@ -1838,12 +1504,6 @@ function psQuestTagsHtml(q) {
   if (q.length) t.push(q.length);
   if (q.members === false) t.push('Free to play');
   return t.map(function(x) { return ' <span class="detail-tag">' + _qe(x) + '</span>'; }).join('');
-}
-function psQuestLinksHtml(item) {
-  var q = (typeof QUEST_DATA !== 'undefined' && (item.type === 'Quest' || item.type === 'Miniquest')) ? QUEST_DATA[item.name] : null;
-  if (!q) return '';
-  return '<a href="' + psWikiUrl(q.wiki || item.name) + '" target="_blank" rel="noopener" style="text-decoration:none"><button class="detail-action-btn detail-action-ghost">Wiki guide ↗</button></a>' +
-    (q.quickGuide ? '<a href="' + psWikiUrl((q.wiki || item.name) + '/Quick guide') + '" target="_blank" rel="noopener" style="text-decoration:none"><button class="detail-action-btn detail-action-ghost">Quick guide ↗</button></a>' : '');
 }
 // Item tick boxes: saved per quest in localStorage ('osrs_spine_questitems'), keyed by quest order
 // then item text, so they survive reloads and are wiped by "Clear all data" (key is in PS_DATA_KEYS).
@@ -2429,6 +2089,25 @@ function psSDropToggle(order, name) {
   if (item && body && currentDetailOrder === order) body.innerHTML = psSimpleCardHtml(item, 'sd');
 }
 
+// The window's buttons: only the ones that do something for this step
+function psDetailActions(e) {
+  var o = e.order, done = completedSet.has(o), paths = !!document.getElementById('path-preview-overlay'), q = typeof QUEST_DATA !== 'undefined' && /quest/i.test(e.type) && QUEST_DATA[e.name], url = q ? psWikiUrl(q.wiki || e.name) : e.source;
+  var b = function(t, f) { return '<button type="button" class="detail-action-btn detail-action-ghost" onclick="' + f + '(' + o + ')">' + t + '</button>'; };
+  var h = '<button type="button" class="detail-action-btn detail-action-primary" onclick="toggleDone(' + o + '); closeDetailBtn()">' + (done ? 'Mark not done' : 'Mark done') + '</button>';
+  if (!done) {
+    var before = paths ? planChain(o).length - 1 : 0, m = paths && typeof psMissing === 'function' ? psMissing(e, psMe()) : null;
+    h += (before > 0 || m && m.skills.length + m.other) && !planHasItem('spine', o) ? b(before > 0 ? '+ Path, with ' + before + (before === 1 ? ' step' : ' steps') + ' before it' : '+ Path, with the training', 'buildPathTo') : planAddBtn('spine', o, 'detail-action-btn detail-action-ghost');
+  }
+  if (paths && (getDownstreamIndex()[o] || []).length) h += b('What it unlocks', 'showDownstreamTree');
+  if (e.type === 'Boss' || e.entryType === 'boss') h += b('Share', 'generateBossCard');
+  if (url) h += '<a class="detail-action-btn detail-action-ghost" href="' + _psEsc(url) + '" target="_blank" rel="noopener">' + (q ? 'Wiki guide' : 'Guide') + ' \u2197</a>';
+  return h;
+}
+// "Start" already says where a quest begins, so its Location line goes
+function psDetailTidy() {
+  var L = Array.prototype.filter.call(document.querySelectorAll('#detail-body .detail-row'), function(r) { var l = r.querySelector('.detail-row-label'); return l && /^(Location|Start)$/.test(l.textContent.trim()); });
+  if (L.length === 2) L[0].remove();
+}
 function openDetail(order) {
   (function(){ var it = SPINE_DATA.find(function(d){ return d.order === order; });
     psTrack('open_detail', { entry_type: it ? (it.type || it.entryType || 'unknown') : 'unknown' }); })();
@@ -2689,27 +2368,8 @@ function openDetail(order) {
     }
   }
 
-  const done = completedSet.has(item.order);
-  // Check if we're on the bosses standalone page (planner overlay doesn't exist here)
-  var onBossesPage = !!document.getElementById('bo-main');
-
-  document.getElementById('detail-actions').innerHTML = `
-    <div class="detail-actions-row">
-      <button class="detail-action-btn detail-action-primary" onclick="toggleDone(${item.order}); closeDetailBtn()">
-        ${done ? '✗ Mark Incomplete' : '✓ Mark Complete'}
-      </button>
-    </div>
-    <div class="detail-actions-row detail-actions-secondary">
-      ${planAddBtn('spine', item.order, 'detail-action-btn detail-action-ghost')}
-      ${!onBossesPage ? `
-        <button class="detail-action-btn detail-action-ghost" onclick="buildPathTo(${item.order})" title="Find all incomplete prerequisites and add to Custom Path">🗺 Build Path</button>
-        <button class="detail-action-btn detail-action-ghost" onclick="showDownstreamTree(${item.order})" title="See what completing this unlocks">⚔ What This Unlocks</button>
-      ` : ''}
-      ${isBoss ? `<button class="detail-action-btn detail-action-ghost" onclick="generateBossCard(${item.order})" title="Download shareable progress image">📤 Share</button>` : ''}
-      ${item.source ? `<a href="${item.source}" target="_blank" style="text-decoration:none"><button class="detail-action-btn detail-action-ghost">Guide ↗</button></a>` : ''}
-      ${psQuestLinksHtml(item)}
-    </div>
-  `;
+  document.getElementById('detail-actions').innerHTML = psDetailActions(item);
+  psDetailTidy();
   document.getElementById('detail-overlay').classList.add('open');
   currentDetailOrder = order;
 }
@@ -2993,8 +2653,6 @@ function toggleDropDone(dropKey, sourceOrder, mainEntryOrder) {
   }
 
   saveToStorage();
-  renderTable();
-  updateProgress();
   var bossGrid = document.getElementById('bo-main');
   if (bossGrid) {
     refreshBossCard(sourceOrder);
@@ -3587,8 +3245,6 @@ function saveStats() {
     if (isAutoAchievable(item) && !completedSet.has(item.order)) completedSet.add(item.order);
   });
   saveToStorage();
-  renderTable();
-  updateProgress();
   updateCombatDisplay();
   const msg = document.getElementById('stats-saved-msg');
   msg.style.display = 'inline';
@@ -3744,16 +3400,22 @@ async function psSupabaseList(path) {
 async function psFetchHistory(rsn) {
   var k = encodeURIComponent(psNameKey(rsn));
   var res = await Promise.all([
-    psSupabaseList('player_daily?name_key=eq.' + k + '&select=day,source,xp,total_level,total_xp,quests,diaries,cas,clog&order=day.desc&limit=1000'),
+    psSupabaseList('player_daily?name_key=eq.' + k + '&select=day,source,xp,total_level,total_xp,quests,diaries,cas,clog,bosses&order=day.desc&limit=1000'),
     psSupabaseList('progress_events?name_key=eq.' + k + '&select=*&order=at.desc&limit=1000')
   ]);
   return { days: res[0] ? res[0].reverse() : null, events: res[1] };
 }
 var PS_HIST_METRICS = [['total_xp', 'Total XP'], ['total_level', 'Total level'], ['quests', 'Quests, miniquests and RFD parts'],
-  ['diaries', 'Diary tiers'], ['cas', 'Combat tasks'], ['clog', 'Collection log']];
+  ['diaries', 'Diary tiers'], ['cas', 'Combat tasks'], ['clog', 'Collection log'], ['kc', 'Total boss KC']];
+// Hiscores counts saved beside boss KC that aren't boss kills
+var PS_NOT_BOSS = /^(Clue Scrolls|Bounty Hunter|LMS|PvP|Soul Wars|League|Deadman|Grid|Collections|Colosseum Glory|Rifts)/;
+// Bosses with any saved KC in these days, for the graph's drop-down
+function psHistBosses(days) { var b = {}; (days || []).forEach(function(d) { Object.keys(d.bosses || {}).forEach(function(k) { if (!PS_NOT_BOSS.test(k)) b[k] = 1; }); }); return Object.keys(b).sort(function(a, c) { return a.replace(/^The /, '').localeCompare(c.replace(/^The /, '')); }); }
 var _psHist = {};   // per container: { data, metric, range }
 function psHistValue(row, metric) {
   if (metric.indexOf('xp:') === 0) { var v = row.xp && row.xp[metric.slice(3)]; return v == null ? null : +v; }
+  if (metric.indexOf('kc:') === 0) { return row.bosses ? +row.bosses[metric.slice(3)] || 0 : null; }
+  if (metric === 'kc') return row.bosses ? Object.keys(row.bosses).reduce(function(n, b) { return PS_NOT_BOSS.test(b) ? n : n + (+row.bosses[b] || 0); }, 0) : null;
   return row[metric] == null ? null : +row[metric];
 }
 function psRenderHistory(elId, rsn) {
@@ -4109,7 +3771,6 @@ function clearStats() {
   try { localStorage.removeItem('osrs_spine_badges_seen'); localStorage.removeItem('osrs_spine_xp'); } catch(e) {}
   saveToStorage();
   buildSkillsGrid();
-  renderTable();
 }
 
 // ============================================================
@@ -4132,73 +3793,7 @@ window.addEventListener('scroll', onPageScroll);
 function onPageScroll() {
   var btn = document.getElementById('back-to-top');
   if (btn) btn.classList.toggle('visible', window.scrollY > 400);
-  updateTierFloat();
 }
-
-function updateTierFloat() {
-  var float = document.getElementById('tier-float');
-  if (!float) return;
-  var page = document.getElementById('page-progression');
-  if (!page || !page.classList.contains('active')) { float.style.display = 'none'; return; }
-
-  // Pin just below the site header / table header if they are still on screen,
-  // otherwise to the very top. (Measuring the table header alone failed on
-  // desktop: it scrolls away, giving a negative pin and no floating header.)
-  var pinTop = 0;
-  var siteHdr = document.querySelector('header');
-  if (siteHdr) pinTop = Math.max(pinTop, siteHdr.getBoundingClientRect().bottom);
-  var thead = document.querySelector('#main-table thead');
-  if (thead && getComputedStyle(thead).display !== 'none') pinTop = Math.max(pinTop, thead.getBoundingClientRect().bottom);
-  pinTop = Math.round(pinTop);
-
-  var rows = document.querySelectorAll('.tier-header-row');
-  var active = null;
-  rows.forEach(function(row) {
-    if (row.getBoundingClientRect().top < pinTop - 1) active = row;   // -1: half-pixel rounding
-  });
-
-  if (!active) { float.style.display = 'none'; return; }
-
-  // Hide if section is collapsed (next sibling is another tier header)
-  var nextSib = active.nextElementSibling;
-  if (!nextSib || nextSib.classList.contains('tier-header-row')) { float.style.display = 'none'; return; }
-
-  // Hide if next tier header has already reached the pin (sections bumping)
-  var sibling = nextSib;
-  while (sibling) {
-    if (sibling.classList.contains('tier-header-row')) {
-      if (sibling.getBoundingClientRect().top <= pinTop + 2) { float.style.display = 'none'; return; }
-      break;
-    }
-    sibling = sibling.nextElementSibling;
-  }
-
-  var inner = active.querySelector('.tier-header-inner');
-  if (!inner) { float.style.display = 'none'; return; }
-
-  float.innerHTML = inner.outerHTML;
-  float.setAttribute('data-tier', active.getAttribute('data-tier') || '');
-
-  var cs = getComputedStyle(active);
-  var bgDark  = cs.getPropertyValue('--tier-bg-dark').trim() || 'var(--js-12)';
-  var bg      = cs.getPropertyValue('--tier-bg').trim() || 'var(--js-12)';
-  var color   = cs.getPropertyValue('--tier-color').trim() || 'var(--js-6)';
-  float.style.cssText = 'display:block;position:fixed;left:0;right:0;z-index:18;cursor:pointer;' +
-    'top:' + pinTop + 'px;' +
-    'background:linear-gradient(90deg,' + bgDark + ' 0%,' + bg + ' 60%,' + bgDark + ' 100%);' +
-    'border-top:2px solid ' + color + ';' +
-    'border-bottom:1px solid rgba(255,255,255,0.08);' +
-    'box-shadow:0 3px 12px rgba(0,0,0,0.8);';
-
-  float.onclick = function() {
-    var tierId = active.getAttribute('data-tier');
-    toggleTier(tierId);
-    var row = document.querySelector('.tier-header-row[data-tier="' + tierId + '"]');
-    if (row) window.scrollTo(0, window.scrollY + row.getBoundingClientRect().top - pinTop);
-  };
-}
-
-
 
 // ============================================================
 // START
@@ -4563,51 +4158,9 @@ function planFromShareCode(code) {
 }
 
 // ============================================================
-// URL FILTER STATE
-// ============================================================
-function pushFilterState() {
-  try {
-    var params = new URLSearchParams();
-    var filters = Array.from(activeFilters).filter(function(f) { return f !== 'all'; });
-    if (filters.length) params.set('filter', filters.join(','));
-    var search = document.getElementById('search-input');
-    if (search && search.value) params.set('q', search.value);
-    var str = params.toString();
-    history.replaceState(null, '', window.location.pathname + (str ? '?' + str : ''));
-  } catch(e) {}
-}
-
-function loadFilterFromURL() {
-  try {
-    var params = new URLSearchParams(window.location.search);
-    var filter = params.get('filter');
-    var q = params.get('q');
-    if (filter) {
-      filter.split(',').forEach(function(f) {
-        f = f.trim();
-        if (f) setFilter(f, true);
-      });
-      renderTable();
-    }
-    if (q) {
-      var s = document.getElementById('search-input');
-      if (s) { s.value = q; renderTable(); }
-    }
-  } catch(e) {}
-}
-
-// ============================================================
 // KEYBOARD SHORTCUTS
 // ============================================================
 document.addEventListener('keydown', function(e) {
-  if (e.key === '/' && document.activeElement.tagName !== 'INPUT' && document.activeElement.tagName !== 'TEXTAREA') {
-    var page = document.getElementById('page-progression');
-    if (page && page.classList.contains('active')) {
-      e.preventDefault();
-      var s = document.getElementById('search-input');
-      if (s) { s.focus(); s.select(); }
-    }
-  }
   if (e.key === 'Escape') {
     var detail = document.getElementById('detail-overlay');
     if (detail && detail.classList.contains('open')) closeDetailBtn();
@@ -4683,7 +4236,7 @@ function psLogUnlocks() {
     if ((found.length || m.seen) && next !== JSON.stringify(m)) localStorage.setItem('ps_log_unlocks', next);
     if (changed) localStorage.setItem('osrs_spine_completed', JSON.stringify([...completedSet]));
   } catch (e) {}
-  if (changed) { clearTimeout(_psLogT); _psLogT = setTimeout(function() { renderTable(); updateProgress(); psDataChanged(); }, 0); }
+  if (changed) { clearTimeout(_psLogT); _psLogT = setTimeout(function() { psDataChanged(); }, 0); }
 }
 
 function toggleClogItem(name) {
@@ -5016,8 +4569,7 @@ function psToggleTheme() { psSetTheme(psGetTheme() === 'light' ? 'dark' : 'light
 // ============================================================
 // CLEAR EVERYTHING
 // ============================================================
-// clearProgress() only ever wiped completedSet/QP/openTiers, and lived on
-// the Progression page alone. Boss KC, collection log ticks, Combat
+// Boss KC, collection log ticks, Combat
 // Achievement ticks and obtained drops had no way to be cleared at all —
 // so looking up someone else's RSN left their data stuck on your device,
 // and a later lookup of your own name merged on top of it rather than
@@ -5105,6 +4657,8 @@ function psSaveCounts() {
   if (!psGetLastRsn() && !completedSet.size) return;
   var c = {}; try { c = JSON.parse(localStorage.getItem('ps_counts') || '{}') || {}; } catch (e) {}
   var b = SPINE_DATA.filter(function(e) { return e.type === 'Boss' && !e.ironOnly; });
+  var l = SPINE_DATA.filter(function(e) { return ironmanMode || !e.ironOnly; });
+  c.prog = [l.filter(function(e) { return completedSet.has(e.order); }).length, l.length];
   c.boss = [b.filter(function(e) { return completedSet.has(e.order); }).length, b.length];
   if (typeof CA_DATA !== 'undefined' && typeof caCompleted !== 'undefined') c.ca = [CA_DATA.filter(function(t) { return caCompleted[t.id]; }).length, CA_DATA.length];
   if (window.CLOG_DATA || typeof CLOG_DATA !== 'undefined') { var t = psClogTotals(); if (t.total) c.clog = [t.got, t.total]; }
@@ -5129,6 +4683,9 @@ function psMenuSync() {
 function psMenuInit() {
   var header = document.querySelector('header'), menu = document.getElementById('ps-menu'), burger = document.getElementById('ps-burger');
   if (!menu || !burger) return;
+  // Progression is the main page: shown as a button, with your count beside it on phones
+  var main = menu.querySelector('nav > a.nav-btn');
+  if (main) { main.classList.add('nav-main'); main.insertAdjacentHTML('beforeend', '<span class="ps-dd-val" data-count="prog"></span>'); }
   var all = Array.prototype.slice.call(menu.querySelectorAll('.ps-dd')), phone = window.matchMedia('(max-width: 700px)');
   var closeAll = function(except) { all.forEach(function(d) { if (d !== except) d.open = false; }); };
   // On phones every group is listed open under its heading, so there is nothing nested to tap through

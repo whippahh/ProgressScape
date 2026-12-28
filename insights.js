@@ -92,48 +92,6 @@ function psUnlockOptions(who) {
   });
   return opts.sort(function(a, b) { return b.score - a.score || b.opens.length - a.opens.length; });
 }
-function psUnlockText(o) {
-  if (o.kind === 'skill') { var n = o.level - o.have; return psPlural(n, o.skill + ' level') + ' (' + o.have + ' → ' + o.level + ')'; }
-  return 'Finish ' + o.quest.name;
-}
-var _psUnlockOpen = false;
-function psRenderUnlocks() {
-  var el = document.getElementById('ps-unlocks');
-  if (!el) return;
-  var opts = psUnlockOptions();
-  if (!opts) {
-    el.innerHTML = '<div class="ps-nu"><div class="ps-nu-main"><span class="ps-nu-k">Next unlock</span> <span>Look up your username to see what opens up the most for you.</span></div></div>';
-    return;
-  }
-  if (!opts.length) { el.innerHTML = ''; return; }
-  var top = opts[0], pct = 0;
-  if (top.kind === 'skill') {
-    var from = PS_XP_TABLE[Math.max(0, top.have - 1)], to = PS_XP_TABLE[top.level - 1];
-    pct = Math.max(3, Math.min(100, Math.round((top.xpNow - Math.max(0, from - (to - from) * 0.25)) / (to - Math.max(0, from - (to - from) * 0.25)) * 100)));
-  }
-  var icon = function(o) { return o.kind === 'skill' ? '<img src="' + psSkillIcon(o.skill) + '" alt="" onerror="this.style.display=\'none\'"> ' : ''; };
-  var list = opts.slice(0, 8).map(function(o, i) {
-    return '<li class="ps-ul"><button type="button" class="ps-ul-h" aria-expanded="false" onclick="psUnlockToggle(this)">' +
-      '<span class="ps-ul-n">' + o.opens.length + '</span><span class="ps-ul-t"><strong>' + icon(o) + _psEsc(psUnlockText(o)) + '</strong>' +
-      '<small>' + (o.kind === 'skill' ? psFmtXp(o.xp) + ' xp to go' : 'You can start this now' + (o.more ? ' · leads to ' + o.more + ' more later' : '')) + '</small></span><span class="ps-ul-c">▾</span></button>' +
-      '<div class="ps-ul-b" hidden>' + (o.kind === 'quest' ? '<button class="ps-link" onclick="openDetail(' + o.quest.order + ')">See ' + _psEsc(o.quest.name) + '</button>' : '') +
-      '<div class="ps-ul-s">Opens:</div>' + o.opens.map(function(e) {
-        return '<button class="ps-tag" onclick="openDetail(' + e.order + ')">' + _psEsc(e.name) + '</button>'; }).join('') + '</div></li>';
-  }).join('');
-  el.innerHTML = '<div class="ps-nu"><div class="ps-nu-main"><span class="ps-nu-k">Next unlock</span> <span class="ps-nu-t"><strong>' + _psEsc(psUnlockText(top)) +
-    '</strong> opens ' + psPlural(top.opens.length, 'thing') + '</span>' +
-    (top.kind === 'skill' ? '<span class="ps-nu-bar" aria-hidden="true"><i style="width:' + pct + '%"></i></span>' : '') + '</div>' +
-    '<button class="btn btn-ghost ps-nu-btn" aria-expanded="' + _psUnlockOpen + '" onclick="psUnlocksOpen()">' + (_psUnlockOpen ? 'Hide' : 'Biggest unlocks') + '</button></div>' +
-    '<div class="ps-ul-wrap"' + (_psUnlockOpen ? '' : ' hidden') + '><p class="ps-note">One skill goal or one quest each, sorted by how much it opens for the effort. ' +
-    'The number is how many entries it opens straight away.</p><ul class="ps-ul-list">' + list + '</ul></div>';
-}
-function psUnlocksOpen() { _psUnlockOpen = !_psUnlockOpen; if (_psUnlockOpen) psTrack('open_unlocks'); psRenderUnlocks(); updateTierFloat(); }
-function psUnlockToggle(b) {
-  var body = b.nextElementSibling; body.hidden = !body.hidden;
-  b.setAttribute('aria-expanded', String(!body.hidden));
-  updateTierFloat();      // the list below just moved
-}
-
 // ============================================================
 // PLAYERS LIKE YOU + RARITY
 // ============================================================
@@ -210,21 +168,6 @@ function psCrowdLine(order) {
     if (q > 0 && d.stages[s].n >= PS_STAGE_MIN_PLAYERS) t = '<strong>' + psSharePct(a[s], d.stages[s].n) + '</strong> of players at your stage ' + verb;
     else t = '<strong>' + psSharePct(all * d.n, d.n) + '</strong> of synced players ' + verb;
     el.innerHTML = t + (done && all <= 0.15 ? ' <span class="ps-rare">Rare: only ' + psSharePct(all * d.n, d.n) + ' of everyone</span>' : '');
-  });
-}
-// Rare badge on completed rows in the list (called for each visible row after the table is drawn)
-function psRareRows() {
-  if (!document.getElementById('main-tbody')) return;
-  psCommunity().then(function(d) {
-    if (!d) return;
-    document.querySelectorAll('#main-tbody tr.completed[data-order]').forEach(function(tr) {
-      var p = psOverall(d, +tr.dataset.order);
-      if (p === null || p > 0.15 || tr.querySelector('.ps-rare')) return;
-      var b = document.createElement('span');
-      b.className = 'ps-rare'; b.textContent = psSharePct(p * d.n, d.n);
-      b.title = 'Only ' + b.textContent + ' of synced players have this';
-      var td = tr.querySelector('.td-name'); if (td) td.appendChild(b);
-    });
   });
 }
 // Panel on My Stats
@@ -585,7 +528,7 @@ function psNewEntriesNote() {
 function psInsightsRefresh() {
   clearTimeout(psInsightsRefresh._t);
   psInsightsRefresh._t = setTimeout(function() {
-    psRenderUnlocks(); updateTierFloat(); psRareRows(); psRenderPeers(); psCheckTiers();
+    psRenderPeers(); psCheckTiers();
   }, 60);
 }
 (function() {
