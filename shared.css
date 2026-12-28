@@ -563,8 +563,6 @@
   .nav-btn:hover { color: var(--gold-light); background: var(--tint-1); }
   .nav-btn.active { color: var(--gold); box-shadow: inset 0 -2px 0 var(--gold); border-radius: 4px 4px 0 0; }
 
-  .nav-main, .nav-main.active { background: var(--stone-mid); border: 1px solid var(--gold-dark); border-radius: 4px; box-shadow: none; }
-  .nav-main:hover { background: var(--stone-light); border-color: var(--gold); }
   .nav-main .ps-dd-val { display: none; }
 
   /* Menus. The markup is in every page, the behaviour is psMenuInit() in shared.js */
@@ -1627,7 +1625,8 @@
     nav { display: block; }
     nav > .nav-btn { display: flex; padding: 0 0.75rem; font-size: 1.05rem; }
     .nav-btn.active { box-shadow: none; }
-    nav > .nav-main { min-height: 52px; margin: 0.4rem 0 0.3rem; gap: 0.8rem; color: var(--gold-light); }
+    nav > .nav-main { min-height: 52px; margin: 0.4rem 0 0.3rem; gap: 0.8rem; background: var(--stone-mid); border: 1px solid var(--gold-dark); border-radius: 4px; }
+    nav > .nav-main.active { background: var(--tint-1); border-color: var(--gold); color: var(--gold-light); }
     .nav-main .ps-dd-val { display: block; margin-left: auto; font-size: 0.9rem; }
     .nav-main::after { content: ""; flex: none; width: 0.5rem; height: 0.5rem; border: solid var(--gold); border-width: 2px 2px 0 0; transform: rotate(45deg); }
     .ps-dd summary { min-height: 0; padding: 0.9rem 0.75rem 0.25rem; background: none; cursor: default; pointer-events: none; color: var(--gold); font-size: 0.85rem; }
