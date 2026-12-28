@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Page not found — ProgressScape</title>
+<meta name="robots" content="noindex">
+<base href="/">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=MedievalSharp&family=Cinzel:wght@400;600;700&family=Source+Sans+3:wght@300;400;600&display=swap" rel="stylesheet">
+<script>
+(function(){try{var t=localStorage.getItem('ps_theme');
+if(!t)t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
+document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
+</script>
+<meta name="color-scheme" content="dark light">
+<link rel="stylesheet" href="shared.css">
+<!-- Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-8YXGC1W0GW"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-8YXGC1W0GW');
+</script>
+<style>
+.nf-p { color:var(--text-muted); margin:.35rem 0 1.4rem; max-width:34rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <a href="index.html" class="site-logo" title="Home"><img src="./ProgressionScape_Logo_v1.png" alt="ProgressScape" class="site-title-img"></a>
+    <button type="button" class="ps-burger" id="ps-burger" aria-expanded="false" aria-controls="ps-menu">Menu</button>
+    <div class="ps-menu" id="ps-menu">
+      <nav aria-label="Main">
+        <a href="progression.html" class="nav-btn">Progression</a>
+        <details class="ps-dd" data-menu="track">
+          <summary class="nav-btn">Trackers</summary>
+          <div class="ps-dd-menu">
+            <a class="ps-dd-row" href="bosses.html"><span>Bosses</span><span class="ps-dd-val" data-count="boss"></span></a>
+            <a class="ps-dd-row" href="combat.html"><span>Combat tasks</span><span class="ps-dd-val" data-count="ca"></span></a>
+            <a class="ps-dd-row" href="clog.html"><span>Collection log</span><span class="ps-dd-val" data-count="clog"></span></a>
+          </div>
+        </details>
+        <details class="ps-dd" data-menu="play">
+          <summary class="nav-btn">Players</summary>
+          <div class="ps-dd-menu">
+            <button type="button" class="ps-dd-row" onclick="psOpenLookup()"><span class="ps-lk-label">Look up a player</span><span class="ps-dd-val ps-rsn"></span></button>
+            <a class="ps-dd-row" href="stats.html"><span>My stats</span></a>
+            <a class="ps-dd-row" href="compare.html"><span>Compare</span></a>
+            <a class="ps-dd-row" href="group.html"><span>Group</span></a>
+            <a class="ps-dd-row" href="welcome-back.html"><span>Catch up</span></a>
+          </div>
+        </details>
+        <details class="ps-dd" data-menu="tools">
+          <summary class="nav-btn">Tools</summary>
+          <div class="ps-dd-menu">
+            <a class="ps-dd-row" href="oracles.html"><span>Oracles</span></a>
+            <a class="ps-dd-row" href="planner.html"><span>Custom path</span></a>
+            <a class="ps-dd-row" href="bank.html"><span>Bank sorter</span></a>
+            <a class="ps-dd-row" href="drops.html"><span>Drop calculator</span></a>
+          </div>
+        </details>
+      </nav>
+      <div class="header-right">
+        <button type="button" class="ps-who" onclick="psOpenLookup()" title="Look up or switch player"><span class="ps-who-name">Look up player</span></button>
+        <details class="ps-dd ps-dd-right" data-menu="settings">
+          <summary class="nav-btn">Settings</summary>
+          <div class="ps-dd-menu">
+            <button type="button" class="ps-dd-row" id="ironman-toggle-btn" role="switch" aria-checked="false" onclick="toggleIronman()"><span>Ironman mode</span><span class="ps-dd-val">Off</span></button>
+            <button type="button" class="ps-dd-row" id="theme-toggle-btn" role="switch" aria-checked="false" onclick="psToggleTheme()"><span>Light mode</span><span class="ps-dd-val">Off</span></button>
+            <button type="button" class="ps-dd-row" onclick="psOpenBackup()"><span>Back up progress</span></button>
+            <button type="button" class="ps-dd-row ps-dd-danger" id="ps-clear-btn" onclick="psClearAllData()"><span>Clear data</span></button>
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="page active">
+  <div class="hm-page">
+    <h1 class="hm-title">Page not found</h1>
+    <p class="nf-p">There's nothing at this address. It may have moved, or the link has a typo. Your saved progress isn't affected.</p>
+    <p class="hm-btns"><a class="hm-btn" href="index.html">Go to the home page</a> <a class="hm-btn hm-btn-2" href="progression.html">Open Progression</a></p>
+  </div>
+</div>
+
+<button id="back-to-top" class="back-to-top" onclick="scrollToTop()" title="Back to top">&#9650;</button>
+
+<script src="data.js"></script>
+<script src="ironman_data.js"></script>
+<script src="shared.js"></script>
+
+</body>
+</html>

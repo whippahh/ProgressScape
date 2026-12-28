@@ -875,6 +875,7 @@ async function psSupabaseGet(path) {
 
 // RSN matching is case-insensitive and treats underscores as spaces, because
 // RuneScape display names and typed input differ on both.
+var psPluginDown = false;   // true when the last look at the plugin data failed, so nobody is told they haven't synced
 async function fetchPluginData(rsn) {
   // Spaces, underscores and hyphens are interchangeable in OSRS names. In ilike "_" matches any
   // one character, so this finds the stored spelling whichever the person typed.
@@ -883,6 +884,7 @@ async function fetchPluginData(rsn) {
   const enc = encodeURIComponent(name);
 
   const found = await psSupabaseList('players?username=ilike.' + enc + '&select=*&limit=5');
+  psPluginDown = !found;
   // the wildcard can also match a different name ("a1b" for "a b"), so compare properly
   const same = (found || []).filter(p => psNameKey(p.username) === psNameKey(rsn));
   const player = same.find(p => p.username.toLowerCase() === String(rsn).trim().toLowerCase()) || same[0];
@@ -1342,7 +1344,7 @@ async function lookupRSN(inputId, statusDivId, statusInnerId, opts) {
     // if the plugin isn't installed or the user doesn't have it.
     let pluginSource = false;
     let pluginStat = null;
-    try { if (pluginData) localStorage.setItem('ps_has_plugin', '1'); else if (!localStorage.getItem('ps_has_plugin')) localStorage.setItem('ps_has_plugin', '0'); } catch (e) {}
+    try { if (pluginData) localStorage.setItem('ps_has_plugin', '1'); else if (!psPluginDown && !localStorage.getItem('ps_has_plugin')) localStorage.setItem('ps_has_plugin', '0'); } catch (e) {}
     if (pluginData) {
       pluginStat = psApplyPluginData(pluginData, bossKC);
       if (pluginStat.kc) kcUpdated = pluginStat.kc;
@@ -1407,6 +1409,9 @@ async function lookupRSN(inputId, statusDivId, statusInnerId, opts) {
         statusInner.textContent = `✓ Loaded ${rsn} — ` +
           (bits.length ? bits.join(', ') + ' synced from the ProgressScape plugin'
                        : 'plugin data found, nothing new to sync');
+      } else if (psPluginDown) {
+        statusInner.textContent = `✓ Loaded ${rsn} from official Hiscores — ${kcUpdated} boss KC synced. ` +
+          `Plugin data can't be reached right now, so nothing from it was updated. Try again in a few minutes.`;
       } else {
         statusInner.textContent = `✓ Loaded ${rsn} from official Hiscores — ${kcUpdated} boss KC synced. ` +
           `That's all we can pull without the plugin. Install the ProgressScape RuneLite plugin and hit sync ` +
@@ -1786,7 +1791,7 @@ var PS_ITEM_ICON = {
   "Avantoe seed": "Avantoe_seed_5", "Baby mole": "Baby_Mole", "Blood moon chestplate": "Blood_Moon_chestplate",
   "Blood moon helm": "Blood_Moon_helm", "Blood moon tassets": "Blood_Moon_tassets", "Blue moon chestplate": "Blue_Moon_chestplate",
   "Blue moon helm": "Blue_Moon_helm", "Blue moon spear": "Blue_Moon_spear", "Blue moon tassets": "Blue_Moon_tassets",
-  "Bolt rack": "Bolt_rack_5", "Bones to Peaches": "Bones_to_peaches", "Breach of the scarab": "Breach_of_the_Scarab",
+  "Bolt rack": "Bolt_rack_5", "Breach of the scarab": "Breach_of_the_Scarab",
   "Brimstone key": "Brimstone_key_1", "Bronze arrow": "Bronze_arrow_5", "Cabbage seed": "Cabbage_seed_5",
   "Cactus seed": "Cactus_seed_5", "Cadantine seed": "Cadantine_seed_5", "Calquat tree seed": "Calquat_tree_seed_5",
   "Celastrus seed": "Celastrus_seed_5", "Claws of callisto": "Claws_of_Callisto", "Coins": "Coins_10000",

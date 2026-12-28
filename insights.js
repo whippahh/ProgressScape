@@ -436,9 +436,9 @@ var PS_NO_KC = ['Barbarian Assault', 'Demonic gorillas', 'Tormented Demon', 'Dem
 // One player's state, worked out the same way as your own but without touching your saved progress
 async function psLoadMember(rsn) {
   var got = await Promise.all([fetchHiscoresForCompare(rsn).catch(function() { return null; }), fetchPluginData(rsn)]);
-  var hs = got[0], pl = got[1];
+  var hs = got[0], pl = got[1], down = !pl && psPluginDown;
   if (!hs && !pl) return { rsn: rsn, error: 'Not found' };
-  var m = { rsn: rsn, plugin: !!pl, stats: (hs && hs.stats) || {}, kc: (hs && hs.kc) || {}, xp: Object.assign({}, hs && hs.xp), done: new Set(), clog: {}, qp: 0 };
+  var m = { rsn: rsn, plugin: !!pl, down: down, stats: (hs && hs.stats) || {}, kc: (hs && hs.kc) || {}, xp: Object.assign({}, hs && hs.xp), done: new Set(), clog: {}, qp: 0 };
   if (pl) {
     if (pl.xp) Object.keys(pl.xp).forEach(function(k) { var lv = psLevelFromXp(pl.xp[k]), key = k.toLowerCase(); m.stats[key] = Math.max(m.stats[key] || 1, lv); m.xp[key] = Math.max(m.xp[key] || 0, pl.xp[k]); });
     var kc = psKcFromNames(pl.kc); Object.keys(kc).forEach(function(k) { m.kc[k] = Math.max(m.kc[k] || 0, kc[k]); });

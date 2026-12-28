@@ -4198,7 +4198,7 @@ const SPINE_DATA = [
     "name": "Corporeal Beast",
     "type": "Boss",
     "questPrereqs": "",
-    "skillReqs": "80+ Combat stats recommended",
+    "skillReqs": "Attack 80; Strength 80; Defence 80",
     "qp": 0,
     "info": "No quest req but needs GWD-tier gear. Drops Spirit Shield, Elysian/Arcane/Spectral sigils. Use a spear or halberd \u2014 all other weapons deal 50% damage.",
     "location": "",
