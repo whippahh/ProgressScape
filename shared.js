@@ -4676,7 +4676,7 @@ var PS_DATA_KEYS = [
   'osrs_spine_badges_seen', 'osrs_spine_questitems', 'osrs_spine_diarytasks', 'osrs_spine_diarytasks_plugin', 'osrs_ca_completed', 'osrs_ca_hide_done',
   'osrs_ca_overview_collapsed', 'osrs_ca_route', 'osrs_custom_plan', 'osrs_plan_meta', 'osrs_plan_others', 'osrs_plan_time', 'osrs_custom_plan_old', 'ps_clog_obtained',
   'ps_last_rsn', 'ps_last_sync_ts', 'osrs_spine_xp', 'ps_tiers_seen',
-  'ps_bank', 'ps_counts', 'ps_has_plugin', 'ps_log_unlocks'
+  'ps_bank', 'ps_counts', 'ps_has_plugin', 'ps_log_unlocks', 'ps_skill_guide', 'ps_money'
 ];
 
 function psClearAllData() {

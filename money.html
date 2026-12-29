@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OSRS Money Making Finder: Best GP for Your Levels | ProgressScape</title>
+<meta name="description" content="Find the best OSRS money makers for your levels: 900 methods ranked by live Grand Exchange prices, with buy limits, requirements and an ironman mode.">
+<link rel="canonical" href="https://progressscape.net/money.html">
+
+<meta property="og:type"         content="website">
+<meta property="og:url"          content="https://progressscape.net/money.html">
+<meta property="og:title"        content="OSRS Money Maker Finder">
+<meta property="og:description"  content="Find the best OSRS money makers for your levels: 900 methods ranked by live Grand Exchange prices, with buy limits, requirements and an ironman mode.">
+<meta property="og:image"        content="https://progressscape.net/og-image.png">
+<meta property="og:image:width"  content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt"    content="ProgressScape — OSRS Progression Tracker">
+<meta property="og:site_name"    content="ProgressScape">
+<meta property="og:locale"       content="en_GB">
+<meta name="twitter:card"        content="summary_large_image">
+<meta name="twitter:title"       content="OSRS Money Maker Finder">
+<meta name="twitter:description" content="Find the best OSRS money makers for your levels: 900 methods ranked by live Grand Exchange prices, with buy limits, requirements and an ironman mode.">
+<meta name="twitter:image"       content="https://progressscape.net/og-image.png">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=MedievalSharp&family=Cinzel:wght@400;600;700&family=Source+Sans+3:wght@300;400;600&display=swap" rel="stylesheet">
+<script>
+(function(){try{var t=localStorage.getItem('ps_theme');
+if(!t)t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
+document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
+</script>
+<meta name="color-scheme" content="dark light">
+<link rel="stylesheet" href="shared.css">
+<!-- Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-8YXGC1W0GW"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-8YXGC1W0GW');
+</script>
+<style>
+  /* ===== MONEY MAKER FINDER (page-scoped) ===== */
+  .mm-crumb { font-size: .88rem; margin-bottom: .4rem; } .mm-crumb a { color: var(--text-muted); text-decoration: none; } .mm-crumb a:hover { color: var(--gold); }
+  .mm-sub { color: var(--text-muted); margin: .35rem 0 1.2rem; max-width: 70ch; }
+  .mm-seg { display: inline-flex; border: 1px solid var(--stone-lighter); border-radius: 4px; overflow: hidden; }
+  .mm-seg button { font: 600 .98rem 'Source Sans 3', sans-serif; min-height: 44px; padding: 0 1.1rem; background: var(--stone); color: var(--text-muted); border: 0; cursor: pointer; }
+  .mm-seg button + button { border-left: 1px solid var(--stone-lighter); }
+  .mm-seg button[aria-pressed=true] { background: var(--gold); color: var(--stone); }
+  .mm-bar { display: flex; flex-wrap: wrap; gap: .7rem; margin-bottom: 1rem; }
+  .mm-top { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; margin-bottom: 1.1rem; }
+.mm-pick { --k: var(--gold-dark); position: relative; overflow: hidden; text-align: left; font: inherit; color: var(--text-light); background: linear-gradient(120deg, color-mix(in srgb, var(--k) 34%, var(--stone-mid)), var(--stone-mid) 70%); border: 1px solid var(--k); border-radius: 6px; padding: .8rem .95rem; cursor: pointer; display: grid; grid-template-columns: 64px 1fr; gap: 0 .9rem; align-items: center; min-width: 0; }
+  .mm-pick:hover { border-color: var(--gold); }
+  .mm-pick .mm-pic { width: 64px; height: 64px; grid-row: 1 / 3; } .mm-pick .mm-pic img { max-width: 62px; max-height: 62px; min-width: 40px; }
+  .mm-pick small { font-size: .88rem; color: var(--text-muted); grid-column: 2; grid-row: 1; }
+  .mm-pick > span:last-child { grid-column: 2; grid-row: 2; }
+  .mm-pick b { display: block; font-size: 1.02rem; line-height: 1.25; font-weight: 600; } .mm-pick strong { font-family: 'Cinzel', serif; font-size: 1.35rem; color: var(--gold-light); }
+  .k-Combat { --k: #b5483c !important; } .k-Skilling { --k: #4d8f5b !important; } .k-Collecting { --k: #4a86b8 !important; } .k-Processing { --k: #c08a34 !important; } .k-Recurring { --k: #8a62b8 !important; }
+    .mm-form { display: flex; flex-wrap: wrap; gap: .7rem .9rem; align-items: flex-end; }
+  .mm-form label { display: grid; gap: .2rem; font-size: .88rem; color: var(--text-muted); }
+  .mm-form input[type=search], .mm-form select { font: 1rem 'Source Sans 3', sans-serif; min-height: 44px; padding: .3rem .6rem; background: var(--stone); color: var(--text-light); border: 1px solid var(--stone-lighter); border-radius: 4px; max-width: 100%; }
+  .mm-form input[type=search] { width: 24rem; } .mm-more { margin-top: .3rem; }
+  .mm-checks { display: flex; flex-wrap: wrap; gap: 0 1.3rem; margin-top: .5rem; }
+  .mm-checks label { display: flex; align-items: center; gap: .45rem; min-height: 44px; font-size: .95rem; color: var(--text-light); cursor: pointer; }
+  .mm-checks input { width: 18px; height: 18px; accent-color: var(--gold); }
+  .mm-more summary { cursor: pointer; font-weight: 600; color: var(--gold); min-height: 44px; display: inline-flex; align-items: center; } .mm-more[open] summary { margin-bottom: .2rem; } .mm-more summary::before { content: '▸'; margin-right: .4rem; } .mm-more[open] summary::before { transform: rotate(90deg); }
+  .mm-count { display: flex; flex-wrap: wrap; gap: .2rem 1.2rem; align-items: center; justify-content: space-between; color: var(--text-muted); font-size: .92rem; margin: 1rem 0 .5rem; min-height: 44px; }
+  .mm-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--stone-light); border-radius: 6px; overflow: hidden; background: var(--stone-mid); }
+  .mm-list > li + li { border-top: 1px solid var(--stone-light); }
+  .mm-list > li { box-shadow: inset 5px 0 0 var(--k); }
+  .mm-row { width: 100%; font: inherit; color: var(--text-light); text-align: left; background: linear-gradient(90deg, color-mix(in srgb, var(--k) 17%, transparent), transparent 45%); border: 0; cursor: pointer; padding: .7rem 1rem .7rem 1.1rem; display: grid; grid-template-columns: 1.6rem 56px minmax(0, 1fr) auto; gap: .35rem .85rem; align-items: center; }
+  .mm-row:hover, .mm-row[aria-expanded=true] { background-color: var(--stone); }
+  .mm-rank { font-family: 'Cinzel', serif; font-weight: 700; color: var(--text-muted); text-align: right; font-variant-numeric: tabular-nums; }
+  .mm-pic { position: relative; width: 56px; height: 56px; display: grid; place-items: center; } .mm-pic > * { grid-area: 1 / 1; } .mm-pic svg { width: 32px; height: 32px; fill: var(--k); } .mm-pic.ok svg { display: none; }
+  .mm-pic img { max-width: 40px; max-height: 40px; min-width: 30px; object-fit: contain; filter: drop-shadow(0 2px 2px rgba(0,0,0,.4)); } .mm-pic.big img { max-width: 56px; max-height: 56px; }
+  .mm-loot { display: flex; gap: .3rem; margin-top: .3rem; } .mm-loot i { display: block; background: var(--stone); border: 1px solid var(--stone-lighter); border-radius: 3px; } .mm-pic.sm { width: 28px; height: 28px; } .mm-pic.sm img { max-width: 24px; max-height: 24px; min-width: 0; filter: none; }
+  .mm-bar2 { grid-column: 2 / -1; display: flex; height: 7px; border-radius: 4px; overflow: hidden; background: var(--stone-light); } .mm-bar2 i, .mm-key i { background: var(--k, var(--gold)); }
+  .mm-bar2 i.ra, .mm-key i.ra { background: repeating-linear-gradient(135deg, var(--k, var(--gold)) 0 3px, transparent 3px 7px); }
+  .mm-key { display: flex; gap: 1.2rem; font-size: .88rem; color: var(--text-muted); margin: 0 0 .5rem; } .mm-key span { display: inline-flex; align-items: center; gap: .45rem; } .mm-key i { width: 26px; height: 7px; border-radius: 4px; }
+  .mm-ways { display: flex; flex-wrap: wrap; gap: .45rem; margin: .7rem 0; } .mm-ways button { font: inherit; min-height: 44px; padding: .3rem .8rem; border: 1px solid var(--stone-lighter); border-radius: 4px; background: var(--stone-mid); color: var(--text-light); cursor: pointer; } .mm-ways button[aria-pressed=true] { border-color: var(--gold); background: var(--stone-light); } .mm-ways b { color: var(--green-light); margin-left: .3rem; }
+  .mm-n b { font-size: 1.02rem; font-weight: 600; } .mm-n small { display: block; color: var(--text-muted); font-size: .88rem; line-height: 1.35; }
+  .mm-gp { text-align: right; font-variant-numeric: tabular-nums; } .mm-gp b { display: block; font-size: 1.3rem; font-family: 'Cinzel', serif; color: var(--green-light); } .mm-gp small { color: var(--text-muted); font-size: .85rem; }
+  .mm-tag { display: inline-block; font-size: .8rem; line-height: 1; padding: .2rem .4rem; border: 1px solid var(--stone-lighter); border-radius: 3px; color: var(--text-muted); margin: .2rem .3rem 0 0; }
+  .mm-tag.w { border-color: var(--red-light); color: var(--text-light); }
+  .mm-det { padding: .2rem 1rem 1rem 6.4rem; background: var(--stone); font-size: .95rem; line-height: 1.5; } .mm-det p { margin: .5rem 0; max-width: 72ch; }
+  .mm-io { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem 1.8rem; } .mm-io h3 { font-size: .95rem; margin: .5rem 0 .2rem; color: var(--gold); }
+  .mm-io ul { list-style: none; margin: 0; padding: 0; } .mm-io li { display: flex; justify-content: space-between; gap: .8rem; padding: .15rem 0; border-bottom: 1px solid var(--stone-light); } .mm-io li span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--text-muted); }
+  .mm-det a { color: var(--gold-light); } .mm-bad { color: var(--red-light); }
+  :root[data-theme=dark] .mm-bad, :root:not([data-theme]) .mm-bad { color: #e88; }
+  .mm-none { padding: 2rem 1rem; text-align: center; color: var(--text-muted); }
+  #mm-show { margin-top: .9rem; }
+  .hm-page [hidden] { display: none !important; }
+  @media (max-width: 760px) {
+    .mm-top { grid-template-columns: 1fr; gap: .5rem; } .mm-pick { padding: .6rem .8rem; } .mm-pick strong { font-size: 1.1rem; }
+    .mm-form label { flex: 1 1 42%; } .mm-form label.s { flex-basis: 100%; } .mm-form select, .mm-form input[type=search] { width: 100%; }
+    .mm-det { padding: .2rem .9rem 1rem 1.1rem; } .mm-io { grid-template-columns: 1fr; } .mm-row { padding: .65rem .75rem .65rem .9rem; gap: .35rem .65rem; grid-template-columns: 52px minmax(0, 1fr) auto; } .mm-rank { display: none; } .mm-bar2 { grid-column: 1 / -1; } .mm-pic { width: 52px; height: 52px; } .mm-gp b { font-size: 1.15rem; } .mm-pick { grid-template-columns: 52px 1fr; } .mm-pick .mm-pic { width: 52px; height: 52px; } .mm-pick .mm-pic img { max-width: 52px; max-height: 52px; } .mm-seg { flex: 1 1 100%; } .mm-seg button { flex: 1; padding: 0 .4rem; }
+  }
+</style>
+<link rel="stylesheet" href="skills_nav.css">
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <a href="index.html" class="site-logo" title="Home"><img src="./ProgressionScape_Logo_v1.png" alt="ProgressScape" class="site-title-img"></a>
+    <button type="button" class="ps-burger" id="ps-burger" aria-expanded="false" aria-controls="ps-menu">Menu</button>
+    <div class="ps-menu" id="ps-menu">
+      <nav aria-label="Main">
+        <a href="progression.html" class="nav-btn">Progression</a>
+        <details class="ps-dd" data-menu="track">
+          <summary class="nav-btn">Trackers</summary>
+          <div class="ps-dd-menu">
+            <a class="ps-dd-row" href="bosses.html"><span>Bosses</span><span class="ps-dd-val" data-count="boss"></span></a>
+            <a class="ps-dd-row" href="combat.html"><span>Combat tasks</span><span class="ps-dd-val" data-count="ca"></span></a>
+            <a class="ps-dd-row" href="clog.html"><span>Collection log</span><span class="ps-dd-val" data-count="clog"></span></a>
+          </div>
+        </details>
+        <details class="ps-dd" data-menu="skills">
+          <summary class="nav-btn">Skills</summary>
+          <div class="ps-dd-menu sk-menu">
+            <div class="sk-grid">
+              <a class="ps-dd-row sk-row" data-sk="attack" href="skill-melee.html#attack"><img src="https://oldschool.runescape.wiki/images/Attack_icon.png" alt="" loading="lazy"><span>Attack</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="hitpoints" href="skill-melee.html#hitpoints"><img src="https://oldschool.runescape.wiki/images/Hitpoints_icon.png" alt="" loading="lazy"><span>Hitpoints</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="mining" href="skill-mining.html"><img src="https://oldschool.runescape.wiki/images/Mining_icon.png" alt="" loading="lazy"><span>Mining</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="strength" href="skill-melee.html#strength"><img src="https://oldschool.runescape.wiki/images/Strength_icon.png" alt="" loading="lazy"><span>Strength</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="agility" href="skill-agility.html"><img src="https://oldschool.runescape.wiki/images/Agility_icon.png" alt="" loading="lazy"><span>Agility</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="smithing" href="skill-smithing.html"><img src="https://oldschool.runescape.wiki/images/Smithing_icon.png" alt="" loading="lazy"><span>Smithing</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="defence" href="skill-melee.html#defence"><img src="https://oldschool.runescape.wiki/images/Defence_icon.png" alt="" loading="lazy"><span>Defence</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="herblore" href="skill-herblore.html"><img src="https://oldschool.runescape.wiki/images/Herblore_icon.png" alt="" loading="lazy"><span>Herblore</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="fishing" href="skill-fishing.html"><img src="https://oldschool.runescape.wiki/images/Fishing_icon.png" alt="" loading="lazy"><span>Fishing</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="ranged" href="skill-ranged.html"><img src="https://oldschool.runescape.wiki/images/Ranged_icon.png" alt="" loading="lazy"><span>Ranged</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="thieving" href="skill-thieving.html"><img src="https://oldschool.runescape.wiki/images/Thieving_icon.png" alt="" loading="lazy"><span>Thieving</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="cooking" href="skill-cooking.html"><img src="https://oldschool.runescape.wiki/images/Cooking_icon.png" alt="" loading="lazy"><span>Cooking</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="prayer" href="skill-prayer.html"><img src="https://oldschool.runescape.wiki/images/Prayer_icon.png" alt="" loading="lazy"><span>Prayer</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="crafting" href="skill-crafting.html"><img src="https://oldschool.runescape.wiki/images/Crafting_icon.png" alt="" loading="lazy"><span>Crafting</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="firemaking" href="skill-firemaking.html"><img src="https://oldschool.runescape.wiki/images/Firemaking_icon.png" alt="" loading="lazy"><span>Firemaking</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="magic" href="skill-magic.html"><img src="https://oldschool.runescape.wiki/images/Magic_icon.png" alt="" loading="lazy"><span>Magic</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="fletching" href="skill-fletching.html"><img src="https://oldschool.runescape.wiki/images/Fletching_icon.png" alt="" loading="lazy"><span>Fletching</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="woodcutting" href="skill-woodcutting.html"><img src="https://oldschool.runescape.wiki/images/Woodcutting_icon.png" alt="" loading="lazy"><span>Woodcutting</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="runecraft" href="skill-runecraft.html"><img src="https://oldschool.runescape.wiki/images/Runecraft_icon.png" alt="" loading="lazy"><span>Runecraft</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="slayer" href="skill-slayer.html"><img src="https://oldschool.runescape.wiki/images/Slayer_icon.png" alt="" loading="lazy"><span>Slayer</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="farming" href="skill-farming.html"><img src="https://oldschool.runescape.wiki/images/Farming_icon.png" alt="" loading="lazy"><span>Farming</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="construction" href="skill-construction.html"><img src="https://oldschool.runescape.wiki/images/Construction_icon.png" alt="" loading="lazy"><span>Construction</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="hunter" href="skill-hunter.html"><img src="https://oldschool.runescape.wiki/images/Hunter_icon.png" alt="" loading="lazy"><span>Hunter</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="sailing" href="skill-sailing.html"><img src="https://oldschool.runescape.wiki/images/Sailing_icon.png" alt="" loading="lazy"><span>Sailing</span><span class="ps-dd-val"></span></a>
+            </div>
+            <a class="ps-dd-row sk-all" href="skills.html"><span>All skills</span></a>
+          </div>
+        </details>
+        <details class="ps-dd" data-menu="play">
+          <summary class="nav-btn">Players</summary>
+          <div class="ps-dd-menu">
+            <button type="button" class="ps-dd-row" onclick="psOpenLookup()"><span class="ps-lk-label">Look up a player</span><span class="ps-dd-val ps-rsn"></span></button>
+            <a class="ps-dd-row" href="stats.html"><span>My stats</span></a>
+            <a class="ps-dd-row" href="compare.html"><span>Compare</span></a>
+            <a class="ps-dd-row" href="group.html"><span>Group</span></a>
+            <a class="ps-dd-row" href="welcome-back.html"><span>Catch up</span></a>
+          </div>
+        </details>
+        <details class="ps-dd" data-menu="tools">
+          <summary class="nav-btn active">Tools</summary>
+          <div class="ps-dd-menu">
+            <a class="ps-dd-row" href="oracles.html"><span>Oracles</span></a>
+            <a class="ps-dd-row" href="planner.html"><span>Custom path</span></a>
+            <a class="ps-dd-row" href="bank.html"><span>Bank sorter</span></a>
+            <a class="ps-dd-row" href="drops.html"><span>Drop calculator</span></a>
+            <a class="ps-dd-row" href="money.html" aria-current="page"><span>Money makers</span></a>
+          </div>
+        </details>
+      </nav>
+      <div class="header-right">
+        <button type="button" class="ps-who" onclick="psOpenLookup()" title="Look up or switch player"><span class="ps-who-name">Look up player</span></button>
+        <details class="ps-dd ps-dd-right" data-menu="settings">
+          <summary class="nav-btn">Settings</summary>
+          <div class="ps-dd-menu">
+            <button type="button" class="ps-dd-row" id="ironman-toggle-btn" role="switch" aria-checked="false" onclick="toggleIronman()"><span>Ironman mode</span><span class="ps-dd-val">Off</span></button>
+            <button type="button" class="ps-dd-row" id="theme-toggle-btn" role="switch" aria-checked="false" onclick="psToggleTheme()"><span>Light mode</span><span class="ps-dd-val">Off</span></button>
+            <button type="button" class="ps-dd-row" onclick="psOpenBackup()"><span>Back up progress</span></button>
+            <button type="button" class="ps-dd-row ps-dd-danger" id="ps-clear-btn" onclick="psClearAllData()"><span>Clear data</span></button>
+          </div>
+        </details>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main class="hm-page" id="page-money">
+  <div class="mm-crumb"><a href="tools.html">← Tools</a></div>
+  <h1 class="hm-title">Money Maker Finder</h1>
+  <p class="mm-sub" id="mm-sub"></p>
+  <div class="mm-bar">
+    <div class="mm-seg" role="group" aria-label="Account type"><button type="button" data-im="0">Main</button><button type="button" data-im="1">Ironman</button></div>
+    <div class="mm-seg" role="group" aria-label="Kind of method"><button type="button" data-tab="hour">By the hour</button><button type="button" data-tab="timed">Timed runs</button></div>
+  </div>
+  <div class="mm-top" id="mm-top"></div>
+  <form class="hm-card" id="mm-form">
+    <div class="mm-form">
+      <label class="s">Search<input type="search" id="mm-q" placeholder="Name, item or place"></label>
+    </div>
+    <details class="mm-more" id="mm-more" open><summary>Filters and sorting</summary>
+    <div class="mm-form">
+      <label>Kind<select id="mm-c"><option value="">Any</option><option>Skilling</option><option>Combat</option><option>Collecting</option><option>Processing</option></select></label>
+      <label>Skill<select id="mm-s"></select></label>
+      <label>Effort<select id="mm-e"><option value="">Any</option><option value="1">Low</option><option value="2">Medium or low</option></select></label>
+      <label data-main>Cash for supplies<select id="mm-cash"><option value="">Any amount</option><option value="100000">100k</option><option value="1000000">1M</option><option value="5000000">5M</option><option value="20000000">20M</option><option value="100000000">100M</option></select></label>
+      <label data-timed>Goes a day<select id="mm-goes"><option>1</option><option>2</option><option>3</option><option>5</option><option>8</option><option>16</option></select></label>
+      <label>Sort by<select id="mm-sort"><option value="gp">Most gp</option><option value="steady">Most gp without rare drops</option><option value="xp">Most XP</option><option value="cost">Least cash needed</option></select></label>
+    </div>
+    <div class="mm-checks">
+      <label id="mm-can-l"><input type="checkbox" id="mm-can">Only what I can do</label>
+      <label data-main><input type="checkbox" id="mm-safe">Hide risky ones</label>
+      <label data-iron><input type="checkbox" id="mm-own">Hide ones that need supplies first</label>
+      <label><input type="checkbox" id="mm-nowild">Hide Wilderness</label>
+      <label><input type="checkbox" id="mm-f2p">Free to play</label>
+      <label data-iron data-hour><input type="checkbox" id="mm-alch">I alch while I skill</label>
+    </div>
+    </details>
+  </form>
+  <div class="mm-count"><span id="mm-count" aria-live="polite"></span><button type="button" class="hm-link" id="mm-clear">Clear filters</button></div>
+  <p class="mm-key" id="mm-key" hidden><span><i></i>Steady gp</span><span><i class="ra"></i>From rare drops</span></p>
+  <ul class="mm-list" id="mm-list"></ul>
+  <button type="button" class="hm-btn hm-btn-2" id="mm-show">Show more</button>
+</main>
+
+<button id="back-to-top" class="back-to-top" onclick="scrollToTop()" title="Back to top">&#9650;</button>
+
+<script src="data.js"></script>
+<script src="ironman_data.js"></script>
+<script src="shared.js"></script>
+<script src="skills_nav.js"></script>
+<script src="methods_data.js"></script>
+<script src="methods.js"></script>
+<script src="money.js"></script>
+
+</body>
+</html>

@@ -66,6 +66,7 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 @media (max-width:900px) { .lg-split { grid-template-columns:minmax(0,1fr); } .lg-side { display:none; } }
 @media (max-width:700px) { .lg-top > div:last-child { flex:1 1 100%; } #lg-n { text-align:left; } .lg-tools input { flex:1 1 100%; } .lg-cards { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem; } .lg-c { flex-direction:column; align-items:stretch; gap:.4rem; padding:.7rem; } .lg-c .lg-p { width:100%; height:64px; } .lg-grid { grid-template-columns:repeat(3,minmax(0,1fr)); } .lg-t { font-size:.88rem; } .lg-h .lg-p { width:76px; height:76px; } .lg-h { gap:.9rem; } .lg-h h2 { font-size:1.3rem; } }
 </style>
+<link rel="stylesheet" href="skills_nav.css">
 </head>
 <body>
 
@@ -82,6 +83,38 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
             <a class="ps-dd-row" href="bosses.html"><span>Bosses</span><span class="ps-dd-val" data-count="boss"></span></a>
             <a class="ps-dd-row" href="combat.html"><span>Combat tasks</span><span class="ps-dd-val" data-count="ca"></span></a>
             <a class="ps-dd-row" href="clog.html" aria-current="page"><span>Collection log</span><span class="ps-dd-val" data-count="clog"></span></a>
+          </div>
+        </details>
+        <details class="ps-dd" data-menu="skills">
+          <summary class="nav-btn">Skills</summary>
+          <div class="ps-dd-menu sk-menu">
+            <div class="sk-grid">
+              <a class="ps-dd-row sk-row" data-sk="attack" href="skill-melee.html#attack"><img src="https://oldschool.runescape.wiki/images/Attack_icon.png" alt="" loading="lazy"><span>Attack</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="hitpoints" href="skill-melee.html#hitpoints"><img src="https://oldschool.runescape.wiki/images/Hitpoints_icon.png" alt="" loading="lazy"><span>Hitpoints</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="mining" href="skill-mining.html"><img src="https://oldschool.runescape.wiki/images/Mining_icon.png" alt="" loading="lazy"><span>Mining</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="strength" href="skill-melee.html#strength"><img src="https://oldschool.runescape.wiki/images/Strength_icon.png" alt="" loading="lazy"><span>Strength</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="agility" href="skill-agility.html"><img src="https://oldschool.runescape.wiki/images/Agility_icon.png" alt="" loading="lazy"><span>Agility</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="smithing" href="skill-smithing.html"><img src="https://oldschool.runescape.wiki/images/Smithing_icon.png" alt="" loading="lazy"><span>Smithing</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="defence" href="skill-melee.html#defence"><img src="https://oldschool.runescape.wiki/images/Defence_icon.png" alt="" loading="lazy"><span>Defence</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="herblore" href="skill-herblore.html"><img src="https://oldschool.runescape.wiki/images/Herblore_icon.png" alt="" loading="lazy"><span>Herblore</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="fishing" href="skill-fishing.html"><img src="https://oldschool.runescape.wiki/images/Fishing_icon.png" alt="" loading="lazy"><span>Fishing</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="ranged" href="skill-ranged.html"><img src="https://oldschool.runescape.wiki/images/Ranged_icon.png" alt="" loading="lazy"><span>Ranged</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="thieving" href="skill-thieving.html"><img src="https://oldschool.runescape.wiki/images/Thieving_icon.png" alt="" loading="lazy"><span>Thieving</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="cooking" href="skill-cooking.html"><img src="https://oldschool.runescape.wiki/images/Cooking_icon.png" alt="" loading="lazy"><span>Cooking</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="prayer" href="skill-prayer.html"><img src="https://oldschool.runescape.wiki/images/Prayer_icon.png" alt="" loading="lazy"><span>Prayer</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="crafting" href="skill-crafting.html"><img src="https://oldschool.runescape.wiki/images/Crafting_icon.png" alt="" loading="lazy"><span>Crafting</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="firemaking" href="skill-firemaking.html"><img src="https://oldschool.runescape.wiki/images/Firemaking_icon.png" alt="" loading="lazy"><span>Firemaking</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="magic" href="skill-magic.html"><img src="https://oldschool.runescape.wiki/images/Magic_icon.png" alt="" loading="lazy"><span>Magic</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="fletching" href="skill-fletching.html"><img src="https://oldschool.runescape.wiki/images/Fletching_icon.png" alt="" loading="lazy"><span>Fletching</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="woodcutting" href="skill-woodcutting.html"><img src="https://oldschool.runescape.wiki/images/Woodcutting_icon.png" alt="" loading="lazy"><span>Woodcutting</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="runecraft" href="skill-runecraft.html"><img src="https://oldschool.runescape.wiki/images/Runecraft_icon.png" alt="" loading="lazy"><span>Runecraft</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="slayer" href="skill-slayer.html"><img src="https://oldschool.runescape.wiki/images/Slayer_icon.png" alt="" loading="lazy"><span>Slayer</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="farming" href="skill-farming.html"><img src="https://oldschool.runescape.wiki/images/Farming_icon.png" alt="" loading="lazy"><span>Farming</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="construction" href="skill-construction.html"><img src="https://oldschool.runescape.wiki/images/Construction_icon.png" alt="" loading="lazy"><span>Construction</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="hunter" href="skill-hunter.html"><img src="https://oldschool.runescape.wiki/images/Hunter_icon.png" alt="" loading="lazy"><span>Hunter</span><span class="ps-dd-val"></span></a>
+              <a class="ps-dd-row sk-row" data-sk="sailing" href="skill-sailing.html"><img src="https://oldschool.runescape.wiki/images/Sailing_icon.png" alt="" loading="lazy"><span>Sailing</span><span class="ps-dd-val"></span></a>
+            </div>
+            <a class="ps-dd-row sk-all" href="skills.html"><span>All skills</span></a>
           </div>
         </details>
         <details class="ps-dd" data-menu="play">
@@ -101,6 +134,7 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
             <a class="ps-dd-row" href="planner.html"><span>Custom path</span></a>
             <a class="ps-dd-row" href="bank.html"><span>Bank sorter</span></a>
             <a class="ps-dd-row" href="drops.html"><span>Drop calculator</span></a>
+            <a class="ps-dd-row" href="money.html"><span>Money makers</span></a>
           </div>
         </details>
       </nav>
@@ -138,6 +172,7 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
 <script src="clog_data.js"></script>
 <script src="ca_data.js"></script>
 <script src="shared.js"></script>
+<script src="skills_nav.js"></script>
 <script src="insights.js"></script>
 <script src="clog.js"></script>
 
