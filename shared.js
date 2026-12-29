@@ -4837,7 +4837,7 @@ function psDialog(id, title, body) {
     if (document.querySelector('.ps-switch')) return;     // the switch question is on top and handles its own keys
     if (e.key === 'Escape') close();
     if (e.key === 'Tab') {
-      var f = Array.prototype.filter.call(o.querySelectorAll('button, input'), function(x) { return x.offsetParent && !x.disabled; }), a = f[0], z = f[f.length - 1];
+      var f = Array.prototype.filter.call(o.querySelectorAll('button, input, textarea'), function(x) { return x.offsetParent && !x.disabled; }), a = f[0], z = f[f.length - 1];
       if (e.shiftKey && document.activeElement === a) { e.preventDefault(); z.focus(); }
       else if (!e.shiftKey && document.activeElement === z) { e.preventDefault(); a.focus(); }
     }
@@ -4988,9 +4988,50 @@ function psOpenBackup(loaded) {
   });
 }
 
+// ---------- Feedback ----------
+// Goes to the 'feedback' table in Supabase. The site can add to that table but can't read it back.
+function psOpenFeedback() {
+  var o = psDialog('ps-fb', 'Send feedback', '<form class="planner-modal-body" novalidate>' +
+    '<p>Found something wrong, or got an idea? It goes straight to Whippahh.</p>' +
+    '<label for="ps-fb-m">Your message</label><textarea id="ps-fb-m" maxlength="2000" rows="6"></textarea>' +
+    '<label for="ps-fb-c">Name or Discord <span>(optional, if you want a reply)</span></label><input id="ps-fb-c" type="text" maxlength="60" autocomplete="off">' +
+    '<input type="text" name="website" class="ps-fb-w" tabindex="-1" autocomplete="off" aria-hidden="true">' +
+    '<div class="ps-fb-st" role="status"></div><button type="submit" class="btn">Send</button>' +
+    '<p class="ps-fb-n">This also sends which page you\'re on and if you\'re on a phone. Please don\'t include passwords.</p></form>');
+  if (!o) return;
+  var f = o.querySelector('form'), m = f.querySelector('#ps-fb-m'), c = f.querySelector('#ps-fb-c'), st = f.querySelector('.ps-fb-st'), b = f.querySelector('.btn'), busy = false;
+  try { m.value = sessionStorage.getItem('ps_fb_draft') || ''; } catch (e) {}
+  m.addEventListener('input', function() { st.textContent = ''; try { sessionStorage.setItem('ps_fb_draft', m.value); } catch (e) {} });
+  m.focus();
+  f.addEventListener('submit', async function(e) {
+    e.preventDefault(); if (busy) return;
+    var msg = m.value.trim(), who = c.value.trim();
+    if (msg.length < 3) { st.textContent = 'Write a message first.'; m.focus(); return; }
+    busy = true; b.disabled = true; b.textContent = 'Sending…'; st.textContent = '';
+    var ok = !!f.website.value;      // only bots fill this in: say thanks and send nothing
+    if (!ok) try {
+      var ctl = new AbortController(), tm = setTimeout(function() { ctl.abort(); }, PROGRESSSCAPE_TIMEOUT_MS);
+      var r = await fetch(PROGRESSSCAPE_SUPABASE_URL + '/rest/v1/feedback', { method: 'POST', signal: ctl.signal,
+        headers: { apikey: PROGRESSSCAPE_SUPABASE_KEY, Authorization: 'Bearer ' + PROGRESSSCAPE_SUPABASE_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify({ message: msg, contact: who || null, page: psPage().slice(0, 60), device: window.innerWidth < 700 ? 'phone' : 'desktop' }) });
+      clearTimeout(tm); ok = r.ok;
+    } catch (x) {}
+    busy = false;
+    if (!ok) { b.disabled = false; b.textContent = 'Send'; st.innerHTML = 'That didn\'t send. Your message is still here, so try again in a minute, or tell us on <a href="https://discord.gg/P4Gnn9jmGe" target="_blank" rel="noopener noreferrer">Discord</a>.'; return; }
+    try { sessionStorage.removeItem('ps_fb_draft'); } catch (x) {}
+    psTrack('feedback_sent');
+    f.innerHTML = '<p class="ps-bu-ok" role="status">✓ Sent. Thank you!</p><button type="button" class="btn">Close</button>';
+    var d = f.querySelector('.btn'); d.addEventListener('click', function() { o.querySelector('.ps-lk-x').click(); }); d.focus();
+  });
+}
+function psFeedbackRow() {      // the same row in every page's Settings menu
+  var clr = document.getElementById('ps-clear-btn'); if (!clr || document.getElementById('ps-fb-row')) return;
+  clr.insertAdjacentHTML('beforebegin', '<button type="button" class="ps-dd-row" id="ps-fb-row" onclick="psOpenFeedback()"><span>Send feedback</span></button>');
+}
+
 (function() {
   var go = function() {
-    psMenuInit(); psLogUnlocks();
+    psFeedbackRow(); psMenuInit(); psLogUnlocks();
     try { if (sessionStorage.getItem(PS_BACKUP_DONE)) { sessionStorage.removeItem(PS_BACKUP_DONE); psOpenBackup(true); } } catch (e) {}
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();

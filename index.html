@@ -174,6 +174,7 @@ html[data-home="you"] #hm-new { display:none; }
 <header>
   <div class="header-inner">
     <a href="index.html" class="site-logo" title="Home"><img src="./ProgressionScape_Logo_v1.png" alt="ProgressScape" class="site-title-img"></a>
+    <button type="button" class="ps-fb-top is-m" onclick="psOpenFeedback()" aria-label="Send feedback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12H10l-5 4v-4H4z"/></svg><span>Feedback</span></button>
     <button type="button" class="ps-burger" id="ps-burger" aria-expanded="false" aria-controls="ps-menu">Menu</button>
     <div class="ps-menu" id="ps-menu">
       <nav aria-label="Main">
@@ -241,6 +242,7 @@ html[data-home="you"] #hm-new { display:none; }
       </nav>
       <div class="header-right">
         <a class="header-discord-link" href="https://discord.gg/P4Gnn9jmGe" target="_blank" rel="noopener noreferrer" title="Join the ProgressScape Discord" aria-label="Join the ProgressScape Discord"><svg viewBox="0 0 127.14 96.36" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M107.7,8.07A105.15,105.15,0,0,0,81.47,0a72.06,72.06,0,0,0-3.36,6.83A97.68,97.68,0,0,0,49,6.83,72.37,72.37,0,0,0,45.64,0,105.89,105.89,0,0,0,19.39,8.09C2.79,32.65-1.71,56.6.54,80.21h0A105.73,105.73,0,0,0,32.71,96.36,77.7,77.7,0,0,0,39.6,85.25a68.42,68.42,0,0,1-10.85-5.18c.91-.66,1.8-1.34,2.66-2a75.57,75.57,0,0,0,64.32,0c.87.71,1.76,1.39,2.66,2a68.68,68.68,0,0,1-10.87,5.19,77,77,0,0,0,6.89,11.1A105.25,105.25,0,0,0,126.6,80.22h0C129.24,52.84,122.09,29.11,107.7,8.07ZM42.45,65.69C36.18,65.69,31,60,31,53s5-12.74,11.43-12.74S54,46,53.89,53,48.84,65.69,42.45,65.69Zm42.24,0C78.41,65.69,73.25,60,73.25,53s5-12.74,11.44-12.74S96.23,46,96.12,53,91.08,65.69,84.69,65.69Z"/></svg><span>Discord</span></a>
+        <button type="button" class="ps-fb-top is-d" onclick="psOpenFeedback()" aria-label="Send feedback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12H10l-5 4v-4H4z"/></svg><span>Feedback</span></button>
         <button type="button" class="ps-who" onclick="psOpenLookup()" title="Look up or switch player"><span class="ps-who-name">Look up player</span></button>
         <details class="ps-dd ps-dd-right" data-menu="settings">
           <summary class="nav-btn">Settings</summary>
@@ -316,7 +318,7 @@ html[data-home="you"] #hm-new { display:none; }
 
 <footer class="lp-foot">
   ProgressScape is a fan-made project and is not affiliated with or endorsed by Jagex Ltd.<br>
-  <a href="#" onclick="lpOpen('help');return false">How to use the site</a> · <a href="privacy.html">Privacy</a>
+  <a href="#" onclick="lpOpen('help');return false">How to use the site</a> · <a href="#" onclick="psOpenFeedback();return false">Send feedback</a> · <a href="privacy.html">Privacy</a>
 </footer>
 
 <div class="lp-overlay" id="lp-help" onclick="if(event.target===this)lpClose()">
@@ -408,6 +410,7 @@ document.getElementById('lp-changelog').innerHTML = LP_CHANGELOG.map(function(c)
 document.querySelectorAll('.lp-more').forEach(function(e) {
   e.innerHTML = '<button type="button" onclick="lpOpen(\'updates\')">All updates</button><button type="button" onclick="lpOpen(\'note\')">Note from Whippahh</button>' +
     '<a href="https://discord.gg/P4Gnn9jmGe" target="_blank" rel="noopener noreferrer">Discord</a>';
+  e.insertAdjacentHTML('afterend', '<button type="button" class="ps-fb-open" onclick="psOpenFeedback()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v12H10l-5 4v-4H4z"/></svg>Send feedback or report a bug</button>');
 });
 
 /* "What's new" is the latest new things from the list above: the bold part, then what follows it */
