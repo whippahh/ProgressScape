@@ -12,32 +12,46 @@
 //           alch: true if they alch while they play, so ironman alching takes no extra time (skilling only) }
 // ============================================================
 var PSMethods = (function() {
-  var KEY = 'ps_method_prices', HOUR = 3600000, PR = { ts: 0, p: {} }, byId = {};
+  var KEY = 'ps_method_prices2', HOUR = 3600000, PR = { ts: 0, p: {} }, byId = {};
   METHODS.forEach(function(m) { byId[m.id] = m; });
 
-  // ---- prices: the last hour's average if 100 or more traded, else the last day's. Kept for an hour ----
+  // ---- prices: the last hour's average if enough traded, else the last day's. Kept for an hour ----
   function avg(o) {
     if (!o) return [0, 0];
     var h = o.avgHighPrice, l = o.avgLowPrice, hv = o.highPriceVolume || 0, lv = o.lowPriceVolume || 0;
     // When the two sides are far apart, a few odd trades are pulling one of them, so go by how many traded at each
     return [h && l ? (Math.max(h, l) > Math.min(h, l) * 1.25 ? (h * hv + l * lv) / (hv + lv) : (h + l) / 2) : h || l || 0, hv + lv];
   }
-  // The last hour's price, unless it is thin or far from the day's: one person dumping a stack can move an hour ten times over
-  function fair(hour, day) {
-    var h = avg(hour), d = avg(day);
-    if (!d[0]) return [h[0], d[1]];
-    return [h[1] >= Math.max(100, d[1] * .005) && h[0] > d[0] * .8 && h[0] < d[0] * 1.25 ? h[0] : d[0], d[1]];
+  // The last hour's price, or the last day's if the hour is thin. Either must be near the middle price of the last hour,
+  // 6 hours and 3 days, else that middle price is used: one odd trade can move an hour, or a whole day, a long way
+  function fair(hour, six, days) {
+    var h = avg(hour), d = avg(days[0]), thin = Math.max(100, d[1] * .005), s = avg(six);
+    var all = days.map(function(x) { return avg(x)[0]; }).concat(h[1] >= thin ? h[0] : 0, s[1] >= thin ? s[0] : 0).filter(Boolean).sort(function(a, b) { return a - b; });
+    if (!all.length) return [h[0] || s[0], d[1]];
+    var n = all.length, mid = (all[(n - 1) >> 1] + all[n >> 1]) / 2;
+    function near(p) { return p > mid * .8 && p < mid * 1.25; }
+    return [h[1] >= thin && near(h[0]) ? h[0] : near(d[0]) ? d[0] : mid, d[1]];
   }
-  function setPrices(hour, day, ts) {
+  // Prices from the wiki: the last hour, 6 hours and 3 days. Only the hour and the latest day have to load
+  function getPrices() {
+    function get(k) { return fetch('https://prices.runescape.wiki/api/v1/osrs/' + k).then(function(x) { if (!x.ok) throw 0; return x.json(); }); }
+    function extra(k) { return get(k).catch(function() { return { data: {} }; }); }
+    return Promise.all([get('1h'), get('24h'), extra('6h')]).then(function(a) {
+      return Promise.all([1, 2].map(function(n) { return extra('24h?timestamp=' + (a[1].timestamp - 86400 * n)); })).then(function(b) {
+        return { hour: a[0].data, six: a[2].data || {}, days: [a[1].data, b[0].data || {}, b[1].data || {}] };
+      });
+    });
+  }
+  function setPrices(got, ts) {
     var p = {};
-    Object.keys(METHOD_ITEMS).forEach(function(id) { p[id] = fair(hour[id], day[id]); });
+    Object.keys(METHOD_ITEMS).forEach(function(id) { p[id] = fair(got.hour[id], got.six[id], got.days.map(function(d) { return d[id]; })); });
     PR = { ts: ts, p: p };
   }
   function load(done) {
     var old = null; try { old = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
     if (old && old.p && Date.now() - old.ts < HOUR && Object.keys(METHOD_ITEMS).every(function(id) { return id in old.p; })) { PR = old; done(true); return; }
-    Promise.all(['1h', '24h'].map(function(k) { return fetch('https://prices.runescape.wiki/api/v1/osrs/' + k).then(function(x) { if (!x.ok) throw 0; return x.json(); }); })).then(function(got) {
-      setPrices(got[0].data, got[1].data, Date.now());
+    getPrices().then(function(got) {
+      setPrices(got, Date.now());
       try { localStorage.setItem(KEY, JSON.stringify(PR)); } catch (e) {}
       return true;
     }).catch(function() { if (old && old.p) PR = old; return !!(old && old.p); }).then(done);   // offline: an older copy if there is one
@@ -104,7 +118,7 @@ var PSMethods = (function() {
     v.items.forEach(function(q) {
       var a = METHOD_ITEMS[q[0]][2];
       if (q[1] > 0 && a >= 200) stock.push([a, q[1]]);
-      if (q[1] < 0 && -q[1] * price(q[0]) > 50000) v.supplies = true;
+      if (q[1] < 0 && (!PR.ts || -q[1] * price(q[0]) > 50000)) v.supplies = true;   // no prices yet: assume they cost something
     });
     v.how = 'alch';
     if (o && o.alch && m.c === 'Skilling' && !v.supplies && !m.ev) {   // up to 1,200 casts fitted in around the method
