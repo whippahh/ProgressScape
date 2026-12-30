@@ -76,6 +76,7 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
   .mm-loot { display: flex; gap: .3rem; margin-top: .3rem; } .mm-loot i { display: block; background: var(--stone); border: 1px solid var(--stone-lighter); border-radius: 3px; } .mm-pic.sm { width: 28px; height: 28px; } .mm-pic.sm img { max-width: 24px; max-height: 24px; min-width: 0; filter: none; }
   .mm-bar2 { grid-column: 2 / -1; display: flex; height: 7px; border-radius: 4px; overflow: hidden; background: var(--stone-light); } .mm-bar2 i, .mm-key i { background: var(--k, var(--gold)); }
   .mm-bar2 i.ra, .mm-key i.ra { background: repeating-linear-gradient(135deg, var(--k, var(--gold)) 0 3px, transparent 3px 7px); }
+  .mm-note { font-size: .86rem; color: var(--text-muted); margin: 0 0 .7rem; }
   .mm-key { display: flex; gap: 1.2rem; font-size: .88rem; color: var(--text-muted); margin: 0 0 .5rem; } .mm-key span { display: inline-flex; align-items: center; gap: .45rem; } .mm-key i { width: 26px; height: 7px; border-radius: 4px; }
   .mm-ways { display: flex; flex-wrap: wrap; gap: .45rem; margin: .7rem 0; } .mm-ways button { font: inherit; min-height: 44px; padding: .3rem .8rem; border: 1px solid var(--stone-lighter); border-radius: 4px; background: var(--stone-mid); color: var(--text-light); cursor: pointer; } .mm-ways button[aria-pressed=true] { border-color: var(--gold); background: var(--stone-light); } .mm-ways b { color: var(--green-light); margin-left: .3rem; }
   .mm-n b { font-size: 1.02rem; font-weight: 600; } .mm-n small { display: block; color: var(--text-muted); font-size: .88rem; line-height: 1.35; }
@@ -217,6 +218,7 @@ document.documentElement.setAttribute('data-theme',t);}catch(e){}})();
     </details>
   </form>
   <div class="mm-count"><span id="mm-count" aria-live="polite"></span><button type="button" class="hm-link" id="mm-clear">Clear filters</button></div>
+  <p class="mm-note" id="mm-note">These are estimates. Prices change all the time, so check the Grand Exchange before you buy or sell.</p>
   <p class="mm-key" id="mm-key" hidden><span><i></i>Steady gp</span><span><i class="ra"></i>From rare drops</span></p>
   <ul class="mm-list" id="mm-list"></ul>
   <button type="button" class="hm-btn hm-btn-2" id="mm-show">Show more</button>

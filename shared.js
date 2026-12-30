@@ -351,7 +351,7 @@ function collectSpineItemIds() {
 }
 
 // Prices come from our own database, not the wiki. A job there asks the wiki once an hour for everyone, takes out odd
-// spikes and saves one price an item, so visitors never cause a wiki request. The job is server/ge-prices in the project folder.
+// spikes and saves one price an item, so visitors never cause a wiki request. The job is database/functions/ge-prices in the project folder.
 var GE_CACHE_KEY = 'ps_ge_prices_v5';
 var GE_CACHE_TTL = 60 * 60 * 1000;
 var psPriceWait = null, PS_PRICES = null;   // { ts: when we got them, items: { item id: [price, traded a day] } }
@@ -381,6 +381,9 @@ function psPrices() {
   }
   return psPriceWait;
 }
+
+// The small print wherever a page shows prices
+var PS_PRICE_NOTE = 'Prices change all the time, so check the Grand Exchange before you buy or sell.';
 
 function psUsePrices(got) {
   var out = {};
@@ -1762,7 +1765,7 @@ function psDiaryCardHtml(item, d) {
 // Collection-log ticks use the same keys as the site's drop ticks (order-itemName),
 // combat-task ticks are keyed by the game's own task id.
 // Our own copies of the pictures, under the wiki's file names. img/item has every item, by item number.
-// Nothing on the site loads a picture from the wiki. Both folders are made by tools/pics/build_pics.py
+// Nothing on the site loads a picture from the wiki. tools/build_pics.py adds new items
 var PS_WIMG = 'img/wiki/';
 var PS_ICON = {
   combat: 'Combat_icon.png', hitpoints: 'Hitpoints_icon.png', slayer: 'Slayer_icon.png', kph: 'Attack_icon.png',

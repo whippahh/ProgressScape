@@ -157,7 +157,7 @@
     }).join('');
     $('mm-count').textContent = num(rows.n) + (rows.n === 1 ? ' method' : ' methods') + (rows.lost ? ', ' + num(rows.lost) + ' more hidden by ' + (me && S.can && !im && S.safe ? '"Only what I can do" and "Hide risky ones"' : me && S.can ? '"Only what I can do"' : '"Hide risky ones"') : '');
     var top = by.length ? worth(by[0]) : 1;
-    $('mm-key').hidden = im || t || !rows.some(function(w) { return rare(w) > 0; });
+    $('mm-note').hidden = im; $('mm-key').hidden = im || t || !rows.some(function(w) { return rare(w) > 0; });
     $('mm-list').innerHTML = rows.slice(0, shown).map(function(w, i) {
       var x = w.ways.find(function(k) { return k.m.id === open; }), o = !!x, m = w.m;
       if (x) x.lead = w;
