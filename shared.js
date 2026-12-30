@@ -350,37 +350,80 @@ function collectSpineItemIds() {
   return Array.from(ids).sort(function(a, b) { return a - b; });
 }
 
-var GE_CACHE_KEY = 'ps_ge_prices_v3';
-var GE_CACHE_TTL = 24 * 60 * 60 * 1000;
+var GE_CACHE_KEY = 'ps_ge_prices_v4';
+var GE_CACHE_TTL = 60 * 60 * 1000;
+
+// One item's average price and how many traded, from a wiki 1h, 6h or 24h entry
+function psAvgPrice(o) {
+  if (!o) return [0, 0];
+  var h = o.avgHighPrice, l = o.avgLowPrice, hv = o.highPriceVolume || 0, lv = o.lowPriceVolume || 0;
+  // When the two sides are far apart, a few odd trades are pulling one of them, so go by how many traded at each
+  return [h && l ? (Math.max(h, l) > Math.min(h, l) * 1.25 ? (h * hv + l * lv) / (hv + lv) : (h + l) / 2) : h || l || 0, hv + lv];
+}
+
+// [price, traded a day] for one item, from psWikiPrices(). The last hour's price, or the last day's if the hour is thin.
+// Either must be near the middle price of the last hour, 6 hours and 3 days, else that middle price is used:
+// one odd trade can move an hour, or a whole day, a long way
+function psFairPrice(got, id) {
+  var h = psAvgPrice(got.hour[id]), s = psAvgPrice(got.six[id]), days = got.days.map(function(d) { return psAvgPrice(d[id]); });
+  var d = days[0], thin = Math.max(100, d[1] * .005);
+  var all = days.map(function(x) { return x[0]; }).concat(h[1] >= thin ? h[0] : 0, s[1] >= thin ? s[0] : 0).filter(Boolean).sort(function(a, b) { return a - b; });
+  if (!all.length) return [h[0] || s[0], d[1]];
+  var n = all.length, mid = (all[(n - 1) >> 1] + all[n >> 1]) / 2;
+  function near(p) { return p > mid * .8 && p < mid * 1.25; }
+  return [h[1] >= thin && near(h[0]) ? h[0] : near(d[0]) ? d[0] : mid, d[1]];
+}
+
+function psWikiGet(k) {
+  return fetch('https://prices.runescape.wiki/api/v1/osrs/' + k).then(function(x) { if (!x.ok) throw new Error('prices'); return x.json(); });
+}
+function psWikiExtra(k) { return psWikiGet(k).catch(function() { return { data: {} }; }); }
+
+// Every item's prices for the last hour, 6 hours and 3 days. Only the hour and the latest day have to load.
+// Downloaded once a page, however many parts of it ask
+var psWikiWait = null;
+function psWikiPrices() {
+  if (!psWikiWait) {
+    psWikiWait = Promise.all([psWikiGet('1h'), psWikiGet('24h'), psWikiExtra('6h')]).then(function(a) {
+      return Promise.all([1, 2].map(function(n) { return psWikiExtra('24h?timestamp=' + (a[1].timestamp - 86400 * n)); })).then(function(b) {
+        return { hour: a[0].data || {}, six: a[2].data || {}, days: [a[1].data || {}, b[0].data || {}, b[1].data || {}] };
+      });
+    });
+    psWikiWait.catch(function() { psWikiWait = null; });   // let a later call try again
+  }
+  return psWikiWait;
+}
 
 async function fetchGEPrices() {
-  // Check localStorage cache first
+  var old = null;
   try {
-    var cached = localStorage.getItem(GE_CACHE_KEY);
-    if (cached) {
-      var parsed = JSON.parse(cached);
-      if (parsed && parsed.ts && (Date.now() - parsed.ts) < GE_CACHE_TTL && parsed.data) {
-        window.GE_PRICES = parsed.data;
-        setTimeout(refreshGEPriceSurfaces, 0);
-        return;
-      }
-    }
+    ['ps_ge_prices_v3', 'ps_method_prices', 'ps_skill_prices2'].forEach(function(k) { localStorage.removeItem(k); });   // older copies, no longer read
+    old = JSON.parse(localStorage.getItem(GE_CACHE_KEY) || 'null');
   } catch(e) {}
+  if (old && old.data && old.ts) {
+    window.GE_PRICES = old.data;   // shown straight away, even while newer ones load
+    setTimeout(refreshGEPriceSurfaces, 0);
+    if (Date.now() - old.ts < GE_CACHE_TTL) return;
+  }
 
   try {
-    // Fetch ALL prices at once — simpler, cheaper for the wiki, no ID limit issues
-    var resp = await fetch('https://prices.runescape.wiki/api/v1/osrs/latest', {
-      headers: { 'User-Agent': 'ProgressScape/1.0 (progressscape.net; OSRS progression tracker)' }
+    // The latest single trade is only used for items nobody has traded in days
+    var both = await Promise.all([psWikiPrices(), psWikiExtra('latest')]), got = both[0], last = both[1].data || {}, out = {};
+    [last, got.hour, got.six].concat(got.days).forEach(function(set) {
+      Object.keys(set).forEach(function(id) {
+        if (out[id]) return;
+        var p = Math.round(psFairPrice(got, id)[0]);
+        if (p) out[id] = { high: p, low: p };
+        else if (last[id] && (last[id].high || last[id].low)) out[id] = { high: last[id].high || last[id].low, low: last[id].low || last[id].high };
+      });
     });
-    if (!resp.ok) { window.GE_PRICES = {}; return; }
-    var json = await resp.json();
-    window.GE_PRICES = json.data || {};
+    window.GE_PRICES = out;
     try {
-      localStorage.setItem(GE_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: window.GE_PRICES }));
+      localStorage.setItem(GE_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: out }));
     } catch(e) {}
     refreshGEPriceSurfaces();
   } catch (e) {
-    window.GE_PRICES = {};
+    if (!window.GE_PRICES) window.GE_PRICES = {};
   }
 }
 
@@ -550,7 +593,7 @@ function calcAvgKillsToCompletion(drops, obtainedDrops, bossOrder) {
 }
 
 // Returns a formatted price string for an item ID, or null if unavailable.
-// Uses the 'high' (instant buy) price — what a player would pay.
+// GE_PRICES holds average prices, with odd spikes taken out.
 // fmt: 'full' = "1,234,567 gp"  |  'short' = "1.2M" / "234K" / "5,432 gp"
 function gePrice(itemId, fmt) {
   if (!window.GE_PRICES || !itemId) return null;

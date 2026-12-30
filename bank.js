@@ -569,7 +569,7 @@
     var qk = ALL.filter(function(i) { return i.quest; }).length, any = typeof completedSet !== 'undefined' && completedSet.size;
     $('bk-quest').innerHTML = !qk ? '' : any ? qk + (qk > 1 ? ' items are' : ' item is') + ' staying for quests you haven\'t finished. Done one? Tick it on <a href="progression.html">Progression</a>.' :
       'The site doesn\'t know which quests you\'ve done, so ' + qk + ' quest items are staying put. <a href="stats.html">Look up your name</a> or tick quests on <a href="progression.html">Progression</a>.';
-    $('bk-price').textContent = (LIVE ? 'Live GE prices, refreshed daily.' : 'GE prices from December 2026, because live prices aren\'t loading.') + (ironman() ? ' Ironman mode is on, so nothing is marked to sell.' : '');
+    $('bk-price').textContent = (LIVE ? 'Live GE prices, updated every hour.' : 'GE prices from December 2026, because live prices aren\'t loading.') + (ironman() ? ' Ironman mode is on, so nothing is marked to sell.' : '');
     $('bk-sparenote').textContent = spareTabs() < S.spare ? 'Only ' + spareTabs() + ' fit with this layout, as a bank has 9 tabs.' : 'Empty tabs for whatever you\'re doing now.';
   }
   function choices(i) {

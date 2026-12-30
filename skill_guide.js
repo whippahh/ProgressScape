@@ -77,44 +77,18 @@
   // traded enough, else the last full day's. Daily volume shows whether you could really sell what you make.
   // Kept for an hour in 'ps_skill_prices3': { ts, p: { item id: [price, traded a day] } }.
   var PR = { ts: 0, p: {} };
-  function avg(o) {
-    if (!o) return [0, 0];
-    var h = o.avgHighPrice, l = o.avgLowPrice, hv = o.highPriceVolume || 0, lv = o.lowPriceVolume || 0;
-    // When the two sides are far apart, a few odd trades are pulling one of them, so go by how many traded at each
-    return [h && l ? (Math.max(h, l) > Math.min(h, l) * 1.25 ? (h * hv + l * lv) / (hv + lv) : (h + l) / 2) : h || l || 0, hv + lv];
-  }
-  // The last hour's price, or the last day's if the hour is thin. Either must be near the middle price of the last hour,
-  // 6 hours and 3 days, else that middle price is used: one odd trade can move an hour, or a whole day, a long way
-  function fair(hour, six, days) {
-    var h = avg(hour), d = avg(days[0]), thin = Math.max(100, d[1] * .005), s = avg(six);
-    var all = days.map(function(x) { return avg(x)[0]; }).concat(h[1] >= thin ? h[0] : 0, s[1] >= thin ? s[0] : 0).filter(Boolean).sort(function(a, b) { return a - b; });
-    if (!all.length) return [h[0] || s[0], d[1]];
-    var n = all.length, mid = (all[(n - 1) >> 1] + all[n >> 1]) / 2;
-    function near(p) { return p > mid * .8 && p < mid * 1.25; }
-    return [h[1] >= thin && near(h[0]) ? h[0] : near(d[0]) ? d[0] : mid, d[1]];
-  }
-  // Prices from the wiki: the last hour, 6 hours and 3 days. Only the hour and the latest day have to load
-  function getPrices() {
-    function get(k) { return fetch('https://prices.runescape.wiki/api/v1/osrs/' + k).then(function(x) { if (!x.ok) throw 0; return x.json(); }); }
-    function extra(k) { return get(k).catch(function() { return { data: {} }; }); }
-    return Promise.all([get('1h'), get('24h'), extra('6h')]).then(function(a) {
-      return Promise.all([1, 2].map(function(n) { return extra('24h?timestamp=' + (a[1].timestamp - 86400 * n)); })).then(function(b) {
-        return { hour: a[0].data, six: a[2].data || {}, days: [a[1].data, b[0].data || {}, b[1].data || {}] };
-      });
-    });
-  }
   async function loadPrices() {
     var ids = Object.keys(G.items).concat('561', '12625'), old = null;
     try { old = JSON.parse(localStorage.getItem('ps_skill_prices3') || 'null'); } catch (e) {}
     if (old && old.p && Date.now() - old.ts < 3600000 && ids.every(function(id) { return id in old.p; })) { PR = old; return; }
     try {
-      setPrices(await getPrices(), ids, Date.now());
+      setPrices(await psWikiPrices(), ids, Date.now());
       try { localStorage.setItem('ps_skill_prices3', JSON.stringify(PR)); } catch (e) {}
     } catch (e) { if (old && old.p) PR = old; }   // offline: an older copy, or the site's own prices
   }
   function setPrices(got, ids, ts) {
     var p = {};
-    ids.forEach(function(id) { p[id] = fair(got.hour[id], got.six[id], got.days.map(function(d) { return d[id]; })); });
+    ids.forEach(function(id) { p[id] = psFairPrice(got, id); });
     PR = { ts: ts, p: p };
   }
   function price(id) {
