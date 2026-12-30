@@ -1,7 +1,7 @@
 // ============================================================
 // methods.js — ProgressScape
 // Works out live gp and XP for the rows in methods_data.js, and whether a player can do them.
-// Load after shared.js and methods_data.js. Changes no saved progress: it only keeps its own copy of prices.
+// Load after shared.js and methods_data.js. Changes no saved progress.
 //
 //   PSMethods.load(done)          get prices, then call done(true or false)
 //   PSMethods.at(m, opts)         the numbers for one method: see below
@@ -12,23 +12,12 @@
 //           alch: true if they alch while they play, so ironman alching takes no extra time (skilling only) }
 // ============================================================
 var PSMethods = (function() {
-  var KEY = 'ps_method_prices2', HOUR = 3600000, PR = { ts: 0, p: {} }, byId = {};
+  var PR = { ts: 0, p: {} }, byId = {};
   METHODS.forEach(function(m) { byId[m.id] = m; });
 
-  // ---- prices: worked out by psFairPrice in shared.js, which ignores odd spikes. Kept for an hour ----
-  function setPrices(got, ts) {
-    var p = {};
-    Object.keys(METHOD_ITEMS).forEach(function(id) { p[id] = psFairPrice(got, id); });
-    PR = { ts: ts, p: p };
-  }
+  // ---- prices: from psPrices in shared.js ----
   function load(done) {
-    var old = null; try { old = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
-    if (old && old.p && Date.now() - old.ts < HOUR && Object.keys(METHOD_ITEMS).every(function(id) { return id in old.p; })) { PR = old; done(true); return; }
-    psWikiPrices().then(function(got) {
-      setPrices(got, Date.now());
-      try { localStorage.setItem(KEY, JSON.stringify(PR)); } catch (e) {}
-      return true;
-    }).catch(function() { if (old && old.p) PR = old; return !!(old && old.p); }).then(done);   // offline: an older copy if there is one
+    psPrices().then(function(got) { if (got) PR = { ts: got.ts, p: got.items }; return !!got; }).then(done);
   }
   function price(id) { return PR.p[id] ? PR.p[id][0] : 0; }
   function sell(id) { var p = price(id); return METHOD_ITEMS[id][3] ? p : p - Math.min(5000000, Math.floor(p * .02)); }   // after the 2% tax
@@ -122,5 +111,5 @@ var PSMethods = (function() {
     });
     return out;
   }
-  return { load: load, at: at, can: can, list: list, get: function(id) { return byId[id]; }, price: price, setPrices: setPrices, stamp: function() { return PR.ts; } };
+  return { load: load, at: at, can: can, list: list, get: function(id) { return byId[id]; }, price: price, stamp: function() { return PR.ts; } };
 })();

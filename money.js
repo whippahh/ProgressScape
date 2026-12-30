@@ -74,8 +74,8 @@
 
   // ---- drawing ----
   var ICON = { Combat: 'M4 3l9 9 2-2 2 2-3 3 4 4-2 2-4-4-3 3-2-2 2-2-9-9V3z', Skilling: 'M3 9c5-6 13-6 18 0l-3 2c-1-1-2-2-4-2v12h-4V9C8 9 6 10 5 11z', Collecting: 'M8 3h8l-2 4c5 3 6 7 6 10 0 3-2 4-4 4H8c-2 0-4-1-4-4 0-3 1-7 6-10z', Processing: 'M9 3h6v5l5 9c1 2 0 4-2 4H6c-2 0-3-2-2-4l5-9z', Recurring: 'M12 3a9 9 0 109 9h-3a6 6 0 11-6-6v3l5-4.500L12 0z' };
-  function img(n, cls) { return '<span class="mm-pic ' + (cls || '') + '"><img src="' + WIKI + 'images/' + encodeURIComponent(n.replace(/ /g, '_')) + '.png" alt="" loading="lazy" onload="this.parentNode.classList.add(\'ok\')" onerror="this.remove()"></span>'; }
-  function face(id) { var it = METHOD_ITEMS[id]; return it[4] || it[0]; }
+  // n: an item number, or the name of a picture in img/wiki
+  function img(n, cls) { return '<span class="mm-pic ' + (cls || '') + '"><img src="' + (isNaN(n) ? 'img/wiki/' + encodeURIComponent(n.replace(/ /g, '_')) + '.png' : 'img/item/' + n + '.webp') + '" alt="" loading="lazy" onload="this.parentNode.classList.add(\'ok\')" onerror="this.remove()"></span>'; }
   // Items made, worth the most first
   function loot(w) {
     var im = iron();
@@ -83,13 +83,13 @@
   }
   // The monster, or the item that brings in the most. The kind's own symbol sits behind it in case the picture can't load
   function pic(w) {
-    var L = loot(w), n = w.m.pic || (L.length ? face(L[0][0]) : 'Coins 10000');
+    var L = loot(w), n = w.m.pic || (L.length ? L[0][0] : 'Coins 10000');
     return img(n, w.m.pic ? 'big' : '').replace('><img', '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (ICON[w.m.c] || ICON.Skilling) + '"/></svg><img');
   }
   function strip(w) {   // small pictures of what you get
     var L = loot(w); if (!w.m.pic && L.length) { var first = L[0][0]; L = L.filter(function(k) { return k[0] !== first; }); }
     L = L.filter(function(k, i) { return L.findIndex(function(x) { return x[0] === k[0]; }) === i; }).slice(0, 5); if (!L.length) return '';
-    return '<span class="mm-loot">' + L.map(function(k) { return '<i title="' + esc(METHOD_ITEMS[k[0]][0]) + '">' + img(face(k[0]), 'sm') + '</i>'; }).join('') + '</span>';
+    return '<span class="mm-loot">' + L.map(function(k) { return '<i title="' + esc(METHOD_ITEMS[k[0]][0]) + '">' + img(k[0], 'sm') + '</i>'; }).join('') + '</span>';
   }
   // How it compares with the best in the list. The striped part comes from rare drops
   function bar(w, top) {

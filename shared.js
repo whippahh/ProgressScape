@@ -117,39 +117,39 @@ var currentDetailOrder = null;
 let openTiers = new Set();
 
 const SKILLS = [
-  {name:'Attack',       icon:'https://oldschool.runescape.wiki/images/Attack_icon.png'},
-  {name:'Hitpoints',    icon:'https://oldschool.runescape.wiki/images/Hitpoints_icon.png'},
-  {name:'Mining',       icon:'https://oldschool.runescape.wiki/images/Mining_icon.png'},
-  {name:'Strength',     icon:'https://oldschool.runescape.wiki/images/Strength_icon.png'},
-  {name:'Agility',      icon:'https://oldschool.runescape.wiki/images/Agility_icon.png'},
-  {name:'Smithing',     icon:'https://oldschool.runescape.wiki/images/Smithing_icon.png'},
-  {name:'Defence',      icon:'https://oldschool.runescape.wiki/images/Defence_icon.png'},
-  {name:'Herblore',     icon:'https://oldschool.runescape.wiki/images/Herblore_icon.png'},
-  {name:'Fishing',      icon:'https://oldschool.runescape.wiki/images/Fishing_icon.png'},
-  {name:'Ranged',       icon:'https://oldschool.runescape.wiki/images/Ranged_icon.png'},
-  {name:'Thieving',     icon:'https://oldschool.runescape.wiki/images/Thieving_icon.png'},
-  {name:'Cooking',      icon:'https://oldschool.runescape.wiki/images/Cooking_icon.png'},
-  {name:'Prayer',       icon:'https://oldschool.runescape.wiki/images/Prayer_icon.png'},
-  {name:'Crafting',     icon:'https://oldschool.runescape.wiki/images/Crafting_icon.png'},
-  {name:'Firemaking',   icon:'https://oldschool.runescape.wiki/images/Firemaking_icon.png'},
-  {name:'Magic',        icon:'https://oldschool.runescape.wiki/images/Magic_icon.png'},
-  {name:'Fletching',    icon:'https://oldschool.runescape.wiki/images/Fletching_icon.png'},
-  {name:'Woodcutting',  icon:'https://oldschool.runescape.wiki/images/Woodcutting_icon.png'},
-  {name:'Runecraft',    icon:'https://oldschool.runescape.wiki/images/Runecraft_icon.png'},
-  {name:'Slayer',       icon:'https://oldschool.runescape.wiki/images/Slayer_icon.png'},
-  {name:'Farming',      icon:'https://oldschool.runescape.wiki/images/Farming_icon.png'},
-  {name:'Construction', icon:'https://oldschool.runescape.wiki/images/Construction_icon.png'},
-  {name:'Hunter',       icon:'https://oldschool.runescape.wiki/images/Hunter_icon.png'},
-  {name:'Sailing',      icon:'https://oldschool.runescape.wiki/images/Sailing_icon.png'},
+  {name:'Attack',       icon:'img/wiki/Attack_icon.png'},
+  {name:'Hitpoints',    icon:'img/wiki/Hitpoints_icon.png'},
+  {name:'Mining',       icon:'img/wiki/Mining_icon.png'},
+  {name:'Strength',     icon:'img/wiki/Strength_icon.png'},
+  {name:'Agility',      icon:'img/wiki/Agility_icon.png'},
+  {name:'Smithing',     icon:'img/wiki/Smithing_icon.png'},
+  {name:'Defence',      icon:'img/wiki/Defence_icon.png'},
+  {name:'Herblore',     icon:'img/wiki/Herblore_icon.png'},
+  {name:'Fishing',      icon:'img/wiki/Fishing_icon.png'},
+  {name:'Ranged',       icon:'img/wiki/Ranged_icon.png'},
+  {name:'Thieving',     icon:'img/wiki/Thieving_icon.png'},
+  {name:'Cooking',      icon:'img/wiki/Cooking_icon.png'},
+  {name:'Prayer',       icon:'img/wiki/Prayer_icon.png'},
+  {name:'Crafting',     icon:'img/wiki/Crafting_icon.png'},
+  {name:'Firemaking',   icon:'img/wiki/Firemaking_icon.png'},
+  {name:'Magic',        icon:'img/wiki/Magic_icon.png'},
+  {name:'Fletching',    icon:'img/wiki/Fletching_icon.png'},
+  {name:'Woodcutting',  icon:'img/wiki/Woodcutting_icon.png'},
+  {name:'Runecraft',    icon:'img/wiki/Runecraft_icon.png'},
+  {name:'Slayer',       icon:'img/wiki/Slayer_icon.png'},
+  {name:'Farming',      icon:'img/wiki/Farming_icon.png'},
+  {name:'Construction', icon:'img/wiki/Construction_icon.png'},
+  {name:'Hunter',       icon:'img/wiki/Hunter_icon.png'},
+  {name:'Sailing',      icon:'img/wiki/Sailing_icon.png'},
 ];
 
 const TYPE_ICONS = {
-  'Quest':         'https://oldschool.runescape.wiki/images/Quest_point_icon.png',
-  'Boss':          'https://oldschool.runescape.wiki/images/Skull_%28status%29_icon.png',
-  'Activity/Goal': 'https://oldschool.runescape.wiki/images/Minigame_map_icon.png',
-  'Unlock':        'https://oldschool.runescape.wiki/images/Member_icon.png',
-  'Miniquest':     'https://oldschool.runescape.wiki/images/Quest_start_icon.png',
-  'Diary':         'https://oldschool.runescape.wiki/images/Achievement_Diaries.png',
+  'Quest':         'img/wiki/Quest_point_icon.png',
+  'Boss':          'img/wiki/Skull_%28status%29_icon.png',
+  'Activity/Goal': 'img/wiki/Minigame_map_icon.png',
+  'Unlock':        'img/wiki/Member_icon.png',
+  'Miniquest':     'img/wiki/Quest_start_icon.png',
+  'Diary':         'img/wiki/Achievement_Diaries.png',
 };
 
 // ============================================================
@@ -350,81 +350,49 @@ function collectSpineItemIds() {
   return Array.from(ids).sort(function(a, b) { return a - b; });
 }
 
-var GE_CACHE_KEY = 'ps_ge_prices_v4';
+// Prices come from our own database, not the wiki. A job there asks the wiki once an hour for everyone, takes out odd
+// spikes and saves one price an item, so visitors never cause a wiki request. The job is server/ge-prices in the project folder.
+var GE_CACHE_KEY = 'ps_ge_prices_v5';
 var GE_CACHE_TTL = 60 * 60 * 1000;
+var psPriceWait = null, PS_PRICES = null;   // { ts: when we got them, items: { item id: [price, traded a day] } }
 
-// One item's average price and how many traded, from a wiki 1h, 6h or 24h entry
-function psAvgPrice(o) {
-  if (!o) return [0, 0];
-  var h = o.avgHighPrice, l = o.avgLowPrice, hv = o.highPriceVolume || 0, lv = o.lowPriceVolume || 0;
-  // When the two sides are far apart, a few odd trades are pulling one of them, so go by how many traded at each
-  return [h && l ? (Math.max(h, l) > Math.min(h, l) * 1.25 ? (h * hv + l * lv) / (hv + lv) : (h + l) / 2) : h || l || 0, hv + lv];
-}
-
-// [price, traded a day] for one item, from psWikiPrices(). The last hour's price, or the last day's if the hour is thin.
-// Either must be near the middle price of the last hour, 6 hours and 3 days, else that middle price is used:
-// one odd trade can move an hour, or a whole day, a long way
-function psFairPrice(got, id) {
-  var h = psAvgPrice(got.hour[id]), s = psAvgPrice(got.six[id]), days = got.days.map(function(d) { return psAvgPrice(d[id]); });
-  var d = days[0], thin = Math.max(100, d[1] * .005);
-  var all = days.map(function(x) { return x[0]; }).concat(h[1] >= thin ? h[0] : 0, s[1] >= thin ? s[0] : 0).filter(Boolean).sort(function(a, b) { return a - b; });
-  if (!all.length) return [h[0] || s[0], d[1]];
-  var n = all.length, mid = (all[(n - 1) >> 1] + all[n >> 1]) / 2;
-  function near(p) { return p > mid * .8 && p < mid * 1.25; }
-  return [h[1] >= thin && near(h[0]) ? h[0] : near(d[0]) ? d[0] : mid, d[1]];
-}
-
-function psWikiGet(k) {
-  return fetch('https://prices.runescape.wiki/api/v1/osrs/' + k).then(function(x) { if (!x.ok) throw new Error('prices'); return x.json(); });
-}
-function psWikiExtra(k) { return psWikiGet(k).catch(function() { return { data: {} }; }); }
-
-// Every item's prices for the last hour, 6 hours and 3 days. Only the hour and the latest day have to load.
-// Downloaded once a page, however many parts of it ask
-var psWikiWait = null;
-function psWikiPrices() {
-  if (!psWikiWait) {
-    psWikiWait = Promise.all([psWikiGet('1h'), psWikiGet('24h'), psWikiExtra('6h')]).then(function(a) {
-      return Promise.all([1, 2].map(function(n) { return psWikiExtra('24h?timestamp=' + (a[1].timestamp - 86400 * n)); })).then(function(b) {
-        return { hour: a[0].data || {}, six: a[2].data || {}, days: [a[1].data || {}, b[0].data || {}, b[1].data || {}] };
-      });
-    });
-    psWikiWait.catch(function() { psWikiWait = null; });   // let a later call try again
-  }
-  return psWikiWait;
-}
-
-async function fetchGEPrices() {
-  var old = null;
+function psPriceCopy() {
+  if (PS_PRICES) return PS_PRICES;
   try {
-    ['ps_ge_prices_v3', 'ps_method_prices', 'ps_skill_prices2'].forEach(function(k) { localStorage.removeItem(k); });   // older copies, no longer read
-    old = JSON.parse(localStorage.getItem(GE_CACHE_KEY) || 'null');
+    ['ps_ge_prices_v3', 'ps_ge_prices_v4', 'ps_method_prices', 'ps_method_prices2', 'ps_skill_prices2', 'ps_skill_prices3'].forEach(function(k) { localStorage.removeItem(k); });   // older copies, no longer read
+    var old = JSON.parse(localStorage.getItem(GE_CACHE_KEY) || 'null');
+    if (old && old.items && old.ts) PS_PRICES = old;
   } catch(e) {}
-  if (old && old.data && old.ts) {
-    window.GE_PRICES = old.data;   // shown straight away, even while newer ones load
-    setTimeout(refreshGEPriceSurfaces, 0);
-    if (Date.now() - old.ts < GE_CACHE_TTL) return;
-  }
+  return PS_PRICES;
+}
 
-  try {
-    // The latest single trade is only used for items nobody has traded in days
-    var both = await Promise.all([psWikiPrices(), psWikiExtra('latest')]), got = both[0], last = both[1].data || {}, out = {};
-    [last, got.hour, got.six].concat(got.days).forEach(function(set) {
-      Object.keys(set).forEach(function(id) {
-        if (out[id]) return;
-        var p = Math.round(psFairPrice(got, id)[0]);
-        if (p) out[id] = { high: p, low: p };
-        else if (last[id] && (last[id].high || last[id].low)) out[id] = { high: last[id].high || last[id].low, low: last[id].low || last[id].high };
-      });
-    });
-    window.GE_PRICES = out;
-    try {
-      localStorage.setItem(GE_CACHE_KEY, JSON.stringify({ ts: Date.now(), data: out }));
-    } catch(e) {}
-    refreshGEPriceSurfaces();
-  } catch (e) {
-    if (!window.GE_PRICES) window.GE_PRICES = {};
+// Gives { ts, items }, or null if there have never been any. Asks at most once an hour, and once a page however many parts of it ask.
+// If new ones can't be had, the last ones we got are used
+function psPrices() {
+  var old = psPriceCopy();
+  if (old && Date.now() - old.ts < GE_CACHE_TTL) return Promise.resolve(old);
+  if (!psPriceWait) {
+    psPriceWait = psSupabaseGet('ge_prices?id=eq.1&select=items').then(function(row) {
+      if (!row || !row.items) return old;
+      PS_PRICES = { ts: Date.now(), items: row.items };
+      try { localStorage.setItem(GE_CACHE_KEY, JSON.stringify(PS_PRICES)); } catch(e) {}
+      return PS_PRICES;
+    }).catch(function() { return old; });
   }
+  return psPriceWait;
+}
+
+function psUsePrices(got) {
+  var out = {};
+  if (got) Object.keys(got.items).forEach(function(id) { var p = Math.round(got.items[id][0]); if (p) out[id] = { high: p, low: p }; });
+  window.GE_PRICES = out;
+  setTimeout(refreshGEPriceSurfaces, 0);
+}
+async function fetchGEPrices() {
+  var old = psPriceCopy();
+  if (old) psUsePrices(old);   // shown straight away, even while newer ones load
+  var got = await psPrices();
+  if (!old || got !== old) psUsePrices(got);
 }
 
 function refreshGEPriceSurfaces() {
@@ -1793,7 +1761,9 @@ function psDiaryCardHtml(item, d) {
 // ── BOSS CARD (wiki data: boss_wiki.js, your data: boss_data.js) ───────
 // Collection-log ticks use the same keys as the site's drop ticks (order-itemName),
 // combat-task ticks are keyed by the game's own task id.
-var PS_WIMG = 'https://oldschool.runescape.wiki/images/';
+// Our own copies of the pictures, under the wiki's file names. img/item has every item, by item number.
+// Nothing on the site loads a picture from the wiki. Both folders are made by tools/pics/build_pics.py
+var PS_WIMG = 'img/wiki/';
 var PS_ICON = {
   combat: 'Combat_icon.png', hitpoints: 'Hitpoints_icon.png', slayer: 'Slayer_icon.png', kph: 'Attack_icon.png',
   stab: 'White_dagger.png', slash: 'White_scimitar.png', crush: 'White_warhammer.png',
@@ -1834,7 +1804,8 @@ var PS_ITEM_ICON = {
   "Avantoe seed": "Avantoe_seed_5", "Baby mole": "Baby_Mole", "Blood moon chestplate": "Blood_Moon_chestplate",
   "Blood moon helm": "Blood_Moon_helm", "Blood moon tassets": "Blood_Moon_tassets", "Blue moon chestplate": "Blue_Moon_chestplate",
   "Blue moon helm": "Blue_Moon_helm", "Blue moon spear": "Blue_Moon_spear", "Blue moon tassets": "Blue_Moon_tassets",
-  "Bolt rack": "Bolt_rack_5", "Breach of the scarab": "Breach_of_the_Scarab",
+  "Bolt rack": "Bolt_rack_5", "Boots of the eye": "Boots_of_the_Eye", "Hat of the eye": "Hat_of_the_Eye",
+  "Robe bottoms of the eye": "Robe_bottoms_of_the_Eye", "Robe top of the eye": "Robe_top_of_the_Eye", "Breach of the scarab": "Breach_of_the_Scarab",
   "Brimstone key": "Brimstone_key_1", "Bronze arrow": "Bronze_arrow_5", "Cabbage seed": "Cabbage_seed_5",
   "Cactus seed": "Cactus_seed_5", "Cadantine seed": "Cadantine_seed_5", "Calquat tree seed": "Calquat_tree_seed_5",
   "Celastrus seed": "Celastrus_seed_5", "Claws of callisto": "Claws_of_Callisto", "Coins": "Coins_10000",
@@ -3643,24 +3614,24 @@ function renderDashboard() {
     // Static badge definitions (always shown — locked or earned)
     // Individual skill-99 badges are dynamically appended below
     const BADGE_DEFS = [
-      { id: 'qp_cape',      label: 'Quest Cape',    desc: 'All ' + totalQuests + ' quests complete',    icon: 'https://oldschool.runescape.wiki/images/Quest_point_cape.png',       earned: doneQuests === totalQuests && totalQuests > 0, gold: true  },
-      { id: 'diary_easy',   label: 'Easy Diaries',  desc: 'All Easy diaries complete',                  icon: 'https://oldschool.runescape.wiki/images/Achievement_Diaries.png',    earned: tierDone('Easy'),   gold: false },
-      { id: 'diary_medium', label: 'Med Diaries',   desc: 'All Medium diaries complete',                icon: 'https://oldschool.runescape.wiki/images/Achievement_Diaries.png',    earned: tierDone('Medium'), gold: false },
-      { id: 'diary_hard',   label: 'Hard Diaries',  desc: 'All Hard diaries complete',                  icon: 'https://oldschool.runescape.wiki/images/Achievement_Diaries.png',    earned: tierDone('Hard'),   gold: false },
-      { id: 'diary_elite',  label: 'Elite Diaries', desc: 'All Elite diaries complete',                 icon: 'https://oldschool.runescape.wiki/images/Achievement_Diaries.png',    earned: tierDone('Elite'),  gold: false },
-      { id: 'diary_cape',   label: 'Diary Cape',    desc: 'All ' + allDiaries.length + ' diaries complete', icon: 'https://oldschool.runescape.wiki/images/Achievement_diary_cape.png', earned: allDiaries.every(i => doneDiaryOrders.has(i.order)), gold: true },
-      { id: 'first_99',     label: 'First 99',      desc: 'Reached level 99 in a skill',                icon: ninetyNines.length > 0 ? 'https://oldschool.runescape.wiki/images/' + ninetyNines[0].name + '_icon.png' : 'https://oldschool.runescape.wiki/images/Stats_icon.png', earned: ninetyNines.length > 0, gold: false },
-      { id: 'max_cape',     label: 'Max Cape',      desc: 'All ' + SKILLS.length + ' skills at level 99', icon: 'https://oldschool.runescape.wiki/images/Max_cape.png',               earned: levels.every(l => l >= 99), gold: true },
-      { id: 'cb_100',       label: 'CB 100',        desc: 'Combat level 100',                           icon: 'https://oldschool.runescape.wiki/images/Worn_Equipment.png',          earned: cb >= 100,  gold: false },
-      { id: 'cb_110',       label: 'CB 110',        desc: 'Combat level 110',                           icon: 'https://oldschool.runescape.wiki/images/Worn_Equipment.png',          earned: cb >= 110,  gold: false },
-      { id: 'cb_126',       label: 'Max Combat',    desc: 'Combat level 126',                           icon: 'https://oldschool.runescape.wiki/images/Worn_Equipment.png',          earned: cb >= 126,  gold: true  },
-      { id: 'fire_cape',    label: 'Fire Cape',     desc: 'Defeated TzTok-Jad',                         icon: 'https://oldschool.runescape.wiki/images/Fire_cape.png',               earned: completedSet.has(279) || completedSet.has(278),  gold: false },
-      { id: 'infernal_cape',label: 'Infernal Cape', desc: 'Defeated TzKal-Zuk',                         icon: 'https://oldschool.runescape.wiki/images/Infernal_cape.png',           earned: completedSet.has(467) || completedSet.has(461),  gold: true  },
+      { id: 'qp_cape',      label: 'Quest Cape',    desc: 'All ' + totalQuests + ' quests complete',    icon: 'img/wiki/Quest_point_cape.png',       earned: doneQuests === totalQuests && totalQuests > 0, gold: true  },
+      { id: 'diary_easy',   label: 'Easy Diaries',  desc: 'All Easy diaries complete',                  icon: 'img/wiki/Achievement_Diaries.png',    earned: tierDone('Easy'),   gold: false },
+      { id: 'diary_medium', label: 'Med Diaries',   desc: 'All Medium diaries complete',                icon: 'img/wiki/Achievement_Diaries.png',    earned: tierDone('Medium'), gold: false },
+      { id: 'diary_hard',   label: 'Hard Diaries',  desc: 'All Hard diaries complete',                  icon: 'img/wiki/Achievement_Diaries.png',    earned: tierDone('Hard'),   gold: false },
+      { id: 'diary_elite',  label: 'Elite Diaries', desc: 'All Elite diaries complete',                 icon: 'img/wiki/Achievement_Diaries.png',    earned: tierDone('Elite'),  gold: false },
+      { id: 'diary_cape',   label: 'Diary Cape',    desc: 'All ' + allDiaries.length + ' diaries complete', icon: 'img/wiki/Achievement_diary_cape.png', earned: allDiaries.every(i => doneDiaryOrders.has(i.order)), gold: true },
+      { id: 'first_99',     label: 'First 99',      desc: 'Reached level 99 in a skill',                icon: ninetyNines.length > 0 ? 'img/wiki/' + ninetyNines[0].name + '_icon.png' : 'img/wiki/Stats_icon.png', earned: ninetyNines.length > 0, gold: false },
+      { id: 'max_cape',     label: 'Max Cape',      desc: 'All ' + SKILLS.length + ' skills at level 99', icon: 'img/wiki/Max_cape.png',               earned: levels.every(l => l >= 99), gold: true },
+      { id: 'cb_100',       label: 'CB 100',        desc: 'Combat level 100',                           icon: 'img/wiki/Worn_Equipment.png',          earned: cb >= 100,  gold: false },
+      { id: 'cb_110',       label: 'CB 110',        desc: 'Combat level 110',                           icon: 'img/wiki/Worn_Equipment.png',          earned: cb >= 110,  gold: false },
+      { id: 'cb_126',       label: 'Max Combat',    desc: 'Combat level 126',                           icon: 'img/wiki/Worn_Equipment.png',          earned: cb >= 126,  gold: true  },
+      { id: 'fire_cape',    label: 'Fire Cape',     desc: 'Defeated TzTok-Jad',                         icon: 'img/wiki/Fire_cape.png',               earned: completedSet.has(279) || completedSet.has(278),  gold: false },
+      { id: 'infernal_cape',label: 'Infernal Cape', desc: 'Defeated TzKal-Zuk',                         icon: 'img/wiki/Infernal_cape.png',           earned: completedSet.has(467) || completedSet.has(461),  gold: true  },
       // ── Combat Achievements ──────────────────────────────────────────────────
       ...psCaThresholds().map(function(r, i) {
         return { id: 'ca_hilt' + (i + 1), label: r.label,
                  desc: r.pts.toLocaleString() + " CA points — Ghommal's hilt " + (i + 1) + (i === 5 ? ' + Tzkal slayer helm' : ''),
-                 icon: 'https://oldschool.runescape.wiki/images/Ghommal%27s_hilt_' + (i + 1) + '.png',
+                 icon: 'img/wiki/Ghommal%27s_hilt_' + (i + 1) + '.png',
                  earned: _caPoints >= r.pts, gold: i === 5 };
       }),
     ];
@@ -3671,7 +3642,7 @@ function renderDashboard() {
         id: '99_' + s.name.toLowerCase(),
         label: s.name + ' 99',
         desc: 'Level 99 ' + s.name,
-        icon: 'https://oldschool.runescape.wiki/images/' + s.name + '_icon.png',
+        icon: 'img/wiki/' + s.name + '_icon.png',
         earned: true,
         gold: false,
         dynamicOnly: true, // never shown locked
@@ -4505,7 +4476,7 @@ function refreshBossCard(order) { if (typeof boRefresh === 'function') boRefresh
 // Returns a unified boss object with normalised drops:
 //   { name, rate, id, qty, gphr }
 // Boss pictures live in img/bosses (small copies of the wiki's). Names listed here load from there;
-// anything else falls back to the wiki. To add one: save img/bosses/<name>.webp and add <name> below.
+// anything else comes from img/wiki. To add one: save img/bosses/<name>.webp and add <name> below.
 var PS_BOSS_IMG = 'abyssal_sire amoxliatl araxxor barbarian_assault blood_moon brutus bryophyta callisto cerberus chambers_of_xeric chaos_elemental combat_achievements commander_zilyana corporeal_beast corrupted_hunllef crazy_archaeologist crystalline_hunllef dagannoth_rex demonic_brutus demonic_gorilla deranged_archaeologist doom_of_mokhaiotl duke_sucellus general_graardor giant_mole grotesque_guardians hespori k_ril_tsutsaroth kalphite_queen king_black_dragon kraken kree_arra mad_angel maggot_king nex obor royal_titans sarachnis scorpia scurrius shellbane_gryphon skotizo sol_heredit tempoross the_hueycoatl the_leviathan the_mimic the_nightmare the_whisperer theatre_of_blood thermonuclear_smoke_devil tombs_of_amascut tormented_demon tzkal_zuk tztok_jad vardorvis venenatis vet_ion vorkath wintertodt yama zalcano zulrah'.split(' ');
 var PS_BOSS_IMG_ALIAS = { 'abyssal_sire_(phase_1)': 'abyssal_sire', 'chambers_of_xeric_logo': 'chambers_of_xeric', 'theatre_of_blood_logo': 'theatre_of_blood',
   'tormented_demon_(1)': 'tormented_demon', 'zulrah_(serpentine)': 'zulrah' };

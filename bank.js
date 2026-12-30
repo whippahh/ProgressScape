@@ -467,9 +467,8 @@
   // ---------- Drawing ----------
   function tile(i) { var n = i.d.n.replace(/^Grimy /, 'Gr. '); return '<span class="bk-tx">' + esc(n.length > 22 ? n.slice(0, 21) + '…' : n) + '</span>'; }
   function icon(i) {
-    var f = i.id === 995 ? 'Coins 10000.png' : i.d.img;
-    if (!f) return tile(i);
-    return '<img class="bk-im" draggable="false" loading="lazy" alt="" src="' + WIKI + 'images/' + esc(encodeURIComponent(f.replace(/ /g, '_'))) + '" data-id="' + i.key + '">';
+    if (!i.d.img) return tile(i);
+    return '<img class="bk-im" draggable="false" loading="lazy" alt="" src="img/item/' + i.id + '.webp" data-id="' + i.key + '">';
   }
   function qty(q) {
     if (q <= 1) return '';

@@ -33,14 +33,15 @@
   function hrs(h) { return h < 1 ? Math.max(1, Math.round(h * 60)) + ' min' : h < 10 ? h.toFixed(1) + ' hours' : num(h) + ' hours'; }
   function entry(id) { return SPINE_DATA.find(function(e) { return e.order === id; }); }
   function link(id) { var e = entry(id); return e ? '<a href="progression.html#entry-' + id + '">' + esc(e.name.replace('Recipe for Disaster/', 'RFD: ')) + '</a>' : ''; }
-  // An item's picture. If the wiki's picture can't load, a plain shape in its group's colour stands in.
+  // An item's picture. If its picture can't load, a plain shape in its group's colour stands in.
   var SHAPE = { Gem: 'M10 7h12l6 7-12 12L4 14z', Arrow: 'M6 26L22 10l-3-3 9-3-3 9-3-3L6 26l-1-4zM4 24l4 4-3 1z', Bow: 'M7 5c14 2 20 8 20 20l-2 1C24 15 18 9 7 8zM7 6l18 19-1 1L6 7z', Log: 'M5 13l17-6a5 5 0 014 9L9 23a5 5 0 01-4-10z', Fish: 'M4 16c5-8 14-9 19-2l5-5v14l-5-5c-5 7-14 6-19-2z', Pie: 'M4 14c3-6 21-6 24 0l-3 10H7z', Potion: 'M13 5h6v3h-1v5l6 9a3 3 0 01-3 5H11a3 3 0 01-3-5l6-9V8h-1z', Leaf: 'M7 25c0-11 6-18 18-18 0 12-6 18-15 17l-2 2z', Bars: 'M5 21l5-9h12l5 9z', Weapons: 'M25 5l2 2-13 14 2 2-2 2-3-3-4 4-2-2 4-4-3-3 2-2 2 2z', Armour: 'M8 6l4 2h8l4-2 4 5-4 3v12H8V14l-4-3z', Ammo: 'M16 7a9 9 0 100 18 9 9 0 000-18z', Parts: 'M8 7h16v4h-6v14h-4V11H8z', Ore: 'M6 21l3-9 7-4 8 4 2 8-6 5H10z', Other: 'M9 12h14l3 13H6zM12 12a4 4 0 018 0h-2a2 2 0 00-4 0z' };
   var gearIds = {}; G.gear.forEach(function(r) { gearIds[r[0]] = 1; });
   function pic(id, label) {
-    var it = G.items[id], n = it[0], shot = G.shots && G.shots[label || n], file = encodeURIComponent((shot ? shot.replace('=', '') : it[4] || n).replace(/ /g, '_')) + '.png';
-    if (shot && shot[0] !== '=') file = 'thumb/' + file + '/60px-' + file;
+    var it = G.items[id], n = it[0], shot = G.shots && G.shots[label || n];
+    // Real items go by number. Numbers from 900000 are our own, for methods that aren't an item, and go by name
+    var file = shot || id >= 900000 ? 'wiki/' + encodeURIComponent((shot ? shot.replace('=', '') : it[4] || n).replace(/ /g, '_')) + '.png' : 'item/' + id + '.webp';
     var shape = '<svg viewBox="0 0 32 32" aria-hidden="true"><path d="' + SHAPE[gearIds[id] ? 'Other' : G.shape(n)] + '" fill="' + G.tints[G.group(n)] + '" stroke="rgba(0,0,0,.45)"/></svg>';
-    return '<span class="sg-pic">' + shape + '<img src="' + WIKI + 'images/' + file + '" alt="" loading="lazy" onload="this.previousSibling.remove()" onerror="this.remove()"></span>';
+    return '<span class="sg-pic">' + shape + '<img src="img/' + file + '" alt="" loading="lazy" onload="this.previousSibling.remove()" onerror="this.remove()"></span>';
   }
 
   // ---- folding: long lists start short, with a button to show the rest. Open ones stay open (S.open) ----
@@ -73,23 +74,11 @@
   function counted(id) { return id in S.pickq ? S.pickq[id] : known() ? !missing(id).length : early(id); }
 
   // ---- prices ----
-  // Averages, not the latest single trade, which one odd sale can throw out. The last hour's average if the item
-  // traded enough, else the last full day's. Daily volume shows whether you could really sell what you make.
-  // Kept for an hour in 'ps_skill_prices3': { ts, p: { item id: [price, traded a day] } }.
-  var PR = { ts: 0, p: {} };
+  // From psPrices in shared.js. Daily volume shows whether you could really sell what you make
+  var PR = { ts: 0, p: {} };   // p: { item id: [price, traded a day] }
   async function loadPrices() {
-    var ids = Object.keys(G.items).concat('561', '12625'), old = null;
-    try { old = JSON.parse(localStorage.getItem('ps_skill_prices3') || 'null'); } catch (e) {}
-    if (old && old.p && Date.now() - old.ts < 3600000 && ids.every(function(id) { return id in old.p; })) { PR = old; return; }
-    try {
-      setPrices(await psWikiPrices(), ids, Date.now());
-      try { localStorage.setItem('ps_skill_prices3', JSON.stringify(PR)); } catch (e) {}
-    } catch (e) { if (old && old.p) PR = old; }   // offline: an older copy, or the site's own prices
-  }
-  function setPrices(got, ids, ts) {
-    var p = {};
-    ids.forEach(function(id) { p[id] = psFairPrice(got, id); });
-    PR = { ts: ts, p: p };
+    var got = await psPrices();
+    if (got) PR = { ts: got.ts, p: got.items };   // else the site's own prices
   }
   function price(id) {
     if (PR.p[id] && PR.p[id][0]) return PR.p[id][0];
@@ -354,7 +343,7 @@
     }).join('');
   }
   if (G.daily && S.sort === 'x') S.sort = 'xd';
-  root.innerHTML = '<h1><img src="' + WIKI + 'images/' + (G.icon || G.skill + '_icon') + '.png" alt="" onerror="this.remove()">' + G.skill + '</h1><div class="sg-top"><div><p id="sg-intro"></p>' +
+  root.innerHTML = '<h1><img src="img/wiki/' + (G.icon || G.skill + '_icon') + '.png" alt="" onerror="this.remove()">' + G.skill + '</h1><div class="sg-top"><div><p id="sg-intro"></p>' +
     '<nav class="sg-toc" aria-label="Contents"><details' + (small() ? '' : ' open') + '><summary>Contents</summary><ol>' + secs.map(function(s) { return '<li><a href="#' + s[0] + '">' + s[1] + '</a></li>'; }).join('') + '</ol></details></nav></div>' +
     '<aside class="sg-info"><div class="sg-me" id="sg-you"></div><dl id="sg-facts"></dl></aside></div>' +
     sec('route') + '<p id="sg-imn" hidden>Ironman mode is on. These are ironman rates, and nothing here uses the Grand Exchange.' + (G.imNote ? ' ' + G.imNote : '') + '</p>' +
@@ -368,7 +357,7 @@
     XS.map(function(X, n) { return sec(X.id) + '<p>' + X.intro + '</p><form class="sg-form">' + settings(X.id) + '</form><div class="sg-scroll" id="sg-extra' + (n ? n + 1 : '') + '"></div>'; }).join('') +
     sec('quests') + '<p id="sg-qsum"></p><div class="sg-scroll" id="sg-qtable"></div>' +
     sec('opens') + '<ul class="sg-opens" id="sg-opens"></ul>' +
-    sec('with') + '<div class="sg-with" id="sg-with">' + G.combos.map(function(c) { return '<div><h3><img src="' + WIKI + 'images/' + c[0] + '_icon.png" alt="" onerror="this.remove()">' + c[0] + ': ' + c[1] + '</h3><p>' + c[2] + (c[3].length ? ' ' + c[3].map(link).join(', ') : '') + '</p></div>'; }).join('') + '</div>' +
+    sec('with') + '<div class="sg-with" id="sg-with">' + G.combos.map(function(c) { return '<div><h3><img src="img/wiki/' + c[0] + '_icon.png" alt="" onerror="this.remove()">' + c[0] + ': ' + c[1] + '</h3><p>' + c[2] + (c[3].length ? ' ' + c[3].map(link).join(', ') : '') + '</p></div>'; }).join('') + '</div>' +
     sec('gear') + '<ul class="sg-gear" id="sg-gear">' + G.gear.map(function(r) { return '<li>' + pic(r[0]) + '<div><b>' + esc(r[4] || G.items[r[0]][0]) + '</b>' + r[1] + '<small>' + (r[3] ? (r[2].indexOf(entry(r[3]).name) >= 0 ? r[2].replace(entry(r[3]).name, link(r[3])) : r[2] + ', ' + link(r[3])) : r[2]) + '</small></div></li>'; }).join('') + '</ul>' +
     sec('iron') + '<ul id="sg-iron">' + G.ironman.map(function(t) { return '<li>' + t + '</li>'; }).join('') + '</ul>' +
     sec('src') + '<p class="sg-note">Levels, XP and rates: OSRS Wiki pages ' + G.sources.map(function(s) { return '<a href="' + WIKI + 'w/' + s[1] + '">' + s[0] + '</a>'; }).join(', ') + '. Prices: the wiki\'s price feed, averaged over the last hour, or the last day for things that rarely trade. Effort ratings are ProgressScape\'s own.</p>';
