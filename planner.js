@@ -168,14 +168,14 @@ function cpFillGaps() {
 // ── Changes, all with Undo ──
 function cpReload() {
   loadFromStorage(); loadPlan(); planLoadCa(); clogObtained = JSON.parse(localStorage.getItem('ps_clog_obtained') || '{}');
-  cpDraw();
+  cpDraw(); cpSavesDraw();
 }
 function cpAct(msg, fn) {
   if (localStorage.getItem('osrs_spine_completed') === null) saveToStorage();   // so Undo has something to go back to
   savePlan();
   var keep = {};
   PS_DATA_KEYS.forEach(function(k) { keep[k] = localStorage.getItem(k); });
-  fn(); savePlan(); cpDraw();
+  fn(); savePlan(); cpDraw(); cpSavesDraw();
   if (msg) planToast(msg, function() {
     PS_DATA_KEYS.forEach(function(k) { if (keep[k] === null) localStorage.removeItem(k); else localStorage.setItem(k, keep[k]); });
     cpReload();
@@ -305,7 +305,7 @@ function cpDraw() {
   open.forEach(function(i) { (cpMissing(i).n ? lock : ready).push(i); });
   var time = cpTotal(open, walk), title = (cpMeta() || {}).name ? esc(cpMeta().name) : goals.length ? esc(goals[0].name) + (goals.length === 2 ? ' and ' + esc(goals[1].name) : goals.length > 2 ? ' and ' + (goals.length - 1) + ' more goals' : '') : 'My path';
   var h = cpPathsBar() + '<div class="cp-top"><div><h1>' + title + '</h1><p>' + (open.length ? cpS(open.length, 'step') + ' to go, ' + ready.length + ' ready now' : 'All done') + '</p>' + (time.mins ? '<p><button class="hm-link" onclick="cpTimeBox()">' + cpT(time.mins, true) + ' left</button>' + (time.unknown ? ', plus ' + cpS(time.unknown, 'step') + ' with no time set' : '') + '</p>' : '') + '</div>' +
-    '<div class="cp-acts"><button class="hm-btn" onclick="cpAdd()">Add</button><button class="hm-btn hm-btn-2" aria-haspopup="true" onclick="cpPathMenu(this)">More</button></div></div>' +
+    '<div class="cp-acts"><button class="hm-btn" onclick="cpAdd()">Add</button><button class="hm-btn hm-btn-2" onclick="cpSaves()">Saved paths</button><button class="hm-btn hm-btn-2" aria-haspopup="true" onclick="cpPathMenu(this)">More</button></div></div>' +
     '<div class="cp-prog"><div class="hm-bar" role="progressbar" aria-label="Path progress" aria-valuemin="0" aria-valuemax="' + steps.length + '" aria-valuenow="' + nd + '"><i style="width:' + (steps.length ? nd / steps.length * 100 : 0) + '%"></i></div><b>' + nd + ' / ' + steps.length + '</b></div>' +
     cpNextHtml(open, walk) + cpStatsNote() +
     (gaps ? '<p class="cp-gap"><span>Your path needs ' + cpS(gaps, 'more step') + ' that ' + (gaps === 1 ? 'isn\u2019t' : 'aren\u2019t') + ' on it.</span><button class="hm-link" onclick="cpFillGaps()">Add ' + (gaps === 1 ? 'it' : 'them') + '</button></p>' : '') +
@@ -345,7 +345,7 @@ function cpDrawEmpty(el) {
   el.innerHTML = cpPathsBar() + '<div class="cp-pick"><h1>What are you working towards?</h1><p>Pick a goal and get every quest, level and unlock you still need for it.</p>' + cpStatsNote() +
     '<div class="cp-find"><input id="cp-q" type="text" role="combobox" aria-label="Search for a goal" aria-expanded="false" aria-controls="cp-res" autocomplete="off" placeholder="Search quests, bosses, diaries and unlocks"><ul class="cp-res" id="cp-res" role="listbox" hidden></ul></div>' +
     '<div class="cp-pop"><h2>Popular goals</h2><ul>' + CP_POPULAR.map(function(n) { var e = SPINE_DATA.filter(function(d) { return d.name === n; })[0]; return e ? '<li><button onclick="cpAddGoal(' + e.order + ')">' + cpIcon(e) + esc(n.replace(' - The Fallen Empire', '').replace('!', '').replace('Quest point cape', 'Quest point cape')) + '<span>' + cpLeft(e.order) + '</span></button></li>' : ''; }).join('') + '</ul></div>' +
-    '<p class="cp-alt">Or <button class="hm-link" onclick="cpAdd(\'own\')">write your own step</button> or <button class="hm-link" onclick="cpImport()">import a friend\u2019s path</button>.</p></div>';
+    '<p class="cp-alt">Or <button class="hm-link" onclick="cpAdd(\'own\')">write your own step</button> or <button class="hm-link" onclick="cpImport()">import a path from a code</button>.</p></div>';
   var q = $cp('cp-q'), res = $cp('cp-res'), at = 0, hits = [];
   function show() {
     var t = q.value.trim().toLowerCase(); at = 0;
@@ -406,7 +406,7 @@ function cpRowMenu(btn, id) {
 }
 function cpPathMenu(btn) {
   cpMenuShow(btn, [
-    planItems.length ? ['Share', cpShare] : null, ['Import', cpImport], ['New path', function() { cpNewPath(); }], ['Rename this path', cpRename], ['Time settings', cpTimeBox],
+    planItems.length ? ['Share', cpShare] : null, ['Saved paths', cpSaves], ['Import', cpImport], ['New path', function() { cpNewPath(); }], ['Rename this path', cpRename], ['Time settings', cpTimeBox],
     localStorage.getItem('osrs_custom_plan_old') ? ['Download my old path', cpOldFile] : null,
     ['Clear the path', function() { cpAct('Path cleared', function() { planItems = []; planSetMeta(false); cpSkip = 0; }); }, true],
     planOthers().length ? ['Delete this path', cpDeletePath, true] : null
@@ -559,7 +559,11 @@ function cpSwitch(n) {
   cpAct('', function() { var a = planOthers(), p = a[n], cur = { meta: cpMeta(), items: planItems }; if (!p) return; if (cur.items.length || (cur.meta && cur.meta.name)) a[n] = cur; else a.splice(n, 1); cpUse(p); cpOthersSave(a); });
   if (!cpManual() && planItems.length) { cpPendLoad(); cpSuggest(); savePlan(); cpDraw(); }
 }
+var CP_MAX = 10;   // paths kept at once. Anyone who already has more keeps them all
+function cpCount() { var m = cpMeta(); return planOthers().length + (planItems.length || (m && m.name) ? 1 : 0); }
+function cpFull() { if (cpCount() < CP_MAX) return false; planToast('You have ' + cpCount() + ' saved paths. Delete one to make room'); return true; }
 function cpAsNew(p, msg) {   // puts a path in use and keeps the one that was
+  if (cpFull()) return;
   p.meta.at = Date.now();
   cpAct(msg, function() { var a = planOthers(), m = cpMeta(); if (planItems.length || (m && m.name)) a.push({ meta: m, items: planItems }); cpUse(p); cpOthersSave(a); });
   cpView = 'status'; cpDraw(); window.scrollTo(0, 0);
@@ -570,9 +574,66 @@ function cpAskName(title, val, ok, fn) {
   var i = $cp('cp-pn'); i.value = val; i.focus(); i.select();
   o.querySelector('form').onsubmit = function(e) { e.preventDefault(); var v = i.value.trim(); cpClose(o); fn(v); };
 }
-function cpNewPath() { cpAskName('New path', '', 'Create', function(v) { cpAsNew({ meta: { v: 2, manual: false, name: v || 'New path' }, items: [] }, 'New path ready'); }); }
+function cpNewPath() { if (!cpFull()) cpAskName('New path', '', 'Create', function(v) { cpAsNew({ meta: { v: 2, manual: false, name: v || 'New path' }, items: [] }, 'New path ready'); }); }
 function cpRename() { cpAskName('Rename this path', (cpMeta() || {}).name || '', 'Save', function(v) { cpAct('Path renamed', function() { planMetaSave({ name: v }); }); }); }
 function cpDeletePath() { cpAct('Deleted ' + cpPathName({ meta: cpMeta(), items: planItems }), function() { var a = planOthers(), p = a.shift(); if (p) { cpUse(p); cpOthersSave(a); } }); }
+
+// ---- SAVED PATHS ----
+// Every path saves itself, so this lists them all. Saving a copy adds one to osrs_plan_others that stays as it is until it's opened.
+function cpSaves() {
+  var d = new Date().toLocaleDateString('en-AU', { day: 'numeric', month: 'short' });
+  var o = psDialog('cp-saves', 'Saved paths', '<div class="cp-body"><form id="cp-sf"><label>Save a copy of this path<input id="cp-sn" maxlength="40" autocomplete="off"></label><button class="hm-btn" type="submit">Save copy</button></form>' +
+    '<h3 id="cp-sh"></h3><p class="cp-say">Paths save by themselves, in this browser only.</p><ul class="cp-hits cp-saved" id="cp-sl"></ul>' +
+    '<form id="cp-si"><label>Add a path from a code<input id="cp-sc" autocomplete="off" placeholder="Paste a code or link"></label><button class="hm-btn hm-btn-2" type="submit">Open code</button></form><p class="cp-say" id="cp-ss" role="status"></p></div>');
+  if (!o) return;
+  var say = $cp('cp-ss');
+  $cp('cp-sf').hidden = !planItems.length;
+  $cp('cp-sn').value = (cpPathName({ meta: cpMeta(), items: planItems }).slice(0, 33) + ' ' + d).slice(0, 40);
+  $cp('cp-sf').onsubmit = function(e) {
+    e.preventDefault(); var v = $cp('cp-sn').value.trim(); say.textContent = '';
+    if (!v) { $cp('cp-sn').focus(); return; }
+    if (cpFull()) return;
+    psTrack('save_path_copy');
+    cpAct('Saved ' + v, function() { var a = planOthers(); a.push({ meta: Object.assign({}, cpMeta(), { v: 2, name: v, at: Date.now() }), items: JSON.parse(JSON.stringify(planItems)) }); cpOthersSave(a); });
+  };
+  $cp('cp-si').onsubmit = async function(e) {
+    e.preventDefault();
+    try { var p = await cpDecode($cp('cp-sc').value); cpClose(o); cpOffer(p, 'Add this path?'); }
+    catch (x) { say.textContent = 'That isn\u2019t a path code. Check you copied all of it.'; }
+  };
+  $cp('cp-sl').onclick = function(e) {
+    var b = e.target.closest('button'); if (!b) return;
+    var n = Number(b.dataset.n), p = planOthers()[n];
+    if (b.dataset.b === 'open') { cpClose(o); cpSwitch(n); window.scrollTo(0, 0); }
+    if (b.dataset.b === 'del' && p) cpAct('Deleted ' + cpPathName(p), function() { var a = planOthers(); a.splice(n, 1); cpOthersSave(a); });
+    if (b.dataset.b === 'code') cpCopy(b.dataset.code, b, 'Copy code');
+  };
+  cpSavesDraw();
+}
+function cpSavesDraw() {
+  var ul = $cp('cp-sl'); if (!ul) return;
+  var cur = { meta: cpMeta(), items: planItems }, all = planOthers().map(function(p, n) { return { p: p, n: n }; });
+  if (planItems.length || (cur.meta && cur.meta.name)) all.push({ p: cur, n: -1 });
+  all.sort(function(x, y) { return ((x.p.meta || {}).at || 0) - ((y.p.meta || {}).at || 0); });   // same order as the tabs
+  $cp('cp-sh').textContent = 'Your paths, ' + all.length + ' of ' + Math.max(CP_MAX, all.length);
+  ul.innerHTML = all.length ? all.map(function(x) {
+    var st = x.p.items.filter(function(i) { return i && i.itemType !== 'note'; }), nd = st.filter(function(i) { var l = planLinkedDone(i); return l === null ? i.done : l; }).length, nm = esc(cpPathName(x.p));
+    return '<li><div>' + nm + '<small>' + cpS(st.length, 'step') + ', ' + nd + ' done' + (x.n < 0 ? ', open now' : '') + '</small></div>' +
+      (x.n < 0 ? '' : '<button class="hm-link" data-b="open" data-n="' + x.n + '" aria-label="Open ' + nm + '">Open</button>') +
+      (x.p.items.length ? '<button class="hm-link" data-b="code" data-n="' + x.n + '" aria-label="Copy the code for ' + nm + '" disabled>Copy code</button>' : '') +
+      (x.n < 0 ? '' : '<button class="hm-link bad" data-b="del" data-n="' + x.n + '" aria-label="Delete ' + nm + '">Delete</button>') + '</li>';
+  }).join('') : '<li>Nothing saved yet.</li>';
+  // codes are made up front, because Safari only lets a tap copy something that's ready
+  all.forEach(function(x) {
+    var b = ul.querySelector('[data-b=code][data-n="' + x.n + '"]');
+    if (b) cpEncode(x.p).then(function(c) { b.dataset.code = c; b.disabled = false; }, function() { b.remove(); });
+  });
+}
+function cpCopy(text, btn, label) {
+  function ok() { btn.textContent = 'Copied'; setTimeout(function() { btn.textContent = label; }, 2000); }
+  function hand() { var t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;top:0;opacity:0'; btn.parentNode.appendChild(t); t.select(); var did = document.execCommand('copy'); t.remove(); btn.focus(); if (did) ok(); else planToast('Your browser blocked copying'); }
+  if (navigator.clipboard) navigator.clipboard.writeText(text).then(ok, hand); else hand();
+}
 
 // ============================================================
 // SHARING
@@ -604,8 +665,9 @@ function cpUnpack(a) {
 }
 function cpB64(u8) { var s = ''; u8.forEach(function(b) { s += String.fromCharCode(b); }); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
 function cpUn64(t) { var s = atob(t.replace(/-/g, '+').replace(/_/g, '/')), u = new Uint8Array(s.length); for (var n = 0; n < s.length; n++) u[n] = s.charCodeAt(n); return u; }
-async function cpEncode() {
-  var raw = new TextEncoder().encode(JSON.stringify([1, cpPathName({ meta: cpMeta(), items: planItems }), cpManual() ? 1 : 0, cpPack(planItems)]));
+async function cpEncode(p) {   // the path in use, unless it's given another
+  p = p || { meta: cpMeta(), items: planItems };
+  var raw = new TextEncoder().encode(JSON.stringify([1, cpPathName(p), (p.meta || {}).manual ? 1 : 0, cpPack(planClean(p.items))]));
   if (typeof CompressionStream === 'undefined') return 'j' + cpB64(raw);
   return 'z' + cpB64(new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()));
 }

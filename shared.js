@@ -1207,8 +1207,8 @@ function psAskSwitch(from, to) {
       '<div class="planner-modal-body"><p>This device is showing <strong>' + _psEsc(from) + '</strong>\'s progress.</p>' +
       '<p>Switching keeps ' + _psEsc(from) + '\'s progress saved here and ' +
       (saved ? 'brings back the progress saved for ' : 'starts fresh for ') + _psEsc(to) + '. Look up ' + _psEsc(from) + ' again to switch back.</p>' +
-      '<div class="ps-switch-btns"><button class="btn" data-a="switch">Switch to ' + _psEsc(to) + '</button>' +
-      '<button class="btn btn-ghost" data-a="cancel">Cancel</button></div>' +
+      '<div class="ps-switch-btns"><button class="hm-btn" data-a="switch">Switch to ' + _psEsc(to) + '</button>' +
+      '<button class="hm-btn hm-btn-2" data-a="cancel">Cancel</button></div>' +
       '<button class="ps-switch-link" data-a="rename">Same account, I changed my name</button>' +
       '<p class="ps-switch-tip">Only want a look? Use <a href="compare.html">Compare</a>.</p></div></div>';
     var prev = document.activeElement;
@@ -1525,8 +1525,8 @@ function psQuestTab(id) {
 }
 function psQuestTagsHtml(q) {
   var t = [];
-  if (q.difficulty) t.push(q.difficulty);
-  if (q.length) t.push(q.length);
+  if (q.difficulty) t.push(q.difficulty + (/^special$/i.test(q.difficulty) ? '' : ' difficulty'));
+  if (q.length) t.push(q.length + ' length');
   if (q.members === false) t.push('Free to play');
   return t.map(function(x) { return ' <span class="detail-tag">' + _qe(x) + '</span>'; }).join('');
 }
@@ -1618,7 +1618,7 @@ function psQuestCardHtml(item, q) {
   (q.prereqStarted || []).forEach(function(p) { pre.push('<div class="qreq todo"><span class="qreq-mark">○</span><span class="qreq-name">' + _qe(p) + ' <small>(started)</small></span></div>'); });
   if (pre.length) ov += row('Quest Prereqs', pre.join(''));
   if (q.otherReq && q.otherReq.length) ov += row('Also needs', list(q.otherReq, 'qplain'));
-  if (item.info) ov += row('Notes', '<span style="font-family:\'IM Fell English\',serif;font-style:italic">' + item.info + '</span>');
+  if (item.info) ov += row('Notes', '<span class="sinfo">' + item.info + '</span>');
   ov += row('My Notes', '<textarea id="user-note-ta" class="user-note-ta" placeholder="Add your own notes…" onblur="saveNote(' + item.order + ', this.value)" onclick="event.stopPropagation()">' + (userNotes[item.order] || '') + '</textarea>');
 
   // Items & fights
@@ -2240,7 +2240,7 @@ function openDetail(order) {
       const html = psLongList(_pp, _pp.map(p => psPreqRowHtml(p, psPrereqFind(p)[0])));
       infoRows.push(['Quest Prereqs', html]);
     }
-    if (item.info) infoRows.push(['Notes', `<span style="font-family:'IM Fell English',serif;font-style:italic">${item.info}</span>`]);
+    if (item.info) infoRows.push(['Notes', `<span class="sinfo">${item.info}</span>`]);
     infoRows.push(['My Notes', `<textarea id="user-note-ta" class="user-note-ta" placeholder="Add your own notes…" onblur="saveNote(${item.order}, this.value)" onclick="event.stopPropagation()">${userNotes[item.order] || ''}</textarea>`]);
 
     var infoTabHtml = infoRows.map(([l,v]) =>
@@ -2380,7 +2380,7 @@ function openDetail(order) {
       const html = psLongList(_pp, _pp.map(p => psPreqRowHtml(p, psPrereqFind(p)[0])));
       rows.push(['Quest Prereqs', html]);
     }
-    if (item.info) rows.push(['Notes', `<span style="font-family:'IM Fell English',serif;font-style:italic">${item.info}</span>`]);
+    if (item.info) rows.push(['Notes', `<span class="sinfo">${item.info}</span>`]);
     if (item.notableDrops && item.notableDrops.length > 0) {
       const dropsHtml = item.notableDrops.map(([dropName, dropRate, itemId]) => {
         const dropKey = `${item.order}-${dropName}`;
@@ -4871,7 +4871,7 @@ function psOpenLookup() {
   var rsn = psGetLastRsn();
   var o = psDialog('ps-lk', rsn ? 'Look up or switch player' : 'Look up a player',
     '<form class="planner-modal-body">' + (rsn ? '<p>Showing <strong>' + _psEsc(rsn) + '</strong>. Look them up again to refresh, or enter another name.</p>' : '<p>Fills in your levels and boss KC. The RuneLite plugin adds quests, diaries and more.</p>') +
-    '<div class="ps-lk-row"><input type="text" id="ps-lk-in" aria-label="RuneScape name" placeholder="RuneScape name" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="btn" type="submit">Look up</button></div>' +
+    '<div class="ps-lk-row"><input type="text" id="ps-lk-in" aria-label="RuneScape name" placeholder="RuneScape name" maxlength="12" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="hm-btn" type="submit">Look up</button></div>' +
     '<div id="ps-lk-st" style="display:none" role="status"><div id="ps-lk-sti" class="status-inner"></div></div></form>');
   if (!o) return;
   o.querySelector('form').addEventListener('submit', function(e) {
@@ -4959,9 +4959,9 @@ function psOpenBackup(loaded) {
     (loaded ? '<p class="ps-bu-ok">✓ Backup loaded.</p>' : '') +
     '<p>Your progress is saved in this browser only. A backup file lets you get it back, or move it to another device.</p>' +
     '<div class="ps-bu-b"><b>Save a backup</b><p>' + (info.any || extra ? who(info) + plus(extra) + '.' : 'There is no progress to save here yet.') + '</p>' +
-    '<button type="button" class="btn" data-b="save"' + (info.any || extra ? '' : ' disabled') + '>Save backup file</button></div>' +
+    '<button type="button" class="hm-btn" data-b="save"' + (info.any || extra ? '' : ' disabled') + '>Save backup file</button></div>' +
     '<div class="ps-bu-b"><b>Load a backup</b><p>Pick a file you saved earlier. You\'ll see what\'s in it before anything changes.</p>' +
-    '<button type="button" class="btn btn-ghost" data-b="pick">Choose file</button><input type="file" accept=".json,application/json" hidden></div>' +
+    '<button type="button" class="hm-btn hm-btn-2" data-b="pick">Choose file</button><input type="file" accept=".json,application/json" hidden></div>' +
     '<div class="ps-bu-st" role="status"></div></div>');
   if (!o) return;
   var st = o.querySelector('.ps-bu-st'), file = o.querySelector('input'), ready = null;
@@ -4998,7 +4998,7 @@ function psOpenBackup(loaded) {
       ready = b;
       st.innerHTML = '<div class="ps-bu-b"><b>In this file</b><p>' + who(inc) + plus(Object.keys(b.others).length) + (isNaN(d) ? '' : '. Saved ' + d.toLocaleDateString(undefined, { day: 'numeric', month: 'long', year: 'numeric' })) + '.</p><p>' +
         (!info.any ? 'Nothing is saved here now, so nothing gets replaced.' : info.name && !same ? _psEsc(info.name) + '\'s progress stays saved here. Look them up to switch back.' + (localStorage.getItem(PS_PLAYER_PREFIX + psNameKey(inc.name)) ? ' The progress saved here for ' + _psEsc(inc.name) + ' is replaced.' : '') :
-          'This replaces what\'s here now: ' + who(info) + '.') + '</p><div class="ps-switch-btns"><button type="button" class="btn" data-b="load">Load this backup</button><button type="button" class="btn btn-ghost" data-b="cancel">Cancel</button></div></div>';
+          'This replaces what\'s here now: ' + who(info) + '.') + '</p><div class="ps-switch-btns"><button type="button" class="hm-btn" data-b="load">Load this backup</button><button type="button" class="hm-btn hm-btn-2" data-b="cancel">Cancel</button></div></div>';
       st.querySelector('[data-b="load"]').focus();
     };
     r.readAsText(f);
@@ -5013,10 +5013,10 @@ function psOpenFeedback() {
     '<label for="ps-fb-m">Your message</label><textarea id="ps-fb-m" maxlength="2000" rows="6"></textarea>' +
     '<label for="ps-fb-c">Name or Discord <span>(optional, if you want a reply)</span></label><input id="ps-fb-c" type="text" maxlength="60" autocomplete="off">' +
     '<input type="text" name="website" class="ps-fb-w" tabindex="-1" autocomplete="off" aria-hidden="true">' +
-    '<div class="ps-fb-st" role="status"></div><button type="submit" class="btn">Send</button>' +
+    '<div class="ps-fb-st" role="status"></div><button type="submit" class="hm-btn">Send</button>' +
     '<p class="ps-fb-n">This also sends which page you\'re on and if you\'re on a phone. Please don\'t include passwords.</p></form>');
   if (!o) return;
-  var f = o.querySelector('form'), m = f.querySelector('#ps-fb-m'), c = f.querySelector('#ps-fb-c'), st = f.querySelector('.ps-fb-st'), b = f.querySelector('.btn'), busy = false;
+  var f = o.querySelector('form'), m = f.querySelector('#ps-fb-m'), c = f.querySelector('#ps-fb-c'), st = f.querySelector('.ps-fb-st'), b = f.querySelector('.hm-btn'), busy = false;
   try { m.value = sessionStorage.getItem('ps_fb_draft') || ''; } catch (e) {}
   m.addEventListener('input', function() { st.textContent = ''; try { sessionStorage.setItem('ps_fb_draft', m.value); } catch (e) {} });
   m.focus();
@@ -5037,8 +5037,8 @@ function psOpenFeedback() {
     if (!ok) { b.disabled = false; b.textContent = 'Send'; st.innerHTML = 'That didn\'t send. Your message is still here, so try again in a minute, or tell us on <a href="https://discord.gg/P4Gnn9jmGe" target="_blank" rel="noopener noreferrer">Discord</a>.'; return; }
     try { sessionStorage.removeItem('ps_fb_draft'); } catch (x) {}
     psTrack('feedback_sent');
-    f.innerHTML = '<p class="ps-bu-ok" role="status">✓ Sent. Thank you!</p><button type="button" class="btn">Close</button>';
-    var d = f.querySelector('.btn'); d.addEventListener('click', function() { o.querySelector('.ps-lk-x').click(); }); d.focus();
+    f.innerHTML = '<p class="ps-bu-ok" role="status">✓ Sent. Thank you!</p><button type="button" class="hm-btn">Close</button>';
+    var d = f.querySelector('.hm-btn'); d.addEventListener('click', function() { o.querySelector('.ps-lk-x').click(); }); d.focus();
   });
 }
 function psFeedbackRow() {      // the same row in every page's Settings menu
