@@ -1,30 +1,37 @@
 # ProgressScape
 
-An OSRS progression tracker and planner. Track your quests, achievement diaries, boss kill counts and collection log — all in one place.
+A free progression tracker and planner for Old School RuneScape. Every quest, boss, diary and unlock in one list, in the order that makes sense for your account.
 
-🔗 **Live site:** [whippahh.github.io/ProgressScape](https://whippahh.github.io/ProgressScape/)
+**[progressscape.net](https://progressscape.net)**
 
-## Features
+No account, no ads and no subscription. Look up your name to fill in your levels and boss KC, or tick things off by hand.
 
-- Quest completion tracker
-- Achievement Diary progress (Easy / Medium / Hard / Elite)
-- Boss kill count tracking
-- Collection log sync
-- Share your progression with a link
+## What's on it
 
-## RuneLite Plugin
+- **Progression**: the whole list in order, for mains and Ironmen
+- **Trackers**: bosses, Combat Achievements and the collection log
+- **Players**: your stats over time, compare with a mate, and a group page that picks a boss you can all do
+- **Skill guides**: a route to 99, training methods and a calculator for each skill
+- **Tools**: custom path planner, bank sorter, drop calculator, money maker finder and a random task roller
 
-Data is synced automatically via the **ProgressScape RuneLite plugin**.
+## RuneLite plugin
 
-- Install it from the RuneLite Plugin Hub — search **ProgressScape**
-- Plugin repo: [github.com/whippahh/ProgressScape-plugin](https://github.com/whippahh/ProgressScape-plugin)
+The ProgressScape plugin fills in quests, diaries, Combat Achievements and boss KC for you. Install it from the Plugin Hub by searching **ProgressScape**. It syncs when you log in and out. For the collection log, open your log in game and press sync.
 
-Once installed, your data syncs on login/logout. Collection log requires a manual sync with the log open.
+Plugin code: [whippahh/ProgressScape-plugin](https://github.com/whippahh/ProgressScape-plugin)
+
+## Found something wrong?
+
+Use **Send feedback** on the site, open an issue here, or come to the [Discord](https://discord.gg/P4Gnn9jmGe). You can also email [whippahh@gmail.com](mailto:whippahh@gmail.com).
+
+## Running it yourself
+
+Plain HTML, CSS and JavaScript with no build step. Serve the folder with any local web server and open `index.html`.
+
+After changing any data, run `node check-links.js` to catch broken links between the files.
 
 ## Privacy
 
-See [Privacy Policy](https://whippahh.github.io/ProgressScape/privacy.html)
+See the [privacy policy](https://progressscape.net/privacy.html).
 
-## Contact
-
-[whippahh@gmail.com](mailto:whippahh@gmail.com)
+ProgressScape is a fan-made project and is not affiliated with or endorsed by Jagex Ltd.

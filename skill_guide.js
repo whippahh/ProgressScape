@@ -255,8 +255,11 @@
   }
   function drawCalc() {
     var all = recipes(), c = all.find(function(k) { return k.id === S.item; }) || all[0], n = c.n || G.items[c.id][0], have = startXp(), lv = start();
-    var bait = c.mats[0], P = pace(c, lv), matName = bait ? G.items[bait[0]][0].toLowerCase() : 'bait', by = S.by === 'mat' && !bait ? 'n' : S.by, hours = 0, goal = XP[S.goal - 1] - have;
-    $('sg-by').options[2].textContent = 'I have this many ' + matName + (/[a-rt-z]$/.test(matName) ? 's' : ''); $('sg-by').options[1].textContent = 'Reach level ' + S.goal; $('sg-by').options[2].disabled = !bait; $('sg-qtyl').hidden = by === 'goal';
+    var bait = c.mats[0], P = pace(c, lv), matName = bait ? G.items[bait[0]][0].toLowerCase() : "", by = S.by === 'mat' && !bait ? 'n' : S.by, hours = 0, goal = XP[S.goal - 1] - have;
+    // "I have this many" only makes sense when the item uses something up
+    var sb = $('sg-by'), mo = sb.querySelector('[value="mat"]');
+    if (!bait && mo) mo.remove(); else if (bait) { if (!mo) sb.add(mo = new Option('', 'mat')); mo.textContent = 'I have this many ' + matName + (/[a-rt-z]$/.test(matName) ? 's' : ''); }
+    sb.value = by; sb.options[1].textContent = 'Reach level ' + S.goal; $('sg-qtyl').hidden = by === 'goal';
     var acts, out, xp;
     if (G.curved) {   // success improves as you level, so walk through the levels
       var pc, was = 0, gap = 0, x = have, left = by === 'goal' ? Infinity : S.qty / (by === 'mat' ? c.mats[0][1] : 1), end = by === 'goal' ? XP[S.goal - 1] : Infinity; acts = out = 0;
